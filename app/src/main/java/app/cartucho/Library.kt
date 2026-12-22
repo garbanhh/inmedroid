@@ -1,0 +1,111 @@
+package app.cartucho
+
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.DocumentsContract as DC
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+
+/** Lee la carpeta de juegos que ha elegido el usuario mediante el selector de Android. */
+class Library(private val cr: ContentResolver, private val tree: Uri) {
+    private fun children(id: String) = children(cr, tree, id)
+
+    /** Lo que ocupan los juegos vistos en el último [scan], con todos sus discos y archivos. */
+    var bytes = 0L; private set
+
+    /** [known]: los juegos que ya se conocían, por su dirección, para no volver a prepararlos. */
+    suspend fun scan(known: Map<String, Game> = emptyMap()): List<Game> = coroutineScope {
+        bytes = 0; val games = ArrayList<Game>(maxOf(known.size, 16)); val lists = ArrayList<Pair<String, Uri>>()
+        // Todas las direcciones empiezan igual; construirlas una a una con Android es mucho más lento.
+        val start = DC.buildDocumentUriUsingTree(tree, "x").toString().dropLast(1)
+        val root = DC.getTreeDocumentId(tree)
+        // Si elige directamente la carpeta de una consola, también vale.
+        var level = listOf(root to Classifier.folder(root.substringAfterLast('/').substringAfterLast(':')))
+        for (depth in 0..5) {
+            val next = ArrayList<Pair<String, Console?>>()
+            // Varias carpetas a la vez: casi todo el tiempo se va en esperar a Android.
+            val found = level.map { (id, _) -> async(READERS) { children(id) } }.awaitAll()
+            level.forEachIndexed { i, (_, inside) -> for (d in found[i]) {
+                if (d.dir) { if (depth < 5 && !d.name.startsWith(".") && !d.name.equals("BIOS", true)) next += d.id to (Classifier.folder(d.name) ?: inside); continue }
+                if (d.name.substringAfterLast('.').lowercase() !in EXTRAS) bytes += d.size
+                val c = Classifier.file(d.name, inside) ?: continue; val u = start + Uri.encode(d.id)
+                games += known[u]?.takeIf { it.console == c.id && it.file == d.name } ?: Game(c.id, Classifier.title(d.name, c.id), u, d.name)
+                if (d.name.endsWith(".m3u", true)) lists += c.id to Uri.parse(u)
+            } }
+            if (next.isEmpty()) break
+            level = next
+        }
+        // Un juego de varios discos sale una sola vez: se esconden los discos que nombra su lista.
+        val parts = lists.flatMap { (c, u) -> runCatching { sheetFiles("a.m3u", cr.openInputStream(u)!!.bufferedReader().use { it.readText() }) }.getOrDefault(emptyList()).map { c to baseName(it).lowercase() } }.toSet()
+        (if (parts.isEmpty()) games else games.filter { (it.console to it.file.lowercase()) !in parts }).sortedWith(ORDER)
+    }
+
+    /** Busca archivos a partir de la carpeta de un juego, siguiendo rutas como «../discos/juego.chd». */
+    class Near(private val cr: ContentResolver, private val game: Uri) {
+        private val seen = HashMap<String, List<Companion.Doc>>()
+        private fun list(id: String) = seen.getOrPut(id) { runCatching { children(cr, game, id) }.getOrDefault(emptyList()) }
+        /** Carpetas desde la de juegos hasta la que contiene el juego. */
+        val start: List<String> = runCatching { DC.findDocumentPath(cr, game)!!.path.dropLast(1) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: listOf(DC.getDocumentId(game).substringBeforeLast('/'))
+
+        fun find(from: List<String>, path: String): Pair<Uri, List<String>>? = walk(from, path) ?: walk(from, baseName(path))
+
+        private fun walk(from: List<String>, path: String): Pair<Uri, List<String>>? {
+            var at = from; val parts = path.replace('\\', '/').split('/').filter { it.isNotEmpty() && it != "." }
+            for (p in parts.dropLast(1)) at = if (p == "..") at.dropLast(1).ifEmpty { return null } else at + (list(at.last()).find { it.dir && it.name.equals(p, true) } ?: return null).id
+            val f = list(at.last()).find { !it.dir && it.name.equals(parts.lastOrNull(), true) } ?: return null
+            return DC.buildDocumentUriUsingTree(game, f.id) to at
+        }
+    }
+
+    /** Crea la carpeta de la consola si no hay ya una con un nombre reconocible. Devuelve su nombre. */
+    fun ensureFolder(c: Console): String {
+        val root = DC.getTreeDocumentId(tree)
+        children(root).find { it.dir && Classifier.folder(it.name) == c }?.let { return it.name }
+        DC.createDocument(cr, DC.buildDocumentUriUsingTree(tree, root), DC.Document.MIME_TYPE_DIR, c.folder)
+            ?: error("No se pudo crear la carpeta")
+        return c.folder
+    }
+
+    companion object {
+        /** El orden no depende de cómo se recorran las carpetas. */
+        private val ORDER = compareBy<Game>({ it.key }, { it.uri })
+        private val READERS = Dispatchers.IO.limitedParallelism(4)
+        /** Lo que dejan otros programas junto a los juegos: imágenes, vídeos y fichas. */
+        private val EXTRAS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "mp4", "mkv", "avi", "webm", "mp3", "txt", "xml", "nfo", "pdf", "html", "db")
+
+        class Doc(val id: String, val name: String, val dir: Boolean, val size: Long)
+
+        private fun children(cr: ContentResolver, tree: Uri, id: String): List<Doc> {
+            val out = ArrayList<Doc>()
+            val cols = arrayOf(DC.Document.COLUMN_DOCUMENT_ID, DC.Document.COLUMN_DISPLAY_NAME, DC.Document.COLUMN_MIME_TYPE, DC.Document.COLUMN_SIZE)
+            cr.query(DC.buildChildDocumentsUriUsingTree(tree, id), cols, null, null, null)?.use { c ->
+                while (c.moveToNext()) out += Doc(c.getString(0), c.getString(1) ?: continue, c.getString(2) == DC.Document.MIME_TYPE_DIR, c.getLong(3))
+            }
+            return out
+        }
+
+        /** Archivos que están en la misma carpeta que un juego. */
+        fun siblings(cr: ContentResolver, game: Uri): Map<String, Uri> {
+            val id = DC.getDocumentId(game)
+            val parent = runCatching { DC.findDocumentPath(cr, game)!!.path.let { it[it.size - 2] } }.getOrElse { id.substringBeforeLast('/') }
+            return children(cr, game, parent).filter { !it.dir }.associate { it.name to DC.buildDocumentUriUsingTree(game, it.id) }
+        }
+
+        /** Archivos que nombra un índice de disco. */
+        fun parts(cr: ContentResolver, game: Uri): List<Uri> {
+            val n = DC.getDocumentId(game).substringAfterLast('/'); if (n.substringAfterLast('.').lowercase() !in SHEETS) return emptyList()
+            val near = Near(cr, game); return sheetFiles(n, cr.openInputStream(game)!!.bufferedReader().use { it.readText() }).mapNotNull { near.find(near.start, it)?.first }
+        }
+
+        /** Contenido de la carpeta BIOS, si existe junto a las de los juegos. */
+        fun bios(cr: ContentResolver, game: Uri, want: (String) -> Boolean): List<Triple<String, Uri, Long>> {
+            val dir = children(cr, game, DC.getTreeDocumentId(game)).find { it.dir && it.name.equals("BIOS", true) } ?: return emptyList()
+            val all = children(cr, game, dir.id)
+            // Algunas colecciones guardan las de Arcade, Dreamcast o PS2 en una subcarpeta.
+            val more = all.filter { it.dir && it.name.lowercase() in setOf("fbneo", "dc", "ps2", "pcsx2") }.flatMap { children(cr, game, it.id) }
+            return (all + more).filter { !it.dir && want(it.name) }.map { Triple(it.name, DC.buildDocumentUriUsingTree(game, it.id), it.size) }
+        }
+    }
+}

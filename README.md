@@ -1,0 +1,48 @@
+<img src="logo.png" width="140" alt="">
+
+# Inmedroid
+
+Una pantalla de inicio para consolas portátiles con Android que hace fácil jugar a lo retro: eliges tu carpeta de juegos y ella sola los ordena por consola, prepara el emulador de cada una y busca las carátulas.
+
+- Todo se maneja con los botones de la consola, sin desplazar la pantalla.
+- Los emuladores funcionan dentro de la app. Se descargan solos la primera vez que hacen falta.
+- La partida se guarda al salir y sigue donde estaba.
+- Se actualiza sola: cuando hay una versión nueva, aparece un botón en Inicio.
+
+**No incluye juegos ni archivos de las consolas.** Pon los tuyos.
+
+## Instalarla
+
+Descarga el archivo `.apk` de la [última versión](https://github.com/garbanhh/inmedroid/releases/latest) y ábrelo en la consola. Hace falta Android 8 o posterior.
+
+## Consolas
+
+NES, Game Boy, Game Boy Color, Game Boy Advance, Super Nintendo, Nintendo 64, GameCube y Wii, Nintendo DS, Nintendo 3DS, Virtual Boy, Master System, Mega Drive, Game Gear, Dreamcast, PlayStation, PlayStation 2, PSP y Arcade.
+
+Las más modernas necesitan una consola potente. PlayStation 2 solo funciona en consolas de 64 bits.
+
+## Compilarla
+
+Con el SDK de Android y su NDK 29:
+
+    gradle assembleDebug
+    gradle testDebugUnitTest
+
+Las versiones publicadas llevan una firma que no está aquí. Una copia compilada por ti tendrá otra, así que Android no la instalará encima de la publicada.
+
+Cada versión se publica con dos archivos: el `.apk` y `version.txt`, que es lo que la app lee para saber si hay una nueva. `herramientas/publicar.sh` hace los dos.
+
+## Licencia
+
+El código de Inmedroid es software libre con licencia [GPL 3.0](LICENSE), la misma que [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), la pieza que ejecuta los emuladores.
+
+También usa Jetpack Compose y Apache Commons Compress (Apache 2.0) y XZ for Java (0BSD). Los emuladores son núcleos de [Libretro](https://www.libretro.com), cada uno con su propia licencia; no están en este repositorio y la app los descarga de su página.
+
+Las imágenes no llevan la licencia del código:
+
+- Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set) y Dreamcast (Dreamcast-Console-Set), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, y a las de NES y Nintendo 3DS se les ha quitado el fondo.
+- Ilustración de Arcade: publicdomainq, licencia CC0, sin su fondo.
+
+Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus.
+
+Inmedroid no tiene relación con los fabricantes de las consolas ni con los autores de los emuladores.

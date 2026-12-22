@@ -1,0 +1,5 @@
+<resources>
+    <!-- El fondo del logo, para que no se note dónde acaba. -->
+    <color name="icon_back">#0B1019</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#151417</item></style>
+</resources>

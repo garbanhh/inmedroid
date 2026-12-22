@@ -1,0 +1,701 @@
+package app.cartucho
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings as AndroidSettings
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Screen(val tab: String?) {
+    HOME("Inicio"), CONSOLES("Consolas"), FAVS("Favoritos"), APPS("Apps"), SETTINGS("Ajustes"),
+    SEARCH(null), EMUS(null), QUICK(null), APP(null), ASKHOME(null), LIBRARY(null), GAME(null), COVER(null), EMU(null), CREDITS(null), EMPTY(null), WELCOME(null), UPDATE(null);
+    companion object { val tabs = entries.filter { it.tab != null } }
+}
+
+enum class Key { UP, DOWN, LEFT, RIGHT, A, B, X, Y, L, R, L2, R2, START, SELECT }
+
+/** Veces que se ha jugado a un juego y cuándo fue la última. */
+class Played(val times: Int, val last: Long)
+
+class Setting(val id: String, val title: String, val hint: String, val options: List<String>)
+
+val SETTINGS = listOf(
+    Setting("look", "Apariencia", "Colores de los menús", listOf("Oscuro", "Claro", "Color de la consola")),
+    Setting("view", "Ver los juegos en", "También puedes cambiarlo con X", listOf("Lista", "Carátulas")),
+    Setting("covers", "Descargar carátulas", "De internet y solas. La colección entera, solo con wifi", listOf("Sí", "No")),
+    Setting("empty", "Consolas sin juegos", "Las que aún están vacías", listOf("Mostrar", "Ocultar")),
+    Setting("accent", "Color de los detalles", "Lo elegido y los botones activos", listOf("Según la consola", "Morado", "Azul", "Verde", "Naranja", "Rojo")),
+    Setting("sound", "Sonido al moverte", "Un clic suave en los menús", listOf("Sí", "No")),
+    Setting("apps", "Ordenar apps", "También puedes cambiarlo con X", listOf("Por nombre", "Por uso reciente")),
+    Setting("hidden", "Apps ocultas", "Las ocultas con Y en la pantalla de apps", listOf("No mostrar", "Mostrar")),
+)
+
+/** Pantalla de Ajustes: secciones y las líneas de cada una. */
+val SECTIONS = listOf(
+    "Consola" to listOf("sethome", "quick", "sys"),
+    "Juegos" to listOf("folder", "rescan", "emus", "s:view", "s:empty"),
+    "Carátulas" to listOf("s:covers", "covers"),
+    "Aspecto" to listOf("s:look", "s:accent", "s:sound"),
+    "Apps" to listOf("s:apps", "s:hidden"),
+    "Información" to listOf("update", "credits"),
+)
+
+/**
+ * Estado del launcher. Cada pantalla se describe como filas de elementos ([rows]);
+ * la cruceta mueve la selección ([sel]) por esas filas, sin depender del foco de Android.
+ */
+class App(private val ctx: Context, private val scope: CoroutineScope, private val host: Host) {
+    interface Host { fun pickFolder(); fun open(i: Intent); fun askHome(i: Intent); fun play(i: Intent): Boolean }
+    /** Descarga o instalación en marcha. */
+    class Work(val console: String, val text: String, val progress: Float)
+
+    val device = Device(ctx)
+    val covers = Covers(ctx, scope)
+    private val prefs = ctx.getSharedPreferences("cartucho", Context.MODE_PRIVATE)
+
+    var screen by mutableStateOf(Screen.HOME); private set
+    var sel by mutableStateOf(""); private set
+    var ci by mutableIntStateOf(CONSOLES.indexOfFirst { it.id == prefs.getString("cid", "gba") }.coerceAtLeast(0)); private set
+    var game by mutableStateOf<Game?>(null); private set
+    var games by mutableStateOf<List<Game>>(emptyList()); private set
+    var favs by mutableStateOf(prefs.getStringSet("favs", emptySet())!!.toSet()); private set
+    var played by mutableStateOf(loadPlayed()); private set
+    var folder by mutableStateOf(prefs.getString("folder", null)); private set
+    var scanning by mutableStateOf(false); private set
+    var installed by mutableStateOf<Set<String>>(emptySet()); private set
+    var query by mutableStateOf(""); private set
+    var toast by mutableStateOf(""); private set
+    /** Carátulas entre las que elegir para [game], la página que se ve y si aún se están buscando. */
+    var choices by mutableStateOf<List<Choice>>(emptyList()); private set
+    var page by mutableIntStateOf(0); private set
+    var looking by mutableStateOf(false); private set
+    /** En la pantalla de buscar se escribe el nombre de una carátula, no el de un juego. */
+    var naming by mutableStateOf(false); private set
+    /** Carátulas cuyo nombre contiene lo escrito. */
+    var found by mutableStateOf<List<Choice>>(emptyList()); private set
+    private var lookJob: Job? = null
+    var columns = 5
+    var appColumns = 7
+    /** Con casillas de este ancho o menos, las carátulas se leen a la mitad de definición. */
+    var smallCovers = false
+    var emuColumns = 3
+    var keyColumns = 10
+    /** Cuántos juegos recientes caben en Inicio sin desplazarse. */
+    var homeSlots = 6
+    var section by mutableIntStateOf(0); private set
+    /** Filtro de la biblioteca: todos (""), "rec" (recientes) o "fav" (favoritos). */
+    var filter by mutableStateOf(""); private set
+    var loaded by mutableStateOf(false); private set
+    private val byConsole by derivedStateOf { games.groupBy { it.console } }
+    private val byUri by derivedStateOf { games.associateBy { it.uri } }
+    private val cache = java.io.File(ctx.filesDir, "biblioteca.tsv")
+    /** Lo que ocupan los juegos (-1 si aún no se ha mirado) y lo que queda libre. */
+    var gameBytes by mutableLongStateOf(prefs.getLong("gameBytes", -1)); private set
+    var space by mutableStateOf<Space?>(null); private set
+    private var lastScan = 0L
+    /** La lista guardada ya la escribió esta versión. */
+    private var fresh = prefs.getInt("lista", 0) == 2
+    private var scanTime = 0L
+    var apps by mutableStateOf<List<AppItem>>(emptyList()); private set
+    var app by mutableStateOf<AppItem?>(null); private set
+    var hidden by mutableStateOf(prefs.getStringSet("hidden", emptySet())!!.toSet()); private set
+    var favFilter by mutableStateOf("all"); private set
+    /** Partidas de cada día (día desde 1970), para el cuadro de actividad. */
+    var days by mutableStateOf(prefs.getString("days", "")!!.split(' ').mapNotNull { d -> d.split(':').takeIf { it.size == 2 }?.let { it[0].toLong() to it[1].toInt() } }.toMap()); private set
+    private var appUse by mutableStateOf(prefs.getString("appUse", "")!!.lines().mapNotNull { l -> l.split('\t').takeIf { it.size == 2 }?.let { it[1] to it[0].toLong() } }.toMap())
+    /** Pantalla que se ve debajo del panel rápido. */
+    private var under = Screen.HOME
+    val shown get() = if (screen == Screen.QUICK) under else screen
+    private var appFrom = Screen.APPS
+    private var searchFrom = Screen.HOME
+    // Las versiones nuevas. Va aquí arriba porque la pantalla de inicio lo consulta nada más crearse.
+    private val updater = Updater(ctx)
+    val version get() = updater.name
+    /** La versión nueva que hay, si la hay. Se guarda, para que el botón siga ahí aunque Android cierre la app. */
+    var release by mutableStateOf(updater.newer(prefs.getString("nueva", null))); private set
+    /** Cómo va su descarga, de 0 a 1; null si no hay nada en marcha. */
+    var updating by mutableStateOf<Float?>(null); private set
+    /** Algo que contar en la pantalla de actualizar. */
+    var updateNote by mutableStateOf(""); private set
+    private var updateFrom = Screen.HOME
+    private var asked = false
+    /** Se ha abierto la pantalla del permiso y falta ver con qué se vuelve. */
+    private var asking = false
+    private var checking = false
+
+    private var options by mutableStateOf(SETTINGS.associate { it.id to prefs.getInt("opt_" + it.id, 0) })
+    private var from = Screen.CONSOLES
+    private val memory = HashMap<Screen, String>()
+    private var toastJob: Job? = null
+    /** Al pasar deprisa por las consolas, solo se apunta la última. */
+    private var cidJob: Job? = null
+    /** Por qué falló la última instalación; se queda escrito en la pantalla del emulador. */
+    var failed by mutableStateOf(""); private set
+    private var scanJob: Job? = null
+
+    private val cores = Cores(ctx)
+    var work by mutableStateOf<Work?>(null); private set
+    /** Consolas cuyo emulador tiene una versión más nueva. */
+    var updates by mutableStateOf<Set<String>>(emptySet()); private set
+    /** Juego que se abrirá en cuanto termine de instalarse su emulador. */
+    private var next: Game? = null
+
+    val console get() = CONSOLES[ci]
+    fun option(id: String) = options.getValue(id)
+    fun gamesOf(c: Console) = byConsole[c.id].orEmpty()
+    fun libGames() = gamesOf(console).let { l -> when (filter) {
+        "rec" -> l.filter { it.uri in played }.sortedByDescending { played.getValue(it.uri).last }
+        "fav" -> l.filter { it.uri in favs }
+        else -> l
+    }.ifEmpty { l } }
+    /** Consolas que se enseñan (posiciones en [CONSOLES]). */
+    fun shownConsoles() = CONSOLES.indices.let { l -> if (option("empty") == 1) l.filter { ready(CONSOLES[it]) }.ifEmpty { l.toList() } else l.toList() }
+    // Estas listas se preguntan muchas veces por segundo: se calculan solo cuando cambia algo de lo que dependen.
+    private val favList by derivedStateOf { favs.mapNotNull { byUri[it] }.sortedBy { it.key } }
+    private val favCons by derivedStateOf { favList.map { it.console }.toSet().let { s -> CONSOLES.filter { it.id in s } } }
+    private val favSome by derivedStateOf { favList.let { l -> l.filter { it.console == favFilter }.ifEmpty { l } } }
+    private val appList by derivedStateOf {
+        val l = (if (option("hidden") == 1) apps else apps.filter { it.id !in hidden }).sortedBy { plain(it.name) }
+        if (option("apps") == 1) l.sortedByDescending { appUse[it.id] ?: 0 } else l
+    }
+    private val recent by derivedStateOf { played.keys.mapNotNull { byUri[it] }.sortedByDescending { played.getValue(it.uri).last } }
+    private val matches by derivedStateOf { if (query.isBlank()) emptyList() else plain(query.trim()).let { q -> games.asSequence().filter { q in it.key }.take(30).toList() } }
+    fun favourites() = favList
+    fun favConsoles() = favCons
+    fun favShown() = favSome
+    fun shownApps() = appList
+    /** Los últimos juegos jugados, del más reciente al más antiguo. */
+    fun recentGames() = recent.take(homeSlots)
+    private fun loadPlayed() = prefs.getString("played", "")!!.lines().mapNotNull { l ->
+        l.split('\t').takeIf { it.size == 3 }?.let { it[2] to Played(it[0].toInt(), it[1].toLong()) }
+    }.toMap()
+    fun results() = matches
+    fun ready(c: Console) = gamesOf(c).isNotEmpty()
+    suspend fun measure() { val f = folder; space = withContext(Dispatchers.IO) { device.space(f) } }
+
+    init {
+        go(if (folder == null) Screen.WELCOME else Screen.HOME)
+        // Primero la última lista conocida, para que al encender salga todo al momento; luego se vuelve a mirar la carpeta.
+        covers.on = option("covers") == 0
+        Arcade.source = { ctx.assets.open("arcade.tsv").bufferedReader().useLines(Arcade::load) }
+        scope.launch {
+            val saved = async(Dispatchers.IO) { load() }; covers.open(); games = saved.await()
+            loaded = true; fixSelection(); startUpdates()
+            android.util.Log.i("Cartucho", "juegos a la vista en ${android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()} ms")
+            // Mirar la carpeta da trabajo a la consola: que antes le dé tiempo a dibujar la pantalla.
+            delay(1200); refresh(); covers.weigh()
+        }
+    }
+
+    private fun load() = if (folder == null) emptyList() else runCatching {
+        // Con el título ya puesto. Las versiones anteriores a la 0.8 no lo guardaban.
+        cache.useLines { s -> s.mapNotNull { l -> l.split('\t').let { when (it.size) { 5 -> Game(it[0], it[3], it[1], it[2], it[4]); 3 -> Game(it[0], Classifier.title(it[2], it[0]), it[1], it[2]); else -> null } } }.toList() }
+    }.getOrDefault(emptyList())
+
+    private fun save(l: List<Game>) = runCatching {
+        prefs.edit { putInt("lista", 2) }; cache.bufferedWriter().use { w -> l.forEach { if ('\t' !in it.file && '\n' !in it.file) w.append(it.console).append('\t').append(it.uri).append('\t').append(it.file).append('\t').append(it.title).append('\t').append(it.key).append('\n') } }
+    }
+
+    /** Al volver de otra app: con bibliotecas grandes, solo si ha pasado un rato en proporción a lo que cuesta mirarla. */
+    fun refreshIfOld() { if (System.currentTimeMillis() - lastScan > scanTime * 20) refresh() else checkInstalled() }
+    private fun checkInstalled() { installed = CONSOLES.filter { cores.has(CORES.getValue(it.id)) }.map { it.id }.toSet(); updates = updates intersect installed }
+
+    // ---- Emuladores ----
+
+    fun versionOf(c: Console) = cores.version(CORES.getValue(c.id))?.substringBefore(' ')?.split('-')?.reversed()?.joinToString("/")
+    fun missingCores() = CONSOLES.filter { it.id !in installed && available(CORES.getValue(it.id)) }
+
+    private fun trouble(e: Throwable) {
+        if (e !is Problem) android.util.Log.w("Cartucho", "instalar", e)
+        val t = e.message.takeIf { e is Problem } ?: if (device.online) "El servidor no responde. Prueba dentro de un rato" else "No hay conexión a internet"
+        if (screen == Screen.EMU) failed = t else say(t)
+    }
+
+    /** Hace un trabajo de red cada vez, contando cómo va. */
+    private fun busy(f: suspend CoroutineScope.() -> Unit) {
+        if (work != null) return say("Espera a que termine la descarga")
+        work = Work("", "Conectando…", 0f); failed = ""
+        scope.launch { try { f() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { next = null; trouble(e) } finally { work = null; checkInstalled() } }
+    }
+
+    private suspend fun getCores(l: List<Console>) = withContext(Dispatchers.IO) {
+        val index = cores.latest(); val libs = l.groupBy { CORES.getValue(it.id).lib }.values.toList()
+        libs.forEachIndexed { i, same ->
+            val c = same[0]
+            // Alguno solo existe para un tipo de procesador: al instalarlos todos, no es motivo para parar.
+            if (libs.size > 1 && CORES.getValue(c.id).lib !in index) return@forEachIndexed
+            val text = "Descargando ${c.emulator}" + if (libs.size > 1) " (${i + 1} de ${libs.size})" else "…"
+            work = Work(c.id, text, i.toFloat() / libs.size)
+            cores.install(CORES.getValue(c.id), index) { work = Work(c.id, text, (i + it) / libs.size) }
+            withContext(Dispatchers.Main) { checkInstalled(); updates = updates - same.map { it.id }.toSet() }
+        }
+    }
+
+    private fun install(c: Console) = busy {
+        val core = CORES.getValue(c.id)
+        if (!available(core)) throw Problem(noEmulator(c))
+        if (cores.has(core) && withContext(Dispatchers.IO) { cores.latest()[core.lib]?.version } == cores.version(core)) say("Ya tienes la última versión de ${c.emulator}")
+        else { getCores(CONSOLES.filter { CORES.getValue(it.id).lib == core.lib }); launchNext() }
+    }
+
+    /** Busca versiones nuevas de lo que ya está instalado; si ya se sabía que las había, las instala. */
+    private fun updateAll() = busy {
+        if (updates.isNotEmpty()) {
+            getCores(CONSOLES.filter { it.id in updates }); say("Todo actualizado")
+        } else {
+            val found = withContext(Dispatchers.IO) {
+                val index = cores.latest()
+                CONSOLES.filter { c -> c.id in installed && CORES.getValue(c.id).let { index[it.lib] != null && index[it.lib]!!.version != cores.version(it) } }.map { it.id }.toSet()
+            }
+            updates = found; say(if (found.isEmpty()) "Todo está al día" else "Hay novedades: pulsa otra vez para actualizar")
+        }
+    }
+
+    private fun launchNext() { val g = next ?: return; next = null; if (screen == Screen.EMU) go(Screen.GAME).also { select("play") }; start(g) }
+
+    /** Al volver de otra pantalla: sigue con lo que estaba a medias y mira cómo acabó la última partida. */
+    fun back2front() {
+        covers.paused = false; lookIfOld()
+        if (asking) {
+            asking = false; prefs.edit { remove("permiso") }
+            if (screen == Screen.UPDATE) if (updater.allowed()) update() else updateNote = "Sin ese permiso, Android no deja que Inmedroid se actualice."
+        } else if (updating == 1f) scope.launch {
+            // Si se ha salido de la pregunta de Android sin contestar, no avisa nadie.
+            delay(20_000); if (updating == 1f) notUpdated("No se ha instalado. Puedes hacerlo cuando quieras")
+        }
+        scope.launch {
+            val m = PlayActivity.marker(ctx); if (!m.exists()) return@launch
+            repeat(6) { if (runCatching { m.readText() }.getOrDefault("") != "jugando") return@launch else if (gameProcess() == null) { m.delete(); return@launch say("El juego se ha cerrado solo. Si se repite, prueba a actualizar el emulador") } else delay(500) }
+        }
+    }
+
+    private fun gameProcess() = (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).runningAppProcesses.orEmpty().find { it.processName.endsWith(":game") }?.pid
+
+    // ---- Versiones nuevas de Inmedroid ----
+
+    /** Al abrir la app: cuenta si se acaba de actualizar y sigue con lo que quedara a medias. */
+    private fun startUpdates() {
+        Installed.tell = { t -> scope.launch { notUpdated(t) } }
+        val before = prefs.getLong("version", 0)
+        if (before != updater.code) { prefs.edit { putLong("version", updater.code); remove("permiso") }; scope.launch(Dispatchers.IO) { updater.clean() }; if (before in 1 until updater.code) say("Inmedroid se ha actualizado a la versión ${updater.name}", 5000) }
+        // Al dar el permiso, Android puede cerrar la app: al volver se sigue donde estaba.
+        if (prefs.getBoolean("permiso", false)) { prefs.edit { remove("permiso") }; scope.launch { look(false); if (release != null) { openUpdate(); if (updater.allowed()) update() } } }
+        else scope.launch { delay(3000); lookIfOld() }
+    }
+
+    /** Dos veces al día como mucho. */
+    private fun lookIfOld() { if (updating == null && device.online && System.currentTimeMillis() - prefs.getLong("mirado", 0) > 43_200_000) scope.launch { look(false) } }
+
+    private suspend fun look(tell: Boolean) {
+        if (checking) return; checking = true
+        try {
+            val t = withContext(Dispatchers.IO) { updater.latest() }
+            prefs.edit { putLong("mirado", System.currentTimeMillis()); putString("nueva", t) }; release = updater.newer(t); fixSelection()
+            if (tell && release == null) say("Ya tienes la última versión, la ${updater.name}")
+        } catch (e: java.io.IOException) {
+            android.util.Log.w("Cartucho", "buscar versión: $e")
+            if (tell) say(if (device.online) "No se ha podido mirar. Prueba dentro de un rato" else "No hay conexión a internet")
+        } finally { checking = false }
+    }
+
+    private fun openUpdate() { if (screen != Screen.UPDATE) updateFrom = screen; if (updating == null) updateNote = ""; memory.remove(Screen.UPDATE); go(Screen.UPDATE) }
+
+    /** Cuenta qué ha pasado y deja marcado el botón para volver a probar. */
+    private fun notUpdated(t: String) { updating = null; updateNote = t; if (screen == Screen.UPDATE) select("doupdate") else say(t) }
+
+    private fun update() {
+        if (release == null || updating != null) return
+        if (!updater.allowed() && !asked) {
+            asked = true; asking = true; prefs.edit { putBoolean("permiso", true) }
+            updateNote = "Activa el permiso para Inmedroid y vuelve atrás: seguirá solo."; return host.open(updater.permission())
+        }
+        updating = 0f; updateNote = ""; fixSelection()
+        scope.launch {
+            // Lo guardado puede ser de hace días: se mira cuál es la última de verdad.
+            look(false); val r = release ?: return@launch notUpdated("Ya tienes la última versión")
+            try {
+                withContext(Dispatchers.IO) { updater.download(r) { updating = it }; updating = 1f; updater.install() }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                android.util.Log.w("Cartucho", "actualizar", e)
+                notUpdated(e.message.takeIf { e is Problem } ?: if (device.online) "La descarga se ha cortado. Prueba otra vez" else "No hay conexión a internet")
+            }
+        }
+    }
+
+    // ---- Biblioteca ----
+
+    fun folderChosen(uri: Uri?) {
+        if (uri == null) return say("No has elegido ninguna carpeta")
+        ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        folder = uri.toString(); prefs.edit { putString("folder", folder) }
+        games = emptyList(); afterWelcome(); refresh(true)
+    }
+
+    private fun afterWelcome() = go(if (device.isHome) Screen.CONSOLES else Screen.ASKHOME)
+    private var askedHome = 0L
+    private fun askHome() { askedHome = System.currentTimeMillis(); host.askHome(device.homeIntent()) }
+    fun homeAnswered() {
+        // Si antes marcó «No volver a preguntar», Android responde al instante sin enseñar nada: se abre su lista.
+        if (!device.isHome && System.currentTimeMillis() - askedHome < 700) return host.open(Intent(AndroidSettings.ACTION_HOME_SETTINGS))
+        if (screen == Screen.ASKHOME && device.isHome) { go(Screen.CONSOLES); say("Listo: Inmedroid es tu pantalla principal") } }
+    fun goHome() { if (screen != Screen.WELCOME && screen != Screen.ASKHOME) { memory.remove(Screen.HOME); go(Screen.HOME) } }
+
+    fun refreshApps() { scope.launch {
+        apps = withContext(Dispatchers.IO) { device.loadApps(apps) }
+        if (screen == Screen.APP && apps.none { it.id == app?.id }) go(appFrom) else fixSelection()
+    } }
+
+    fun refresh(tell: Boolean = false) {
+        checkInstalled()
+        val f = folder ?: return
+        scanJob?.cancel()
+        scanJob = scope.launch {
+            scanning = true; val t = System.currentTimeMillis()
+            try {
+                val lib = Library(ctx.contentResolver, Uri.parse(f))
+                val found = withContext(Dispatchers.IO) { runCatching { val old = games; lib.scan(old.associateBy { it.uri }).also { if (it != old || !fresh) { save(it); fresh = true } } } }
+                lastScan = System.currentTimeMillis(); scanTime = lastScan - t; android.util.Log.i("Cartucho", "carpeta mirada en $scanTime ms")
+                found.onSuccess { l ->
+                    if (lib.bytes != gameBytes) { gameBytes = lib.bytes; prefs.edit { putLong("gameBytes", lib.bytes) } }
+                    if (l != games) games = l
+                    scope.launch { covers.sync(l, console.id) }
+                    if (screen == Screen.EMPTY && ready(console)) go(Screen.LIBRARY) else fixSelection()
+                    if (tell) say(when (l.size) { 0 -> "Aún no hay juegos en esa carpeta"; 1 -> "1 juego encontrado"; else -> "${l.size} juegos encontrados" })
+                }.onFailure { say("No se puede leer la carpeta de juegos. ¿Está puesta la tarjeta?") }
+            } finally { scanning = false }
+        }
+    }
+
+    // ---- Navegación ----
+
+    private fun gid(g: Game) = "g:" + g.uri
+    fun gameOf(id: String) = if (id.startsWith("g:")) byUri[id.drop(2)] else null
+
+    val keyboard get() = ("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789".map { it.toString() }).chunked(keyColumns)
+
+    /** Las filas de una lista de juegos. Con miles de juegos cuesta hacerlas, así que se guardan mientras sea la misma lista. */
+    private fun grid(l: List<Game>, n: Int = columns): List<List<String>> {
+        if (l !== gridOf || n != gridColumns) { gridOf = l; gridColumns = n; gridRows = l.map(::gid).chunked(n) }
+        return gridRows
+    }
+    private var gridOf: List<Game>? = null
+    private var gridColumns = 0
+    private var gridRows = emptyList<List<String>>()
+
+    fun rows(): List<List<String>> {
+        val tabs = listOf(Screen.tabs.map { "t:" + it.name } + "search" + "quick")
+        return when (screen) {
+            Screen.HOME -> tabs + listOf(recentGames().map(::gid).ifEmpty { listOf("consoles") }, listOfNotNull("w:random", "w:favs", "w:update".takeIf { release != null }))
+            Screen.CONSOLES -> tabs + listOf(if (ready(console)) listOfNotNull("open", "randomHere", "add", "recHere".takeIf { recentHere() > 0 }, "favHere".takeIf { favHere() > 0 }) else listOf("add"), shownConsoles().map { "c:$it" })
+            Screen.FAVS -> tabs + (if (favConsoles().size > 1) listOf(listOf("f:all") + favConsoles().map { "f:" + it.id }) else emptyList()) + grid(favShown())
+            Screen.APPS -> tabs + listOf(listOf("appsort", "apphid")) + shownApps().map { it.id }.chunked(appColumns)
+            Screen.APP -> listOfNotNull("aopen", "ahide", "ainfo", if (app?.system == true) null else "adel").map { listOf(it) }
+            Screen.QUICK -> listOf(listOf("q:wifi", "q:bt"), listOf("q:vol"), listOf("q:bri"), listOf("q:air", "sys"))
+            Screen.ASKHOME -> listOf(listOf("sethome", "later"))
+            Screen.EMUS -> listOf(listOf("allcores", "updall")) + CONSOLES.indices.map { "e:$it" }.chunked(emuColumns)
+            Screen.SETTINGS -> tabs + SECTIONS.indices.map { listOf("n:$it") } + SECTIONS[section].second.map { listOf(it) }
+            Screen.SEARCH -> {
+                val r = if (naming) found.indices.map { "x:$it" } else results().map(::gid); val k = keyboard.map { row -> row.map { "k:$it" } } + listOf(listOf("k: ", "k:del"))
+                List(maxOf(r.size, k.size)) { i -> k.getOrElse(i) { emptyList() } + listOfNotNull(r.getOrNull(i)) }
+            }
+            Screen.LIBRARY -> libGames().let { l -> if (option("view") == 1) grid(l) else grid(l, 1) + listOf(listOf("play", "fav")) }
+            Screen.GAME -> listOf(listOf("play", "fav", "cover"))
+            Screen.COVER -> listOf(listOfNotNull("x:find", "x:none".takeIf { hasCover() })) + shownChoices().indices.map { "x:$it" }.chunked(columns)
+            Screen.EMU -> listOf(if (work?.console == console.id) listOf("back") else listOf("install", "back"))
+            Screen.CREDITS -> listOf(listOf("back"))
+            Screen.UPDATE -> listOf(if (updating == null && release != null) listOf("doupdate", "back") else listOf("back"))
+            Screen.EMPTY -> listOf(listOf("mkdir", "rescan"))
+            Screen.WELCOME -> listOf(listOf("folder", "skip"))
+        }.filter { it.isNotEmpty() }
+    }
+
+    fun select(id: String) {
+        sel = id; if (!onTop(id)) memory[screen] = id
+        if (id.startsWith("c:")) { ci = id.drop(2).toInt(); cidJob?.cancel(); cidJob = scope.launch { delay(600); prefs.edit { putString("cid", console.id) } } }
+        if (id.startsWith("n:")) section = id.drop(2).toInt()
+        if (id.startsWith("f:")) favFilter = id.drop(2)
+        gameOf(id)?.let { game = it }
+    }
+
+    fun recentHere() = recent.count { it.console == console.id }
+    fun favHere() = favList.count { it.console == console.id }
+
+    private fun fixSelection() {
+        if (screen == Screen.CONSOLES) shownConsoles().let { if (ci !in it) ci = it.first() }
+        val r = rows(); if (r.any { sel in it }) return
+        select(startAt(r, if (screen == Screen.CONSOLES) "c:$ci" else memory[screen], "t:" + screen.name))
+    }
+
+    fun go(s: Screen) { screen = s; failed = ""; sel = ""; fixSelection() }
+
+    private fun move(dx: Int, dy: Int) {
+        val r = rows(); val y = r.indexOfFirst { sel in it }
+        if (y < 0) return fixSelection()
+        if (screen == Screen.SETTINGS && y > 0) {
+            // Dos columnas: secciones a la izquierda y sus ajustes a la derecha.
+            val left = sel.startsWith("n:"); val lines = SECTIONS[section].second
+            if (dx != 0) return if (left && dx > 0) select(lines[0]) else if (!left && dx < 0) select("n:$section") else Unit
+            val l = if (left) SECTIONS.indices.map { "n:$it" } else lines
+            return if (l.indexOf(sel) + dy < 0) select("t:SETTINGS") else l.getOrNull(l.indexOf(sel) + dy)?.let(::select) ?: Unit
+        }
+        val x = r[y].indexOf(sel)
+        if (dx != 0) {
+            if (sel == "q:vol") return device.stepVolume(dx)
+            if (sel == "q:bri") return dim(device.brightness + dx * .1f)
+            // En la lista, a la derecha están los botones del juego elegido.
+            if (screen == Screen.LIBRARY && option("view") == 0) {
+                if (dx > 0 && gameOf(sel) != null) return select("play")
+                if (dx < 0 && sel == "play") return select(gid(game ?: return))
+            }
+            val to = r[y].getOrNull(x + dx) ?: return
+            // Por las pestañas, lo que se marca es lo que se ve.
+            if (to.startsWith("t:")) activate(to)
+            return select(to)
+        }
+        if (screen == Screen.LIBRARY && (sel == "play" || sel == "fav")) { select(gid(game ?: return)); return move(0, dy) }
+        if (screen == Screen.LIBRARY && r.getOrNull(y + dy)?.first() == "play") return
+        val row = r.getOrNull(y + dy) ?: return
+        select(when {
+            "c:$ci" in row -> "c:$ci"
+            row[0] == "n:0" -> "n:$section"
+            row[0] == "appsort" && !sel.startsWith("t:") && sel != "search" && sel != "quick" -> row[0]
+            row[0].startsWith("t:") -> "t:" + screen.name
+            row[0].startsWith("f:") -> "f:$favFilter".takeIf { it in row } ?: row[0]
+            r[y][0].startsWith("t:") || sel.startsWith("f:") || sel.startsWith("c:") -> row[0]
+            (sel.startsWith("g:") || sel.startsWith("x:")) && screen == Screen.SEARCH -> row.last()
+            else -> row[x.coerceAtMost(row.lastIndex)]
+        })
+    }
+
+    fun dim(v: Float) { if (device.canDim) device.changeBrightness(v) else { say("Activa el permiso para cambiar el brillo desde aquí"); host.open(device.dimPermission()) } }
+
+    private fun openQuick() { under = screen; device.read(); memory.remove(Screen.QUICK); go(Screen.QUICK) }
+    fun closeQuick() { if (screen == Screen.QUICK) go(under) }
+    private fun openSearch(cover: Boolean = false) { query = ""; naming = cover; found = emptyList(); searchFrom = screen; go(Screen.SEARCH) }
+    private fun write(q: String) {
+        query = q; if (!naming) return
+        lookJob?.cancel(); val g = game ?: return
+        lookJob = scope.launch { delay(200); found = if (q.isBlank()) emptyList() else runCatching { covers.containing(g, q.trim(), 6) }.getOrDefault(emptyList()); fixSelection() }
+    }
+
+    // ---- Cambiar la carátula ----
+
+    fun hasCover() = game?.let { covers.version(covers.key(it)) } != null
+    /** Las que caben en la pantalla: dos filas. */
+    fun pages() = (choices.size + columns * 2 - 1) / (columns * 2)
+    fun shownChoices() = choices.drop(page * columns * 2).take(columns * 2)
+    private fun pickCover() {
+        val g = game ?: return
+        choices = emptyList(); page = 0; looking = device.online; memory.remove(Screen.COVER); go(Screen.COVER); lookJob?.cancel()
+        if (!device.online) return
+        lookJob = scope.launch {
+            try { choices = covers.similar(g) } catch (e: java.io.IOException) { say(if (device.online) "El servidor de carátulas no responde" else "No hay conexión a internet") } finally { looking = false }
+            if (screen == Screen.COVER && choices.isNotEmpty()) select("x:0")
+        }
+    }
+    private fun useCover(c: Choice) {
+        val g = game ?: return
+        scope.launch {
+            try { covers.choose(g, c); say("Carátula cambiada"); if (screen == Screen.COVER || screen == Screen.SEARCH) { naming = false; go(Screen.GAME); select("cover") } }
+            catch (e: java.io.IOException) { say("No se ha podido descargar esa carátula") }
+        }
+    }
+    fun appOf(id: String) = if (id.startsWith("a:")) apps.find { it.id == id } else null
+    private fun appMenu(a: AppItem) { appFrom = screen; app = a; memory.remove(Screen.APP); go(Screen.APP) }
+    private fun openApp(a: AppItem) {
+        appUse = appUse + (a.id to System.currentTimeMillis()); prefs.edit { putString("appUse", appUse.entries.joinToString("\n") { (k, v) -> "$v\t$k" }) }
+        host.open(device.openIntent(a))
+    }
+    private fun toggle(set: Set<String>, key: String, id: String): Set<String> =
+        (if (id in set) set - id else set + id).also { prefs.edit { putStringSet(key, it) } }
+
+    /** Salta a la siguiente letra en las listas largas. */
+    private fun letter(d: Int) {
+        val l = when (screen) {
+            Screen.LIBRARY -> libGames().map { gid(it) to it.key }
+            Screen.FAVS -> favShown().map { gid(it) to it.key }
+            Screen.APPS -> if (option("apps") == 0) shownApps().map { it.id to plain(it.name) } else return
+            else -> return
+        }
+        l.getOrNull(jumpLetter(l.map { it.second }, l.indexOfFirst { it.first == sel }, d))?.let { select(it.first) }
+    }
+
+    private fun cycle(id: String, d: Int) {
+        val n = SETTINGS.first { it.id == id }.options.size; val v = (option(id) + d + n) % n
+        options = options + (id to v); prefs.edit { putInt("opt_$id", v) }; fixSelection()
+        if (id == "covers") covers.on = v == 0
+    }
+
+    fun say(t: String, ms: Long = 2600) { toastJob?.cancel(); toast = t; toastJob = scope.launch { delay(ms); toast = "" } }
+
+    private fun random(l: List<Game>) { if (l.isEmpty()) say("Aún no tienes juegos") else openGame(l.random()) }
+
+    private fun openGame(g: Game) {
+        from = screen; game = g; ci = CONSOLES.indexOfFirst { it.id == g.console }; go(Screen.GAME); select("play")
+    }
+
+    private fun openConsole(f: String = "") { filter = f; covers.prepare(console, gamesOf(console)); memory.remove(Screen.LIBRARY); go(if (ready(console)) Screen.LIBRARY else Screen.EMPTY) }
+
+    private fun favourite(g: Game) {
+        favs = if (g.uri in favs) favs - g.uri else favs + g.uri
+        prefs.edit { putStringSet("favs", favs) }; fixSelection()
+        say(if (g.uri in favs) "Añadido a favoritos" else "Quitado de favoritos")
+    }
+
+    private fun remember(g: Game) {
+        played = played + (g.uri to Played((played[g.uri]?.times ?: 0) + 1, System.currentTimeMillis()))
+        prefs.edit { putString("played", played.entries.joinToString("\n") { (u, p) -> "${p.times}\t${p.last}\t$u" }) }
+        val today = java.time.LocalDate.now().toEpochDay()
+        days = days.filterKeys { it > today - 60 } + (today to (days[today] ?: 0) + 1)
+        prefs.edit { putString("days", days.entries.joinToString(" ") { (d, n) -> "$d:$n" }) }
+        memory.remove(Screen.HOME)
+    }
+
+    /** Jugar: si falta el emulador, primero se instala solo. */
+    private fun play(g: Game) {
+        val c = CONSOLES.first { it.id == g.console }; checkInstalled()
+        if (c.id in installed) return start(g)
+        if (work != null) return say("Espera a que termine la descarga")
+        next = g; go(Screen.EMU); install(c)
+    }
+
+    private fun start(g: Game) {
+        val c = CONSOLES.first { it.id == g.console }
+        scope.launch {
+            // Si aún se está cerrando la partida anterior, se espera a que termine de guardarse.
+            for (i in 0 until 30) { val p = gameProcess() ?: break; if (runCatching { PlayActivity.marker(ctx).readText() }.getOrDefault("") != "jugando" || i == 29) { android.os.Process.killProcess(p); delay(60) } else delay(100) }
+            val i = Intent(ctx, PlayActivity::class.java).putExtra("console", c.id).putExtra("title", g.title).putExtra("file", g.file).putExtra("uri", g.uri)
+            if (host.play(i)) { covers.paused = true; remember(g) }
+        }
+    }
+
+    fun activate(id: String) {
+        when {
+            id.startsWith("t:") -> go(Screen.valueOf(id.drop(2)))
+            id.startsWith("f:") -> select(id)
+            id.startsWith("n:") -> { select(id); select(SECTIONS[section].second[0]) }
+            id.startsWith("a:") -> appOf(id)?.let(::openApp)
+            id.startsWith("g:") -> gameOf(id)?.let(::openGame)
+            id.startsWith("c:") -> { select(id); openConsole() }
+            id.startsWith("e:") -> { ci = id.drop(2).toInt(); go(Screen.EMU) }
+            id.startsWith("s:") -> cycle(id.drop(2), 1)
+            id == "k:del" -> write(query.dropLast(1))
+            id.startsWith("k:") -> if (query.length < 24) write(query + id.drop(2))
+            id == "x:find" -> openSearch(true)
+            id == "x:none" -> game?.let { g -> scope.launch { covers.remove(g); say("Carátula quitada"); go(Screen.GAME); select("cover") } }
+            id.startsWith("x:") -> (if (screen == Screen.SEARCH) found else shownChoices()).getOrNull(id.drop(2).toInt())?.let(::useCover)
+            else -> when (id) {
+                "add" -> go(Screen.EMPTY)
+                "install" -> install(console)
+                "allcores" -> missingCores().let { l -> if (l.isEmpty()) say("Ya están todos instalados") else busy { getCores(l); say("Emuladores listos") } }
+                "updall" -> updateAll()
+                "credits" -> go(Screen.CREDITS)
+                "randomHere" -> random(gamesOf(console))
+                "recHere" -> openConsole("rec")
+                "favHere" -> openConsole("fav")
+                "appsort" -> cycle("apps", 1)
+                "apphid" -> cycle("hidden", 1)
+                "consoles", "later" -> go(Screen.CONSOLES)
+                "skip" -> afterWelcome()
+                "w:random" -> random(games)
+                "w:favs" -> go(Screen.FAVS)
+                "w:update" -> openUpdate()
+                "update" -> if (release != null) openUpdate() else { say("Buscando versiones nuevas…"); scope.launch { look(true); if (release != null && screen == Screen.SETTINGS) openUpdate() } }
+                "doupdate" -> update()
+                "search" -> openSearch()
+                "quick" -> openQuick()
+                "emus" -> go(Screen.EMUS)
+                "sethome" -> askHome()
+                "sys" -> host.open(Intent(AndroidSettings.ACTION_SETTINGS))
+                "q:wifi" -> host.open(device.wifiIntent())
+                "q:bt" -> host.open(Intent(AndroidSettings.ACTION_BLUETOOTH_SETTINGS))
+                "q:air" -> host.open(Intent(AndroidSettings.ACTION_AIRPLANE_MODE_SETTINGS))
+                "q:vol" -> device.changeVolume(if (device.volume > 0) 0f else .5f)
+                "q:bri" -> dim(if (device.brightness > .95f) .4f else 1f)
+                "aopen" -> app?.let(::openApp)
+                "ahide" -> app?.let { hidden = toggle(hidden, "hidden", it.id); say(if (it.id in hidden) "${it.name} ya no sale en Apps" else "${it.name} vuelve a salir en Apps") }
+                "ainfo" -> app?.let { host.open(device.infoIntent(it.pkg)) }
+                "adel" -> app?.let { host.open(device.removeIntent(it.pkg)) }
+                "open" -> openConsole()
+                "folder" -> host.pickFolder()
+                "rescan" -> refresh(true)
+                "play" -> game?.let(::play)
+                "fav" -> game?.let(::favourite)
+                "cover" -> pickCover()
+                "covers" -> { say(if (option("covers") == 1) "Activa antes la descarga de carátulas" else if (!device.online) "No hay conexión a internet" else "Buscando carátulas…"); scope.launch { covers.again(games, console.id) } }
+                "back" -> back()
+                "mkdir" -> makeFolder()
+            }
+        }
+    }
+
+    private fun makeFolder() {
+        val f = folder ?: return host.pickFolder(); val c = console
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { Library(ctx.contentResolver, Uri.parse(f)).ensureFolder(c) } }
+                .onSuccess { say("Carpeta $it lista. Copia ahí tus juegos") }
+                .onFailure { say("No se pudo crear la carpeta") }
+        }
+    }
+
+    private fun back() {
+        when (screen) {
+            Screen.GAME -> go(from)
+            Screen.COVER -> { lookJob?.cancel(); go(Screen.GAME); select("cover") }
+            Screen.EMU -> if (next != null) { next = null; go(Screen.GAME); select("play") } else { val i = ci; go(Screen.EMUS); select("e:$i") }
+            Screen.LIBRARY, Screen.EMPTY -> go(Screen.CONSOLES)
+            Screen.CREDITS, Screen.EMUS -> go(Screen.SETTINGS)
+            Screen.QUICK -> closeQuick()
+            Screen.UPDATE -> go(updateFrom)
+            Screen.APP -> go(appFrom)
+            Screen.ASKHOME -> go(Screen.CONSOLES)
+            Screen.SEARCH -> if (query.isNotEmpty()) { sel = "k:del"; write(query.dropLast(1)) } else { naming = false; go(searchFrom) }
+            Screen.HOME, Screen.WELCOME -> {}
+            Screen.SETTINGS -> if (sel in SECTIONS[section].second) select("n:$section") else go(Screen.HOME)
+            else -> go(Screen.HOME)
+        }
+    }
+
+    private fun side(d: Int) {
+        if (screen == Screen.COVER) { if (pages() > 1) { page = (page + d + pages()) % pages(); select("x:0") } }
+        else if (screen == Screen.LIBRARY) {
+            val with = CONSOLES.indices.filter { ready(CONSOLES[it]) }; if (with.size < 2) return
+            ci = with[(with.indexOf(ci) + d + with.size) % with.size]; filter = ""; memory.remove(Screen.LIBRARY); go(Screen.LIBRARY)
+        } else if (screen.tab != null) {
+            val t = Screen.tabs; activate("t:" + t[(t.indexOf(screen) + d + t.size) % t.size].name)
+        }
+    }
+
+    fun press(k: Key) {
+        val before = sel; val was = screen
+        act(k)
+        if (option("sound") == 0 && (sel != before || screen != was)) device.click()
+    }
+
+    private fun act(k: Key) {
+        when (k) {
+            Key.UP -> move(0, -1); Key.DOWN -> move(0, 1); Key.LEFT -> move(-1, 0); Key.RIGHT -> move(1, 0)
+            Key.A -> activate(sel)
+            Key.B -> back()
+            Key.L -> side(-1); Key.R -> side(1)
+            Key.X -> if (screen == Screen.LIBRARY) cycle("view", 1) else if (screen == Screen.APPS) { cycle("apps", 1); say("Apps " + SETTINGS.first { it.id == "apps" }.options[option("apps")].lowercase()) } else if (screen == Screen.HOME || screen == Screen.FAVS) openSearch() else if (screen == Screen.CONSOLES) random(gamesOf(console).ifEmpty { games })
+            Key.L2 -> letter(-1); Key.R2 -> letter(1)
+            Key.Y -> appOf(sel)?.let(::appMenu) ?: (gameOf(sel) ?: game.takeIf { screen == Screen.GAME || screen == Screen.LIBRARY })?.let(::favourite)
+            Key.START -> if (screen == Screen.QUICK) closeQuick() else if (screen != Screen.WELCOME && screen != Screen.ASKHOME) openQuick()
+            Key.SELECT -> goHome()
+        }
+    }
+}

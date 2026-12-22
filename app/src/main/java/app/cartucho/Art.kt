@@ -1,0 +1,87 @@
+package app.cartucho
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Fotos de Evan-Amos (Wikimedia Commons). Las licencias están en [CREDITS]. */
+private val PHOTOS = mapOf(
+    "psp" to R.drawable.photo_psp, "gba" to R.drawable.photo_gba, "snes" to R.drawable.photo_snes, "md" to R.drawable.photo_md,
+    "n64" to R.drawable.photo_n64, "ps1" to R.drawable.photo_ps1, "dc" to R.drawable.photo_dc, "gc" to R.drawable.photo_gc,
+    "nes" to R.drawable.photo_nes, "gb" to R.drawable.photo_gb, "gbc" to R.drawable.photo_gbc, "sms" to R.drawable.photo_sms,
+    "gg" to R.drawable.photo_gg, "vb" to R.drawable.photo_vb, "arcade" to R.drawable.photo_arcade,
+    "ps2" to R.drawable.photo_ps2, "nds" to R.drawable.photo_nds, "3ds" to R.drawable.photo_3ds,
+)
+
+const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons.\n\n" +
+    "Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set) y Dreamcast (Dreamcast-Console-Set), " +
+    "con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, y a las de NES y Nintendo 3DS les hemos quitado el fondo nosotros.\n\nIlustración de Arcade: publicdomainq, licencia CC0, también sin su fondo.\n\nCarátulas: archivo de Libretro (github.com/libretro-thumbnails). Pertenecen a los dueños de cada juego. Nombres de los juegos de Arcade: listas de FinalBurn Neo y MAME 2003-Plus."
+
+/** Las fotos ya preparadas para la tarjeta gráfica. Leerlas mientras se dibuja daba un tirón cada vez que se cambiaba de pantalla. */
+internal object Photos {
+    private val memory = object : LruCache<String, ImageBitmap>(28_000_000) { override fun sizeOf(k: String, b: ImageBitmap) = b.width * b.height * 4 }
+    /** Las de los iconos ([icon]) se leen a la octava parte. */
+    fun cached(id: String, icon: Boolean = false): ImageBitmap? = memory.get(if (icon) "$id#i" else id)
+    suspend fun load(ctx: Context, id: String, icon: Boolean = false): ImageBitmap = cached(id, icon) ?: withContext(Dispatchers.IO) {
+        val wide = ctx.resources.displayMetrics.run { maxOf(widthPixels, heightPixels) }
+        val o = BitmapFactory.Options().apply { inScaled = false; inSampleSize = if (icon) 8 else if (wide <= 720) 2 else 1; inPreferredConfig = Bitmap.Config.HARDWARE }
+        BitmapFactory.decodeResource(ctx.resources, PHOTOS.getValue(id), o).asImageBitmap()
+    }.also { memory.put(if (icon) "$id#i" else id, it) }
+}
+
+@Composable fun ConsolePhoto(id: String, m: Modifier, align: Alignment = Alignment.Center, icon: Boolean = false) {
+    val ctx = LocalContext.current
+    var p by remember(id, icon) { mutableStateOf(Photos.cached(id, icon)) }
+    LaunchedEffect(id, icon) { if (p == null) p = Photos.load(ctx, id, icon) }
+    val x = p
+    if (x == null) Box(m) else Image(x, null, m, align, ContentScale.Fit, filterQuality = FilterQuality.Medium)
+}
+
+/** Una carátula entera dentro del hueco. Si no tiene su misma forma, alrededor se ve ella misma, borrosa y oscura. */
+@Composable fun Picture(a: Art, m: Modifier) = Canvas(m) {
+    val near = a.ratio / (size.width / size.height) in .88f..1.14f
+    if (!near) drawImage(a.tiny, dstSize = IntSize(size.width.toInt() + 1, size.height.toInt() + 1), colorFilter = ColorFilter.tint(Color(0x73000000), BlendMode.SrcAtop), filterQuality = FilterQuality.Low)
+    val w = a.full.width; val h = a.full.height; val q = if (near) maxOf(size.width / w, size.height / h) else minOf(size.width / w, size.height / h)
+    drawImage(a.full, dstOffset = IntOffset(((size.width - w * q) / 2).toInt(), ((size.height - h * q) / 2).toInt()), dstSize = IntSize((w * q + .5f).toInt(), (h * q + .5f).toInt()), filterQuality = FilterQuality.Medium)
+}
+
+/** Fondo con un patrón distinto según la consola. */
+@Composable fun Wall(i: Int, m: Modifier) = Canvas(m) {
+    val w = Color(0x12FFFFFF); val u = size.width / 400
+    when (i % 3) {
+        0 -> for (r in listOf(190, 150, 110, 70)) drawCircle(w, r * u, Offset(290 * u, size.height / 2))
+        1 -> for (n in 0..5) drawPath(Path().apply {
+            val x = n * 80 * u; val h = size.height
+            moveTo(x - 60 * u, h); lineTo(x + 60 * u, 0f); lineTo(x + 95 * u, 0f); lineTo(x - 25 * u, h); close()
+        }, w)
+        else -> for (n in 0..79) drawRoundRect(w, Offset((n % 10 * 42 + 6) * u, (n / 10 * 40 + 4) * u), Size(20 * u, 20 * u), CornerRadius(5 * u, 5 * u))
+    }
+}

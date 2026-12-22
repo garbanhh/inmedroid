@@ -1,0 +1,148 @@
+package app.cartucho
+
+import kotlin.math.ln
+
+/** Nombre de verdad de los juegos de Arcade, cuyos archivos se llaman «sf2» o «kof96». Sale de las listas de FinalBurn Neo y MAME. */
+object Arcade {
+    class Entry(val parent: String, val name: String)
+    @Volatile private var all: Map<String, Entry> = emptyMap()
+    val ready get() = all.isNotEmpty()
+
+    /** Líneas «archivo, original del que deriva, nombre», separadas por tabuladores. */
+    fun load(lines: Sequence<String>) { all = lines.mapNotNull { l -> l.split('\t').takeIf { it.size == 3 }?.let { it[0] to Entry(it[1], it[2]) } }.toMap(HashMap(16000)) }
+    /** La lista es larga y casi nunca hace falta: se lee la primera vez que se pregunta por un juego. */
+    @Volatile var source: (() -> Unit)? = null
+    private fun entry(file: String): Entry? {
+        if (source != null) synchronized(this) { source?.let { source = null; runCatching(it) } }
+        return all[file.substringBeforeLast('.').lowercase()]
+    }
+    fun title(file: String) = entry(file)?.let { bare(it.name).substringBefore(" / ") }
+    /** Su nombre y el del juego original, por si solo hay carátula de ese. */
+    fun names(file: String) = entry(file)?.let { listOfNotNull(it.name, all[it.parent]?.name) }.orEmpty()
+}
+
+private val TAGS = Regex("""\s*[(\[][^)\]]*[)\]]""")
+private val DROP = Regex("""['’.]""")
+private val DOT = Regex("""(?<=\p{L}{2})\.""")
+private val DISC = Regex("""\b(?:dis[ck]o? ?\d|cd ?\d|v\d+)\b""")
+private val ARTICLE = Regex(""", (?:los|las|el|la|les|le|der|die|das)\b|^(?:los|las|el|la|les|le) (?=.)""")
+private val SPLIT = Regex("""[^\p{L}\p{N}]+""")
+private val DIGITS = Regex("""\d+""")
+private val SUBTITLE = Regex(""" - |: |_ """)
+private val OTHER = Regex(""" [~/] """)
+private val OTHER_OR_AND = Regex(""" [~_] """)
+private val SKIP = setOf("the", "a", "an", "and", "version", "versus", "vs")
+private val ROMAN = listOf("ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii").withIndex().associate { (i, r) -> r to "${i + 2}" }
+private val REGIONS = listOf("Spain", "Europe", "World", "USA", "Australia", "France", "Germany", "Italy", "Brazil", "Korea", "Asia", "Japan")
+private val CODES = mapOf("S" to "Spain", "E" to "Europe", "UK" to "Europe", "U" to "USA", "UE" to "USA", "JU" to "USA", "J" to "Japan", "W" to "World", "JUE" to "World", "F" to "France", "G" to "Germany")
+private val PAREN = Regex("""\(([^)]*)\)""")
+private val ODD = Regex("""\((?:Proto|Beta|Demo|Sample|Pirate|Unl|Aftermarket|Virtual Console|Alt|Hack|Kiosk)|\[""", RegexOption.IGNORE_CASE)
+/** Letras que el archivo de carátulas no admite en sus nombres. */
+private val BANNED = Regex("""[&*/:`<>?\\|"]""")
+
+/** El nombre sin lo que va entre paréntesis. */
+internal fun bare(s: String) = s.replace(TAGS, " ").trim().ifEmpty { s }
+private val SPANISH = listOf("España", "Europa", "Mundial", "Estados Unidos", "Australia", "Francia", "Alemania", "Italia", "Brasil", "Corea", "Asia", "Japón")
+/** Dónde salió esa edición, en español. */
+internal fun edition(n: String) = regions(n).joinToString(", ") { SPANISH[REGIONS.indexOf(it)] }
+
+/** Las palabras que cuentan: sin acentos, artículos ni signos, y con los números romanos en cifras. */
+internal fun words(s: String) = plain(s).lowercase().replace(DOT, " ").replace(DROP, "").replace(DISC, " ").replace(ARTICLE, " ").split(SPLIT).filter { it.isNotEmpty() && it !in SKIP }.map { ROMAN[it] ?: it }
+private fun key(s: String) = words(s).joinToString("")
+private fun numbers(k: String) = DIGITS.findAll(k).joinToString(",") { it.value }
+private fun regions(s: String) = PAREN.findAll(s).flatMap { it.groupValues[1].split(',') }.map { it.trim() }.mapNotNull { CODES[it] ?: it.takeIf { r -> r in REGIONS } }.toSet()
+private fun pairs(k: String): IntArray = IntArray((k.length - 1).coerceAtLeast(0)) { k[it].code shl 16 or k[it + 1].code }.distinct().sorted().toIntArray()
+
+/** Los nombres de todas las carátulas que hay para una consola, preparados para encontrar la de un juego. */
+class Catalog(val names: List<String>) {
+    private val exact = names.toHashSet()
+    /** Ordenar los nombres por palabras cuesta segundos en una consola portátil, y si el archivo se llama igual que la carátula no hace falta. */
+    private val index by lazy { Index(names) }
+    private val byKey get() = index.byKey
+    private val bySet get() = index.bySet
+    private val byPart get() = index.byPart
+    private val wordsOf get() = index.wordsOf
+    private val withWord get() = index.withWord
+    private class Shape(val key: String, val pairs: IntArray, val numbers: String)
+    private val shapes by lazy { byKey.keys.filter { it.length >= 6 }.map { Shape(it, pairs(it), numbers(it)) } }
+
+    private class Index(names: List<String>) {
+        val byKey = LinkedHashMap<String, MutableList<String>>()
+        val bySet = HashMap<String, MutableList<String>>()
+        val byPart = HashMap<String, MutableList<String>>()
+        val wordsOf = HashMap<String, Set<String>>()
+        val withWord = HashMap<String, MutableList<String>>()
+
+        init {
+            fun put(m: MutableMap<String, MutableList<String>>, k: String, n: String) { if (k.isNotEmpty()) m.getOrPut(k) { ArrayList(2) } += n }
+            for (n in names) {
+                val b = bare(n); val w = words(b); val k = w.joinToString("")
+                put(byKey, k, n); put(bySet, w.distinct().sorted().joinToString(" "), n)
+                if (OTHER_OR_AND.containsMatchIn(b)) b.split(OTHER_OR_AND).forEach { put(byPart, key(it), n) }
+                if (k !in wordsOf) { wordsOf[k] = w.toSet(); w.toSet().forEach { withWord.getOrPut(it) { ArrayList(2) } += k } }
+            }
+        }
+    }
+    /** Lo deja todo preparado para buscar nombres parecidos. */
+    fun prepare() { index }
+
+    /** Las palabras raras pesan más: «Spinball» distingue un juego mejor que «Sonic». */
+    private fun weight(w: String) = ln(1 + wordsOf.size / (withWord[w]?.size?.toDouble() ?: .5))
+
+    /** De varias ediciones, la de la misma región que el juego; si no, la española, la europea… */
+    private fun best(l: List<String>, mine: Set<String>) = l.minBy { n ->
+        val r = regions(n); (if (r.any { it in mine }) 0 else 100) + (r.minOfOrNull { REGIONS.indexOf(it) } ?: 20) + (if (ODD.containsMatchIn(n)) 50 else 0) + n.length / 1000.0
+    }
+
+    /** El mismo nombre, aunque cambien la región, los signos o el orden de las palabras. */
+    fun same(n: String): String? {
+        n.replace(BANNED, "_").let { if (it in exact) return it }
+        val b = bare(n); val parts = b.split(OTHER).takeIf { it.size > 1 }.orEmpty()
+        val l = (listOf(b) + parts).firstNotNullOfOrNull { byKey[key(it)] } ?: bySet[words(b).distinct().sorted().joinToString(" ")] ?: (listOf(b) + parts).firstNotNullOfOrNull { byPart[key(it)] }
+        return l?.let { best(it, regions(n)) }
+    }
+
+    /** Un nombre casi igual: con un subtítulo de más o de menos, o con alguna errata. Nunca cambia de número. */
+    fun near(n: String): String? {
+        val b = bare(n); val mine = regions(n); val w = words(b); val k = w.joinToString(""); if (k.length < 4) return null
+        fun pick(q: String) = best(byKey.getValue(q), mine)
+        val cut = b.split(SUBTITLE)
+        for (i in cut.size - 1 downTo 1) { val q = key(cut.take(i).joinToString(" - ")); if ((i > 1 || q.any { it.isDigit() }) && q in byKey) return pick(q) }
+        if (k.length >= 6) byKey.keys.filter { it.length > k.length && it.startsWith(k) && key(bare(byKey.getValue(it)[0]).split(SUBTITLE)[0]) == k }.singleOrNull()?.let { return pick(it) }
+        val nums = numbers(k)
+        score(w.toSet()).filter { numbers(it.key) == nums }.maxByOrNull { it.value }?.let { if (it.value >= .8) return pick(it.key) }
+        if (k.length < 6) return null
+        return closest(k).firstOrNull { it.first.numbers == nums }?.takeIf { it.second >= .87 }?.let { pick(it.first.key) }
+    }
+
+    /** Parecido de 0 a 1 según las palabras que comparten. */
+    private fun score(w: Set<String>): Map<String, Double> {
+        val sum = HashMap<String, Double>(); val total = w.sumOf(::weight)
+        for (x in w) withWord[x]?.forEach { sum[it] = (sum[it] ?: .0) + weight(x) }
+        return sum.mapValues { (q, v) -> 2 * v / (total + wordsOf.getValue(q).sumOf(::weight)) }
+    }
+
+    private fun closest(k: String): List<Pair<Shape, Double>> {
+        val g = pairs(k)
+        return shapes.filter { kotlin.math.abs(it.key.length - k.length) <= 4 }.map { s ->
+            var i = 0; var j = 0; var same = 0
+            while (i < g.size && j < s.pairs.size) if (g[i] == s.pairs[j]) { same++; i++; j++ } else if (g[i] < s.pairs[j]) i++ else j++
+            s to 2.0 * same / (g.size + s.pairs.size)
+        }.sortedByDescending { it.second }
+    }
+
+    /** Una por título y región: las demás suelen ser la misma imagen repetida. */
+    private fun Sequence<String>.once() = distinctBy { key(bare(it)) to regions(it) }
+
+    /** Las que más se parecen, para que elija el usuario. */
+    fun similar(n: String, max: Int): List<String> {
+        val w = words(bare(n)); val k = w.joinToString(""); val mine = regions(n)
+        val points = HashMap(score(w.toSet())); closest(k).take(max).forEach { (s, v) -> if (v > .5) points.merge(s.key, v, ::maxOf) }
+        byKey.keys.forEach { if (k.length > 3 && it.startsWith(k)) points.merge(it, .75, ::maxOf) }
+        if (k in byKey) points[k] = 2.0
+        return points.entries.filter { it.value > .3 }.sortedByDescending { it.value }.take(max).flatMap { e -> byKey.getValue(e.key).let { l -> val b = best(l, mine); listOf(b) + (l - b).sortedBy { if (ODD.containsMatchIn(it)) 1 else 0 } } }.asSequence().once().take(max).toList()
+    }
+
+    /** Las que contienen todo lo escrito. */
+    fun containing(q: String, max: Int): List<String> { val l = plain(q).split(' ').filter { it.isNotEmpty() }; return if (l.isEmpty()) emptyList() else names.asSequence().filter { n -> plain(bare(n)).let { p -> l.all { it in p } } }.sortedBy { it.length }.once().take(max).toList() }
+}
