@@ -1,0 +1,42 @@
+# Fabrica TDLib, la pieza oficial de Telegram para crear apps, con las instrucciones de sus autores.
+# Se pone en marcha a mano y deja un archivo por cada tipo de procesador. No usa ninguna clave.
+name: TDLib
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  TDLIB: b04fce43724cbbe58646f8a1966bb8fc9c3c2a6d # v1.8.71
+  OPENSSL: openssl-3.5.10 # La 3 lleva una licencia compatible con la GPL; la 1.1.1, no.
+  NDK: 29.0.14206865
+jobs:
+  tdlib:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64]
+    steps:
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq gperf php-cli
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" "cmake;3.22.1" > /dev/null
+      - run: |
+          git clone -q https://github.com/tdlib/td.git
+          git -C td checkout -q "$TDLIB"
+      - name: OpenSSL
+        working-directory: td/example/android
+        run: |
+          sed -i 's/for ABI in arm64-v8a armeabi-v7a x86_64 x86 ;/for ABI in ${{ matrix.abi }} ;/' build-openssl.sh
+          ./build-openssl.sh "$ANDROID_HOME" "$NDK" "$PWD/openssl" "$OPENSSL"
+      - name: TDLib
+        working-directory: td/example/android
+        run: ./build-tdlib.sh "$ANDROID_HOME" "$NDK" "$PWD/openssl" c++_static JSONJava 26 ${{ matrix.abi }}
+      - run: ls -lR td/example/android/tdlib && sha256sum td/example/android/tdlib/libs/*/*.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tdlib-${{ matrix.abi }}
+          path: |
+            td/example/android/tdlib/libs/**/*.so
+            td/example/android/tdlib/java/**/*.java
+          if-no-files-found: error
