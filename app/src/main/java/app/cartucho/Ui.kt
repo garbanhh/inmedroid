@@ -707,7 +707,7 @@ private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "vi
             "folder" -> Line(app, id, "Carpeta de juegos", app.folder?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "Toda la memoria" } } ?: "Sin elegir", "Cambiar", "folder")
             "rescan" -> Line(app, id, "Buscar juegos nuevos", "También lo hacemos al abrir la app", count(app.games.size), "refresh")
             "covers" -> Line(app, id, "Buscar las que faltan", app.covers.trouble.ifEmpty { if (app.covers.left > 0) "Descargando, quedan ${app.covers.left}" else "Juegos que ya tienen carátula" }, if (app.covers.trouble.isEmpty()) "${app.covers.got} de ${app.games.size}" else "", "refresh")
-            "cloud" -> Line(app, id, "Juegos de Telegram", app.cloud.group?.name ?: "Trae los que guardas en un grupo tuyo", if (app.cloud.group == null) "Conectar" else "Ver", "cloud")
+            "cloud" -> Line(app, id, "Juegos de Telegram", app.cloud.group?.name ?: "Trae los que guardas en un grupo", if (app.cloud.group == null) "Conectar" else "Ver", "cloud")
             "emus" -> Line(app, id, "Emuladores", "El recomendado para cada consola", "Ver", "pad")
             "update" -> Line(app, id, "Versión de Inmedroid", app.release?.let { "Hay una nueva: la ${it.name}" } ?: "Pulsa para buscar una más nueva", if (app.release != null) "Actualizar" else app.version, "down")
             "credits" -> Line(app, id, "Créditos", "Autores y licencias de las imágenes", "Ver", "info")

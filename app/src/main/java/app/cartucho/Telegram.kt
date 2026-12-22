@@ -34,8 +34,9 @@ import java.io.OutputStream
 import kotlin.coroutines.coroutineContext
 
 /**
- * Los juegos que el usuario guarda en un grupo suyo de Telegram: los enseña y descarga los que elija.
- * En el grupo solo lee (ver [ALLOWED]), y solo deja elegir grupos creados o administrados por él.
+ * Los juegos que el usuario guarda en un grupo de Telegram: los enseña y descarga los que elija.
+ * En el grupo solo lee (ver [ALLOWED]). Deja elegir los grupos que creó o administra, y los privados de hasta [FRIENDS] personas
+ * en los que está (ver [standing]): nunca los públicos, los canales de otros ni los grandes.
  * Hay uno para toda la app, porque TDLib no admite dos a la vez y las descargas siguen aunque Android rehaga la pantalla.
  */
 class Telegram private constructor(private val ctx: Context) {
@@ -143,7 +144,9 @@ class Telegram private constructor(private val ctx: Context) {
     /** El usuario está en la pantalla de conectar. */
     private var linking = false
     private var users = 0
-    private val owned = HashMap<Long, Boolean>()
+    /** Un grupo que puede salir: si tiene temas, si es suyo y cuántos son (0 si aún no se sabe). */
+    private class Place(val forum: Boolean, val own: Boolean, val members: Int)
+    private val places = HashMap<Long, Place>()
     private val chats = LinkedHashMap<Long, Pair<Long, String>>()
 
     private fun set(l: Link) { link = l; state.value = l }
@@ -152,12 +155,18 @@ class Telegram private constructor(private val ctx: Context) {
         when (u.type) {
             "updateAuthorizationState" -> auth(u.getJSONObject("authorization_state"))
             "updateFile" -> u.getJSONObject("file").let { f -> if (f.getInt("id") == fileId) advance(f.getJSONObject("local").optLong("downloaded_size")) }
-            "updateSupergroup" -> u.getJSONObject("supergroup").let { if (mine(it)) owned[-it.getLong("id")] = it.optBoolean("is_forum") else owned.remove(-it.getLong("id")) }
-            "updateBasicGroup" -> u.getJSONObject("basic_group").let { if (mine(it) && it.optBoolean("is_active")) owned[it.getLong("id")] = false else owned.remove(it.getLong("id")) }
+            "updateSupergroup" -> u.getJSONObject("supergroup").let { s ->
+                val public = (s.optJSONObject("usernames")?.optJSONArray("active_usernames")?.length() ?: 0) > 0 || s.optBoolean("has_location")
+                place(-s.getLong("id"), s, public, s.optBoolean("is_channel"), s.optBoolean("is_forum"))
+            }
+            "updateBasicGroup" -> u.getJSONObject("basic_group").let { b -> if (b.optBoolean("is_active")) place(b.getLong("id"), b, false, false, false) else places.remove(b.getLong("id")) }
             "updateNewChat" -> u.getJSONObject("chat").let { c -> val t = c.getJSONObject("type"); val g = if (t.type == "chatTypeSupergroup") -t.getLong("supergroup_id") else if (t.type == "chatTypeBasicGroup") t.getLong("basic_group_id") else 0; if (g != 0L) chats[c.getLong("id")] = g to c.optString("title") }
         }
     }
-    private fun mine(g: JSONObject) = g.getJSONObject("status").type.let { it == "chatMemberStatusCreator" || it == "chatMemberStatusAdministrator" }
+    private fun place(k: Long, g: JSONObject, public: Boolean, channel: Boolean, forum: Boolean) {
+        val s = g.getJSONObject("status")
+        when (val own = standing(s.type, s.optBoolean("is_member"), public, channel)) { null -> places.remove(k); else -> places[k] = Place(forum, own, g.optInt("member_count")) }
+    }
 
     private fun auth(a: JSONObject) {
         when (a.type) {
@@ -172,7 +181,7 @@ class Telegram private constructor(private val ctx: Context) {
             "authorizationStateWaitPassword" -> { hint = a.optString("password_hint"); set(if (linking) Link.PASSWORD else Link.LOST) }
             "authorizationStateReady" -> { note = ""; set(Link.READY) }
             "authorizationStateLoggingOut", "authorizationStateClosing" -> {}
-            "authorizationStateClosed" -> { td = null; qr = ""; owned.clear(); chats.clear(); set(Link.NONE) }
+            "authorizationStateClosed" -> { td = null; qr = ""; places.clear(); chats.clear(); set(Link.NONE) }
             else -> { note = "Telegram pide algo que solo se puede hacer desde su app. Ábrela en el móvil y vuelve a probar."; set(Link.LOST) }
         }
     }
@@ -235,7 +244,17 @@ class Telegram private constructor(private val ctx: Context) {
 
     private suspend fun find(t: Td) {
         groups = null; loadChats(t)
-        groups = chats.mapNotNull { (id, x) -> owned[x.first]?.let { Group(id, x.second, it) } }.sortedBy { !it.forum }
+        groups = chats.entries.map { it.key to it.value }.mapNotNull { (id, x) ->
+            val p = places[x.first] ?: return@mapNotNull null
+            if (p.own || members(t, x.first, p) in 1..FRIENDS) Group(id, x.second, p.forum) else null
+        }.sortedBy { !it.forum }
+    }
+
+    /** Cuántas personas hay en un grupo; 0 si no se sabe, y entonces no sale. */
+    private suspend fun members(t: Td, g: Long, p: Place): Int {
+        if (p.members > 0 || g > 0) return p.members
+        for (i in 0 until 3) try { return t.ask("getSupergroupFullInfo", "supergroup_id" to -g).optInt("member_count") } catch (e: TdError) { if (e.wait == 0L || e.wait > 60) return 0; delay(e.wait * 1000 + 500) }
+        return 0
     }
 
     /** Pide la lista de conversaciones: TDLib no deja leer un grupo que aún no conoce. */

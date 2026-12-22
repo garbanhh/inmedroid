@@ -7,7 +7,7 @@ Una pantalla de inicio para consolas portátiles con Android que hace fácil jug
 - Todo se maneja con los botones de la consola, sin desplazar la pantalla.
 - Los emuladores funcionan dentro de la app. Se descargan solos la primera vez que hacen falta.
 - La partida se guarda al salir y sigue donde estaba.
-- Puede traer los juegos que guardas en un grupo tuyo de Telegram, de uno en uno y cuando los eliges.
+- Puede traer los juegos que guardas en un grupo de Telegram, de uno en uno y cuando los eliges.
 - Se actualiza sola: cuando hay una versión nueva, aparece un botón en Inicio.
 
 **No incluye juegos ni archivos de las consolas.** Pon los tuyos.
@@ -24,14 +24,14 @@ Las más modernas necesitan una consola potente. PlayStation 2 solo funciona en 
 
 ## Tus juegos en Telegram
 
-Si tienes una copia de tus juegos en un grupo tuyo de Telegram, con un tema por consola, Inmedroid los enseña junto a los demás con una nube. Al elegir uno, se descarga en tu carpeta de juegos y se puede jugar. Después se puede quitar de la consola: en Telegram sigue estando.
+Si tienes una copia de tus juegos en un grupo de Telegram, con un tema por consola, Inmedroid los enseña junto a los demás con una nube. Al elegir uno, se descarga en tu carpeta de juegos y se puede jugar. Después se puede quitar de la consola: en Telegram sigue estando.
 
 1. En [my.telegram.org](https://my.telegram.org), entra con tu número y abre «API development tools». Rellena el nombre con `Inmedroid` y elige Android.
 2. Copia los dos datos que salen, `api_id` y `api_hash`, en un archivo llamado `telegram.txt` dentro de tu carpeta de juegos. Son como una contraseña: no los compartas.
 3. En la app, abre Ajustes → Telegram → Juegos de Telegram y lee el código con el móvil (en Telegram, Ajustes → Dispositivos).
 
 - **Solo lee.** La app no puede escribir, cambiar ni borrar nada en Telegram: lo que puede pedir está en una lista cerrada, en [Td.kt](app/src/main/java/app/cartucho/Td.kt).
-- **Solo tus grupos.** Aparecen los grupos y canales que has creado o administras. La app no busca en los de otros.
+- **Solo grupos tuyos o pequeños y privados.** Aparecen los grupos y canales que has creado o administras, y los grupos privados de hasta 100 personas en los que estás, como uno de amigos. Los grupos públicos, los canales de otros y los grupos grandes no aparecen.
 - **Todo se queda en la consola.** La clave y la sesión no salen de ahí, ni entran en las copias de seguridad de Android. La sesión se puede cerrar desde la app o desde el móvil.
 - Los archivos `.rar` no se pueden abrir. Los partidos en trozos (`.001`, `.002`…) se juntan solos.
 

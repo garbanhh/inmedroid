@@ -58,12 +58,12 @@ private object Native : Wire {
 }
 
 /**
- * Lo único que la app puede pedirle a Telegram: entrar, leer y descargar.
+ * Lo único que la app puede pedirle a Telegram: entrar, leer y descargar. «getSupergroupFullInfo» solo mira cuántos son en un grupo.
  * No hay nada que escriba, cambie ni borre en un grupo. «deleteFile» solo quita la copia temporal de esta consola.
  */
 internal val ALLOWED = setOf(
     "setLogVerbosityLevel", "setTdlibParameters", "requestQrCodeAuthentication", "checkAuthenticationPassword", "logOut", "close",
-    "loadChats", "getChat", "getForumTopics", "searchChatMessages", "getMessage", "downloadFile", "cancelDownloadFile", "deleteFile",
+    "loadChats", "getChat", "getSupergroupFullInfo", "getForumTopics", "searchChatMessages", "getMessage", "downloadFile", "cancelDownloadFile", "deleteFile",
 )
 
 class TdError(val code: Int, val text: String) : IOException("Telegram $code: $text") {

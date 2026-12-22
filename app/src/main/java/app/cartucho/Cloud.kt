@@ -60,6 +60,19 @@ internal fun blend(local: List<Game>, cloud: Collection<Remote>, got: Map<String
 internal fun wanted(c: Console, name: String) = baseName(name).let { n -> !n.startsWith(".") && (Classifier.file(n, c) == c || ext(n) in TRACKS) }
 private val TRACKS = setOf("bin", "img", "raw", "wav", "ogg", "iso", "sub", "ccd", "sbi", "mds", "mdf")
 
+/** Cuántas personas puede tener como mucho un grupo que no es suyo para que salga: cabe el de los amigos, no los grandes. */
+internal const val FRIENDS = 100
+
+/**
+ * Si un grupo puede salir en la lista. true: es suyo, porque lo creó o lo administra. false: solo está en él,
+ * es privado y no es un canal; falta ver que no pase de [FRIENDS] personas. null: no sale.
+ */
+internal fun standing(status: String, member: Boolean, public: Boolean, channel: Boolean): Boolean? = when {
+    status == "chatMemberStatusCreator" || status == "chatMemberStatusAdministrator" -> true
+    (status == "chatMemberStatusMember" || status == "chatMemberStatusRestricted" && member) && !public && !channel -> false
+    else -> null
+}
+
 /** La clave de Telegram, escrita de cualquier manera: un número (api_id) y 32 letras y cifras (api_hash). */
 internal fun readKey(t: String): Pair<Int, String>? {
     val hash = Regex("(?<![0-9a-zA-Z])[0-9a-fA-F]{32}(?![0-9a-zA-Z])").find(t)?.value ?: return null

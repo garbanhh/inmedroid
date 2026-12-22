@@ -74,4 +74,16 @@ class CloudTest {
         assertEquals(emptyList<String>(), ALLOWED.filter { bad.containsMatchIn(it) })
         assertEquals(listOf("deleteFile"), ALLOWED.filter { it.startsWith("delete") })
     }
+
+    @Test fun gruposQueSalen() {
+        assertEquals(true, standing("chatMemberStatusCreator", false, true, true))
+        assertEquals(true, standing("chatMemberStatusAdministrator", false, false, false))
+        assertEquals(false, standing("chatMemberStatusMember", false, false, false))
+        assertEquals(false, standing("chatMemberStatusRestricted", true, false, false))
+        assertNull(standing("chatMemberStatusRestricted", false, false, false))
+        assertNull(standing("chatMemberStatusMember", false, true, false))
+        assertNull(standing("chatMemberStatusMember", false, false, true))
+        assertNull(standing("chatMemberStatusLeft", false, false, false))
+        assertNull(standing("chatMemberStatusBanned", false, false, false))
+    }
 }

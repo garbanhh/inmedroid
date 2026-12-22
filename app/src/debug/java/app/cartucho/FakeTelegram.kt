@@ -35,6 +35,14 @@ class FakeTelegram(private val dir: File) : Wire {
     private val topics by lazy { File(dir, "temas.txt").readLines().filter { it.isNotBlank() } }
     private val all by lazy { File(dir, "lista.tsv").readLines().mapIndexedNotNull { i, l -> l.split('\t').takeIf { it.size == 3 }?.let { F((i + 1) * 1048576L, it[0].toInt(), it[1].toLong(), it[2]) } }.reversed() }
     private val stop = HashSet<Int>()
+    /** Grupos de mentira: número, nombre, cómo está en él, si tiene temas, si es público, si es canal, personas (0 = no se sabe) y las de verdad. */
+    private class G(val id: Long, val name: String, val status: String, val forum: Boolean, val public: Boolean = false, val channel: Boolean = false, val count: Int = 0, val real: Int = count)
+    private val groups = listOf(
+        G(77, "Mi copia de juegos", "chatMemberStatusCreator", true), G(78, "Copias de los amigos", "chatMemberStatusMember", true, real = 14),
+        G(79, "Mis notas", "chatMemberStatusAdministrator", false), G(80, "Canal público de juegos", "chatMemberStatusMember", true, public = true, count = 52000),
+        G(81, "Grupo grande privado", "chatMemberStatusMember", true, real = 3400), G(82, "Canal de otro", "chatMemberStatusMember", false, channel = true, real = 9),
+        G(83, "Grupo que dejé", "chatMemberStatusLeft", true, real = 5), G(84, "Limitado en el grupo", "chatMemberStatusRestricted", false, count = 30),
+    )
 
     override fun create() = ++client
     override fun receive(seconds: Double): String? = out.poll((seconds * 1000).toLong(), TimeUnit.MILLISECONDS)
@@ -61,13 +69,19 @@ class FakeTelegram(private val dir: File) : Wire {
                 password = true; auth(c, "WaitPassword", "password_hint" to "el perro") } }
             "checkAuthenticationPassword" -> if (q.getString("password") != "Perro.1") bad(400, "PASSWORD_HASH_INVALID") else { base.mkdirs(); File(base, "entrado").createNewFile(); ok(); enter(c) }
             "loadChats" -> if (q.getJSONObject("chat_list").type == "chatListMain" && asked++ == 0) {
-                fun chat(id: Long, name: String, mine: String, forum: Boolean) {
-                    say(c, json("updateSupergroup", "supergroup" to json("supergroup", "id" to id, "is_forum" to forum, "status" to json(mine))))
-                    say(c, json("updateNewChat", "chat" to json("chat", "id" to -1000000000000L - id, "title" to name, "type" to json("chatTypeSupergroup", "supergroup_id" to id))))
+                if (!File(dir, "sin_grupos").exists()) for (g in groups) {
+                    val names = json("usernames", "active_usernames" to JSONArray(if (g.public) listOf("juegos_gratis") else emptyList()), "disabled_usernames" to JSONArray(), "editable_username" to if (g.public) "juegos_gratis" else "")
+                    say(c, json("updateSupergroup", "supergroup" to json("supergroup", "id" to g.id, "usernames" to names, "member_count" to g.count, "is_channel" to g.channel, "is_forum" to g.forum,
+                        "status" to json(g.status, "is_member" to (g.status == "chatMemberStatusRestricted")))))
+                    say(c, json("updateNewChat", "chat" to json("chat", "id" to -1000000000000L - g.id, "title" to g.name, "type" to json("chatTypeSupergroup", "supergroup_id" to g.id))))
                 }
-                chat(77, "Mi copia de juegos", "chatMemberStatusCreator", true); chat(78, "Grupo de otra persona", "chatMemberStatusMember", true); chat(79, "Mis notas", "chatMemberStatusAdministrator", false); ok()
+                if (!File(dir, "sin_grupos").exists()) say(c, json("updateBasicGroup", "basic_group" to json("basicGroup", "id" to 90, "member_count" to 6, "status" to json("chatMemberStatusMember"), "is_active" to true)))
+                say(c, json("updateNewChat", "chat" to json("chat", "id" to -90L, "title" to "Amigos del pueblo", "type" to json("chatTypeBasicGroup", "basic_group_id" to 90))))
+                ok()
             } else bad(404, "Not Found")
-            "getChat" -> if (File(base, "entrado").exists()) { say(c, json("updateNewChat", "chat" to json("chat", "id" to q.getLong("chat_id"), "title" to "Mi copia de juegos", "type" to json("chatTypeSupergroup", "supergroup_id" to 77)))); ok(json("chat")) } else bad(400, "Chat not found")
+            "getChat" -> { val g = groups.find { -1000000000000L - it.id == q.getLong("chat_id") }
+                if (File(base, "entrado").exists() && g != null) { say(c, json("updateNewChat", "chat" to json("chat", "id" to q.getLong("chat_id"), "title" to g.name, "type" to json("chatTypeSupergroup", "supergroup_id" to g.id)))); ok(json("chat")) } else bad(400, "Chat not found") }
+            "getSupergroupFullInfo" -> groups.find { it.id == q.getLong("supergroup_id") }?.let { ok(json("supergroupFullInfo", "member_count" to it.real)) } ?: bad(400, "Supergroup not found")
             "getForumTopics" -> { val i = q.getInt("offset_forum_topic_id"); val l = topics.drop(i).take(50)
                 ok(json("forumTopics", "topics" to JSONArray(l.mapIndexed { n, t -> json("forumTopic", "info" to json("forumTopicInfo", "forum_topic_id" to i + n + 1, "name" to t)) }), "next_offset_date" to if (i + l.size < topics.size) 5 else 0, "next_offset_message_id" to 0, "next_offset_forum_topic_id" to if (i + l.size < topics.size) i + l.size else 0)) }
             "searchChatMessages" -> thread { Thread.sleep(120); if (++asked == 9) return@thread bad(429, "Too Many Requests: retry after 3"); val from = q.getLong("from_message_id"); val l = all.filter { from == 0L || it.id < from }.take(100)

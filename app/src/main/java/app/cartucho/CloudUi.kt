@@ -33,7 +33,7 @@ private fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"),
     val g = t.group
     when {
         app.folder == null -> Message("Juegos de Telegram", "Primero elige la carpeta donde se guardarán tus juegos.") { Pill(app, "folder", "Elegir carpeta"); Pill(app, "back", "Volver", true) }
-        !t.hasKey -> Message("Juegos de Telegram", "Inmedroid puede traer los juegos que guardas en un grupo tuyo. Hace falta una clave, que es gratis:\n\n1. En el ordenador entra en my.telegram.org con tu número y abre «API development tools».\n2. Rellena el nombre con Inmedroid y elige Android.\n3. Copia api_id y api_hash en un archivo llamado telegram.txt, dentro de tu carpeta de juegos.$note") {
+        !t.hasKey -> Message("Juegos de Telegram", "Inmedroid puede traer los juegos que guardas en un grupo de Telegram. Hace falta una clave, que es gratis:\n\n1. En el ordenador entra en my.telegram.org con tu número y abre «API development tools».\n2. Rellena el nombre con Inmedroid y elige Android.\n3. Copia api_id y api_hash en un archivo llamado telegram.txt, dentro de tu carpeta de juegos.$note") {
             Pill(app, "tg:key", "Ya está"); Pill(app, "back", "Volver", true)
         }
         g != null -> Connected(app, g)
@@ -43,7 +43,7 @@ private fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"),
         }
         t.link == Telegram.Link.LOST -> Message("No se ha podido conectar", t.note.ifEmpty { "Prueba otra vez." }) { Pill(app, "tg:retry", "Probar otra vez"); Pill(app, "back", "Volver", true) }
         t.groups == null -> Message("Telegram", if (t.link == Telegram.Link.READY) "Buscando tus grupos…" else t.fetching?.let { "Descargando lo que hace falta para hablar con Telegram: ${(it * 100).toInt()} %.\nSolo es la primera vez." } ?: "Conectando…") { Pill(app, "back", "Volver", true) }
-        t.groups!!.isEmpty() -> Message("No veo ningún grupo tuyo", "Solo salen los grupos y canales que has creado tú o que administras.") { Pill(app, "tg:group", "Buscar otra vez"); Pill(app, "back", "Volver", true) }
+        t.groups!!.isEmpty() -> Message("No veo ningún grupo", "Salen los grupos que has creado o administras, y los privados de hasta $FRIENDS personas en los que estás. No salen los públicos, los grandes ni los canales de otros.") { Pill(app, "tg:group", "Buscar otra vez"); Pill(app, "back", "Volver", true) }
         else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             T("¿En qué grupo están tus juegos?", Modifier.padding(start = 6.dp, bottom = 4.dp), 24.sp, FontWeight.Black, lines = 2)
             t.groups!!.forEachIndexed { i, x -> Line(app, "tg:g$i", x.name, if (x.forum) "Grupo con temas" else "Sin temas", "Elegir", "cloud") }
