@@ -36,7 +36,7 @@ val CONSOLES = listOf(
         setOf("gbc"), ZIP, setOf("gbc", "gameboycolor", "nintendogameboycolor")),
     Console("psp", "PSP", "PSP", "PSP", 0xFF2F6FC4, 0xFF173B75, .62f, "PPSSPP",
         "Es el de referencia para PSP y sigue muy activo.",
-        setOf("cso"), setOf("iso", "pbp", "chd"), setOf("psp", "playstationportable", "sonypsp")),
+        setOf("cso"), setOf("iso", "pbp", "chd"), setOf("psp", "playstationportable", "sonypsp", "pspminis")),
     Console("gba", "Game Boy Advance", "GBA", "GBA", 0xFF6A45B0, 0xFF40266F, 1f, "mGBA",
         "Muy preciso y ligero, incluso en consolas modestas.",
         setOf("gba", "agb"), ZIP, setOf("gba", "gameboyadvance", "nintendogameboyadvance")),
@@ -63,7 +63,7 @@ val CONSOLES = listOf(
         setOf("z64", "n64", "v64"), ZIP, setOf("n64", "nintendo64")),
     Console("ps1", "PlayStation", "PS1", "PS1", 0xFF55657E, 0xFF2D3645, 1f, "PCSX ReARMed",
         "Muy rápido, y no te obliga a buscar la BIOS de la consola.",
-        emptySet(), setOf("cue", "chd", "pbp", "m3u", "iso"), setOf("ps1", "psx", "playstation", "sonyplaystation", "playstation1")),
+        emptySet(), setOf("cue", "chd", "pbp", "m3u", "iso"), setOf("ps1", "psx", "ps", "psone", "playstation", "sonyplaystation", "playstation1")),
     Console("dc", "Dreamcast", "DREAMCAST", "Dreamcast", 0xFFC65A1C, 0xFF6F2F0A, 1f, "Flycast",
         "Activo, abierto y con muy buena compatibilidad.",
         setOf("gdi", "cdi"), setOf("chd", "cue"), setOf("dc", "dreamcast", "segadreamcast")),
@@ -86,6 +86,10 @@ object Classifier {
 
     /** Consola a la que corresponde el nombre de una carpeta, si se reconoce. */
     fun folder(name: String): Console? = norm(name).let { n -> CONSOLES.find { n in it.aliases } }
+
+    private val SPLIT = Regex("""\s+[-–—]\s+|\s*[|:]\s*""")
+    /** Consola de un tema de Telegram: «SNES - Super Nintendo Entertainment System». */
+    fun topic(name: String): Console? = folder(name) ?: name.split(SPLIT).firstNotNullOfOrNull(::folder)
 
     /** Consola de un archivo. [inside] es la consola de la carpeta donde está, si la hay. */
     fun file(name: String, inside: Console?): Console? {

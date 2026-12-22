@@ -254,7 +254,7 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
         val k = key(g)
         try {
             val art = find(g)?.let { fetch(it) }
-            if (art == null) mark(k, System.currentTimeMillis()) else store(k, art)
+            if (art == null) mark(k, System.currentTimeMillis()) else store(k, art, !g.remote)
             synchronized(this) { retries.remove(k) }; fails = 0; trouble = ""; return true
         } catch (e: IOException) {
             android.util.Log.w("Cartucho", "carátula de ${g.file}: $e")
@@ -269,7 +269,8 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
         } finally { synchronized(this) { running.remove(k) } }
     }
 
-    private suspend fun store(k: String, a: Art) {
+    /** [here]: el juego está en la consola, y no solo en Telegram. */
+    private suspend fun store(k: String, a: Art, here: Boolean) {
         val f = file(k); f.parentFile!!.mkdirs(); val part = File(f.path + ".parte")
         @Suppress("DEPRECATION") part.outputStream().use { a.bitmap.compress(Bitmap.CompressFormat.WEBP, 82, it) }
         a.prepare(); val more = part.length() - f.length(); if (!part.renameTo(f)) throw IOException("no se pudo guardar")
@@ -277,7 +278,7 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
             val v = (have[k] ?: -1) + 1
             // Si se está viendo, sale al momento, sin leerla del disco.
             if (synchronized(this@Covers) { k in seen }) memory.put("$k#$v", a)
-            have[k] = v; if (v == 0) got++; if (bytes >= 0) bytes += more
+            have[k] = v; if (v == 0 && here) got++; if (bytes >= 0) bytes += more
         }
     }
 
@@ -384,9 +385,9 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
 
     suspend fun choose(g: Game, c: Choice) {
         val a = preview(c) ?: throw IOException("sin imagen"); val k = key(g)
-        withContext(Dispatchers.IO) { store(k, a); if (synchronized(this@Covers) { none.remove(k) } != null) saveNone() }
+        withContext(Dispatchers.IO) { store(k, a, !g.remote); if (synchronized(this@Covers) { none.remove(k) } != null) saveNone() }
     }
-    suspend fun remove(g: Game) { val k = key(g); if (have.remove(k) != null) got--; val less = withContext(Dispatchers.IO) { val f = file(k); f.length().also { f.delete(); mark(k, 0) } }; if (bytes >= 0) bytes -= less }
+    suspend fun remove(g: Game) { val k = key(g); if (have.remove(k) != null && !g.remote) got--; val less = withContext(Dispatchers.IO) { val f = file(k); f.length().also { f.delete(); mark(k, 0) } }; if (bytes >= 0) bytes -= less }
 
     private companion object { val EXTENSIONS = CONSOLES.flatMap { it.own + it.shared }.toSet() }
 }

@@ -7,6 +7,7 @@ Una pantalla de inicio para consolas portátiles con Android que hace fácil jug
 - Todo se maneja con los botones de la consola, sin desplazar la pantalla.
 - Los emuladores funcionan dentro de la app. Se descargan solos la primera vez que hacen falta.
 - La partida se guarda al salir y sigue donde estaba.
+- Puede traer los juegos que guardas en un grupo tuyo de Telegram, de uno en uno y cuando los eliges.
 - Se actualiza sola: cuando hay una versión nueva, aparece un botón en Inicio.
 
 **No incluye juegos ni archivos de las consolas.** Pon los tuyos.
@@ -20,6 +21,21 @@ Descarga el archivo `.apk` de la [última versión](https://github.com/garbanhh/
 NES, Game Boy, Game Boy Color, Game Boy Advance, Super Nintendo, Nintendo 64, GameCube y Wii, Nintendo DS, Nintendo 3DS, Virtual Boy, Master System, Mega Drive, Game Gear, Dreamcast, PlayStation, PlayStation 2, PSP y Arcade.
 
 Las más modernas necesitan una consola potente. PlayStation 2 solo funciona en consolas de 64 bits.
+
+## Tus juegos en Telegram
+
+Si tienes una copia de tus juegos en un grupo tuyo de Telegram, con un tema por consola, Inmedroid los enseña junto a los demás con una nube. Al elegir uno, se descarga en tu carpeta de juegos y se puede jugar. Después se puede quitar de la consola: en Telegram sigue estando.
+
+1. En [my.telegram.org](https://my.telegram.org), entra con tu número y abre «API development tools». Rellena el nombre con `Inmedroid` y elige Android.
+2. Copia los dos datos que salen, `api_id` y `api_hash`, en un archivo llamado `telegram.txt` dentro de tu carpeta de juegos. Son como una contraseña: no los compartas.
+3. En la app, abre Ajustes → Telegram → Juegos de Telegram y lee el código con el móvil (en Telegram, Ajustes → Dispositivos).
+
+- **Solo lee.** La app no puede escribir, cambiar ni borrar nada en Telegram: lo que puede pedir está en una lista cerrada, en [Td.kt](app/src/main/java/app/cartucho/Td.kt).
+- **Solo tus grupos.** Aparecen los grupos y canales que has creado o administras. La app no busca en los de otros.
+- **Todo se queda en la consola.** La clave y la sesión no salen de ahí, ni entran en las copias de seguridad de Android. La sesión se puede cerrar desde la app o desde el móvil.
+- Los archivos `.rar` no se pueden abrir. Los partidos en trozos (`.001`, `.002`…) se juntan solos.
+
+La pieza oficial de Telegram pesa más que la app, así que se descarga la primera vez que se usa. La fabrica GitHub a partir del código original con [esta tarea](.github/workflows/tdlib.yml).
 
 ## Compilarla
 
@@ -36,7 +52,7 @@ Cada versión se publica con dos archivos: el `.apk` y `version.txt`, que es lo 
 
 El código de Inmedroid es software libre con licencia [GPL 3.0](LICENSE), la misma que [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), la pieza que ejecuta los emuladores.
 
-También usa Jetpack Compose y Apache Commons Compress (Apache 2.0) y XZ for Java (0BSD). Los emuladores son núcleos de [Libretro](https://www.libretro.com), cada uno con su propia licencia; no están en este repositorio y la app los descarga de su página.
+También usa Jetpack Compose, Apache Commons Compress y ZXing (Apache 2.0), XZ for Java (0BSD) y, para Telegram, [TDLib](https://github.com/tdlib/td) (Boost 1.0) con OpenSSL (Apache 2.0). Los emuladores son núcleos de [Libretro](https://www.libretro.com), cada uno con su propia licencia; no están en este repositorio y la app los descarga de su página.
 
 Las imágenes no llevan la licencia del código:
 
@@ -45,4 +61,4 @@ Las imágenes no llevan la licencia del código:
 
 Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus.
 
-Inmedroid no tiene relación con los fabricantes de las consolas ni con los autores de los emuladores.
+Inmedroid no tiene relación con los fabricantes de las consolas ni con los autores de los emuladores. Usa la API de Telegram, pero no es una app oficial de Telegram.

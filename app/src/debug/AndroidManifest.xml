@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Solo en la versión de pruebas: un Telegram de mentira, si existe la carpeta files/falso. -->
+        <provider android:name=".FakeStart" android:authorities="app.cartucho.falso" android:exported="false"/>
+    </application>
+</manifest>

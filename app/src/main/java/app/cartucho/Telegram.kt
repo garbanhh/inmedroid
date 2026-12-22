@@ -1,0 +1,505 @@
+package app.cartucho
+
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract as DC
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.apache.commons.compress.archivers.sevenz.SevenZFile
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import kotlin.coroutines.coroutineContext
+
+/**
+ * Los juegos que el usuario guarda en un grupo suyo de Telegram: los enseña y descarga los que elija.
+ * En el grupo solo lee (ver [ALLOWED]), y solo deja elegir grupos creados o administrados por él.
+ * Hay uno para toda la app, porque TDLib no admite dos a la vez y las descargas siguen aunque Android rehaga la pantalla.
+ */
+class Telegram private constructor(private val ctx: Context) {
+    enum class Link { NONE, STARTING, QR, PASSWORD, READY, LOST }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Aquí está la sesión: fuera de las copias de seguridad de Android.
+    private val dir = File(ctx.noBackupFilesDir, "telegram")
+    private val stateFile = File(dir, "conexion.json")
+    private val listFile = File(dir, "lista.tsv")
+    private val gotFile = File(dir, "bajados.tsv")
+    private val cr = ctx.contentResolver
+    private val prefs = ctx.getSharedPreferences("cartucho", Context.MODE_PRIVATE)
+
+    private var key: Pair<Int, String>? = null
+    val hasKey get() = keyed
+    private var keyed by mutableStateOf(false)
+    var link by mutableStateOf(Link.NONE); private set
+    /** La primera vez hay que descargar la pieza de Telegram: cómo va, de 0 a 1. */
+    var fetching by mutableStateOf<Float?>(null); private set
+    /** Lo que lleva dentro el código QR. */
+    var qr by mutableStateOf(""); private set
+    /** La pista de la contraseña, si el usuario puso una. */
+    var hint by mutableStateOf(""); private set
+    /** Algo que contar en la pantalla de conectar. */
+    var note by mutableStateOf(""); private set
+    var groups by mutableStateOf<List<Group>?>(null); private set
+    var group by mutableStateOf<Group?>(null); private set
+    var topics by mutableStateOf<List<Topic>>(emptyList()); private set
+    /** Consola que el usuario ha elegido para un tema; vacío si no quiere ninguna. */
+    private var chosen by mutableStateOf<Map<Int, String>>(emptyMap())
+    /** Se está leyendo la lista del grupo, y cuántos archivos se llevan vistos. */
+    var reading by mutableStateOf(false); private set
+    var seen by mutableIntStateOf(0); private set
+    /** Todos los juegos del grupo, por su dirección, estén o no en la consola. */
+    var remotes by mutableStateOf<Map<String, Remote>>(emptyMap()); private set
+    /** Lo que hay en temas de consolas que sí van, pero en un formato que no se sabe abrir: cuántos de cada. */
+    var strange by mutableStateOf(""); private set
+
+    /** Lo que se está descargando (el primero) y lo que espera. */
+    var queue by mutableStateOf<List<String>>(emptyList()); private set
+    var progress by mutableFloatStateOf(0f); private set
+    var phase by mutableStateOf(""); private set
+    /** Los juegos descargados: dirección en el grupo, dirección en la consola y lo que hay que borrar para quitarlos. */
+    private class Got(val at: String, val made: List<String>)
+    private var gotten by mutableStateOf<Map<String, Got>>(emptyMap())
+    val got get() = gotten.mapValues { it.value.at }
+
+    /** Avisan a la pantalla que haya: un texto corto, que ha cambiado la lista y que un juego ya está. */
+    var tell: (String) -> Unit = {}
+    var changed: () -> Unit = {}
+    var arrived: (from: String, to: String) -> Unit = { _, _ -> }
+
+    private val posts = ArrayList<Post>()
+    /** Por dónde iba la primera lectura: -1 sin empezar, 0 terminada. */
+    private var cursor = -1L
+    private var lastRead = 0L
+    private var loaded = false
+
+    // ---- Lo que se guarda ----
+
+    /** Lee lo guardado. No conecta con nadie. */
+    suspend fun load() {
+        if (loaded) return
+        val (o, l, g) = withContext(Dispatchers.IO) {
+            Triple(runCatching { JSONObject(stateFile.readText()) }.getOrNull(),
+                runCatching { listFile.useLines { s -> s.mapNotNull { x -> x.split('\t', limit = 4).takeIf { it.size == 4 }?.let { Post(it[0].toInt(), it[1].toLong(), it[2].toLong(), it[3]) } }.toList() } }.getOrDefault(emptyList()),
+                runCatching { gotFile.readLines() }.getOrDefault(emptyList()).mapNotNull { x -> x.split('\t').takeIf { it.size == 3 }?.let { it[0] to Got(it[1], it[2].split(' ').filter(String::isNotEmpty)) } }.toMap())
+        }
+        if (loaded) return; loaded = true
+        if (o == null) return
+        key = o.optString("hash").takeIf { it.isNotEmpty() }?.let { o.getInt("id") to it }; keyed = key != null
+        group = o.optJSONObject("group")?.let { Group(it.getLong("id"), it.getString("name"), it.getBoolean("forum")) }
+        topics = o.optJSONArray("topics").orEmpty().map { Topic(it.getInt("id"), it.getString("name")) }
+        chosen = o.optJSONObject("chosen")?.let { c -> c.keys().asSequence().associate { it.toInt() to c.getString(it) } }.orEmpty()
+        cursor = o.optLong("cursor", -1); lastRead = o.optLong("read")
+        queue = o.optJSONArray("queue")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
+        gotten = g; posts += l; sort()
+        queue = queue.filter { it in remotes }; pump()
+    }
+
+    private fun save() {
+        val o = JSONObject().put("cursor", cursor).put("read", lastRead).put("queue", JSONArray(queue)).put("chosen", JSONObject().apply { chosen.forEach { (k, v) -> put("$k", v) } })
+            .put("topics", JSONArray().apply { topics.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } })
+        key?.let { o.put("id", it.first).put("hash", it.second) }
+        group?.let { o.put("group", JSONObject().put("id", it.id).put("name", it.name).put("forum", it.forum)) }
+        dir.mkdirs(); val part = File(dir, "conexion.parte"); part.writeText(o.toString()); part.renameTo(stateFile)
+    }
+    private fun saveGot() { dir.mkdirs(); gotFile.writeText(gotten.entries.joinToString("") { (k, v) -> "$k\t${v.at}\t${v.made.joinToString(" ")}\n" }) }
+
+    /** Busca la clave en el archivo telegram.txt de la carpeta de juegos. */
+    suspend fun findKey() {
+        val f = prefs.getString("folder", null) ?: return
+        val t = withContext(Dispatchers.IO) { runCatching { Library(cr, Uri.parse(f)).note("telegram.txt") }.getOrNull() }
+        val k = t?.let(::readKey)
+        note = if (t == null) "No encuentro telegram.txt en tu carpeta de juegos." else if (k == null) "En telegram.txt no están los dos datos: api_id y api_hash." else ""
+        if (k != null) { key = k; keyed = true; save() }
+    }
+
+    // ---- Conexión ----
+
+    private var td: Td? = null
+    private val state = MutableStateFlow(Link.NONE)
+    private val gate = Mutex()
+    /** El usuario está en la pantalla de conectar. */
+    private var linking = false
+    private var users = 0
+    private val owned = HashMap<Long, Boolean>()
+    private val chats = LinkedHashMap<Long, Pair<Long, String>>()
+
+    private fun set(l: Link) { link = l; state.value = l }
+
+    private fun on(u: JSONObject) {
+        when (u.type) {
+            "updateAuthorizationState" -> auth(u.getJSONObject("authorization_state"))
+            "updateFile" -> u.getJSONObject("file").let { f -> if (f.getInt("id") == fileId) advance(f.getJSONObject("local").optLong("downloaded_size")) }
+            "updateSupergroup" -> u.getJSONObject("supergroup").let { if (mine(it)) owned[-it.getLong("id")] = it.optBoolean("is_forum") else owned.remove(-it.getLong("id")) }
+            "updateBasicGroup" -> u.getJSONObject("basic_group").let { if (mine(it) && it.optBoolean("is_active")) owned[it.getLong("id")] = false else owned.remove(it.getLong("id")) }
+            "updateNewChat" -> u.getJSONObject("chat").let { c -> val t = c.getJSONObject("type"); val g = if (t.type == "chatTypeSupergroup") -t.getLong("supergroup_id") else if (t.type == "chatTypeBasicGroup") t.getLong("basic_group_id") else 0; if (g != 0L) chats[c.getLong("id")] = g to c.optString("title") }
+        }
+    }
+    private fun mine(g: JSONObject) = g.getJSONObject("status").type.let { it == "chatMemberStatusCreator" || it == "chatMemberStatusAdministrator" }
+
+    private fun auth(a: JSONObject) {
+        when (a.type) {
+            "authorizationStateWaitTdlibParameters" -> call { t ->
+                val k = key ?: return@call
+                t.ask("setTdlibParameters", "use_test_dc" to false, "database_directory" to File(dir, "sesion").path, "files_directory" to File(dir, "descargas").path, "database_encryption_key" to "",
+                    "use_file_database" to true, "use_chat_info_database" to true, "use_message_database" to false, "use_secret_chats" to false, "api_id" to k.first, "api_hash" to k.second,
+                    "system_language_code" to "es", "device_model" to android.os.Build.MODEL.ifEmpty { "Android" }, "system_version" to "", "application_version" to (ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "1"))
+            }
+            "authorizationStateWaitPhoneNumber" -> if (linking) call { it.ask("requestQrCodeAuthentication", "other_user_ids" to JSONArray()) } else set(Link.LOST)
+            "authorizationStateWaitOtherDeviceConfirmation" -> { qr = a.getString("link"); set(if (linking) Link.QR else Link.LOST) }
+            "authorizationStateWaitPassword" -> { hint = a.optString("password_hint"); set(if (linking) Link.PASSWORD else Link.LOST) }
+            "authorizationStateReady" -> { note = ""; set(Link.READY) }
+            "authorizationStateLoggingOut", "authorizationStateClosing" -> {}
+            "authorizationStateClosed" -> { td = null; qr = ""; owned.clear(); chats.clear(); set(Link.NONE) }
+            else -> { note = "Telegram pide algo que solo se puede hacer desde su app. Ábrela en el móvil y vuelve a probar."; set(Link.LOST) }
+        }
+    }
+
+    /** Un paso de la conexión: si falla, se cuenta en la pantalla. */
+    private fun call(f: suspend (Td) -> Unit) { val t = td ?: return; scope.launch { try { f(t) } catch (e: TdError) { android.util.Log.w("Cartucho", "$e"); note = explain(e); set(Link.LOST) } } }
+
+    private fun explain(e: Throwable) = when {
+        e is Problem -> e.message!!
+        e !is TdError -> if (e is IOException) "Se ha cortado. Prueba otra vez." else "Algo ha fallado. Prueba otra vez."
+        "API_ID" in e.text || "api_id" in e.text || "api_hash" in e.text -> "Telegram no acepta la clave. Repasa los dos datos de telegram.txt."
+        "PASSWORD_HASH_INVALID" in e.text -> "Esa no es la contraseña."
+        e.wait > 0 -> "Telegram pide esperar ${if (e.wait < 90) "${e.wait} segundos" else "${e.wait / 60 + 1} minutos"} antes de seguir."
+        else -> "Telegram ha contestado: ${e.text}"
+    }
+
+    /** Abre la sesión y espera a que esté lista. */
+    private suspend fun open(): Td {
+        if (key == null) throw Problem("Falta la clave de Telegram.")
+        val t = gate.withLock { td?.takeIf { !it.closed } ?: run {
+            set(Link.STARTING)
+            try { withContext(Dispatchers.IO) { dir.mkdirs(); Td.wire.prepare(ctx) { fetching = it }; Td { u -> scope.launch { on(u) } } } } catch (e: IOException) { set(Link.NONE); throw e } catch (e: Problem) { set(Link.NONE); throw e } finally { fetching = null }
+        }.also { td = it; it.ask("setLogVerbosityLevel", "new_verbosity_level" to 1) } }
+        val l = state.first { it == Link.READY || !linking && it != Link.STARTING }
+        if (l != Link.READY) throw Problem("Telegram ha cerrado la sesión. Vuelve a conectar en Ajustes.")
+        return t
+    }
+
+    private suspend fun shut() = gate.withLock {
+        val t = td ?: return@withLock
+        runCatching { t.ask("close") }; withTimeoutOrNull(8000) { while (td === t) delay(50) }
+        if (td === t) { td = null; set(Link.NONE) }
+    }
+
+    /** Hace algo con la sesión abierta. Al rato de no usarla se cierra, para no gastar memoria mientras se juega. */
+    private suspend fun <T> session(f: suspend (Td) -> T): T {
+        users++
+        try { return f(open()) } finally { users--; scope.launch { delay(20_000); if (users == 0 && !linking) shut() } }
+    }
+
+    private var linkJob: Job? = null
+    /** Se entra en la pantalla de Telegram: conecta y, si aún no hay grupo, busca los suyos. */
+    fun connect() {
+        if (linking || key == null) return
+        linking = true; note = ""
+        linkJob = scope.launch {
+            try { session { t -> if (group == null) { find(t); awaitCancellation() } } }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "conectar", e); note = explain(e); if (group == null) set(Link.LOST) }
+        }
+    }
+    /** Se sale de esa pantalla. */
+    fun leave() {
+        if (!linking) return
+        linking = false; linkJob?.cancel(); note = ""; groups = null
+        if (state.value != Link.READY) scope.launch { shut() } else if (users == 0) scope.launch { delay(20_000); if (users == 0 && !linking) shut() }
+    }
+    fun retry() { scope.launch { linking = false; linkJob?.cancel(); shut(); connect() } }
+
+    fun password(p: String) { val t = td ?: return; note = ""; scope.launch { try { t.ask("checkAuthenticationPassword", "password" to p) } catch (e: TdError) { note = explain(e) } } }
+
+    private suspend fun find(t: Td) {
+        groups = null; loadChats(t)
+        groups = chats.mapNotNull { (id, x) -> owned[x.first]?.let { Group(id, x.second, it) } }.sortedBy { !it.forum }
+    }
+
+    /** Pide la lista de conversaciones: TDLib no deja leer un grupo que aún no conoce. */
+    private suspend fun loadChats(t: Td, until: Long = 0) {
+        for (list in listOf("chatListMain", "chatListArchive")) for (i in 0 until 30) {
+            if (until != 0L && until in chats) return
+            try { t.ask("loadChats", "chat_list" to json(list), "limit" to 100) } catch (e: TdError) { if (e.code == 404) break; if (e.wait == 0L) throw e; delay(e.wait * 1000 + 500) }
+        }
+    }
+    private suspend fun know(t: Td, id: Long) { if (id in chats) return; try { t.ask("getChat", "chat_id" to id) } catch (e: TdError) { loadChats(t, id); if (id !in chats) throw Problem("No encuentro el grupo «${group?.name}». ¿Sigues en él?") } }
+
+    /** Vuelve a buscar los grupos, para elegir otro. */
+    fun other() { forget(); group = null; save(); linking = false; linkJob?.cancel(); connect() }
+    fun choose(g: Group) { group = g; forget(); save(); read() }
+
+    /** Olvida lo leído del grupo; lo ya descargado se queda. */
+    private fun forget() {
+        readJob?.cancel(); worker?.cancel(); posts.clear(); listFile.delete(); topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); strange = ""; seen = 0; queue = emptyList(); cursor = -1; lastRead = 0; changed()
+    }
+
+    /** Cierra la sesión también en Telegram y borra de la consola todo lo que se guardaba de ella. */
+    fun disconnect() = scope.launch {
+        forget(); group = null; save(); linking = false; linkJob?.cancel()
+        try { withTimeoutOrNull(20_000) { session { it.ask("logOut"); state.first { s -> s == Link.NONE } } } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "salir: $e") }
+        shut(); withContext(Dispatchers.IO) { File(dir, "sesion").deleteRecursively(); File(dir, "descargas").deleteRecursively() }
+        tell("Telegram desconectado")
+    }
+
+    // ---- La lista de juegos ----
+
+    fun consoleOf(t: Topic): Console? = (chosen[t.id]?.let { id -> CONSOLES.find { it.id == id } ?: return null }) ?: Classifier.topic(t.name)
+    fun assign(t: Topic, c: Console?) { chosen = chosen + (t.id to (c?.id ?: "")); save(); scope.launch { sort() } }
+
+    /** Reparte los archivos entre las consolas. */
+    private suspend fun sort() {
+        val l = ArrayList(posts); val by = topics.mapNotNull { t -> consoleOf(t)?.let { t.id to it } }.toMap(); val mame = topics.filter { "MAME" in it.name.uppercase() }.map { it.id }.toSet()
+        val (r, s) = withContext(Dispatchers.Default) {
+            remotes(l, by, mame).associateBy { it.game.uri } to
+                l.filter { it.topic in by && it.name.substringAfterLast('.').lowercase() in setOf("rar", "ecm", "nkit", "pkg", "xiso") }.groupingBy { it.name.substringAfterLast('.').lowercase() }.eachCount().entries.joinToString { "${it.value} en .${it.key}" }
+        }
+        remotes = r; strange = s; seen = l.size; changed()
+    }
+
+    private var readJob: Job? = null
+    /** Al abrir la app: mira si hay algo nuevo, dos veces al día como mucho. */
+    fun readIfOld() { if (group != null && (cursor != 0L || System.currentTimeMillis() - lastRead > 43_200_000)) read() }
+
+    fun read(say: Boolean = false) {
+        if (group == null || readJob?.isActive == true && reading) return
+        readJob = scope.launch {
+            reading = true
+            try { session { read(it) }; lastRead = System.currentTimeMillis(); save(); if (say) tell("Lista de Telegram al día") }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "leer grupo", e); if (linking) note = explain(e) else if (say) tell(explain(e)) }
+            finally { reading = false }
+        }
+    }
+
+    private suspend fun read(t: Td) {
+        val g = group!!; know(t, g.id)
+        if (g.forum) { val l = readTopics(t, g.id); if (l.isNotEmpty()) { topics = l; save() } }
+        var shown = 0L
+        suspend fun show() { seen = posts.size; if (System.currentTimeMillis() - shown > 2500) { sort(); shown = System.currentTimeMillis() } }
+        val newest = posts.maxOfOrNull { it.id } ?: 0
+        // Lo publicado desde la última vez. Se apunta todo junto, para que no quede un hueco si se corta a medias.
+        if (cursor >= 0 && newest > 0) {
+            val fresh = ArrayList<Post>(); var from = 0L
+            do { val (l, next) = page(t, g, from); fresh += l.filter { it.id > newest }; from = if (l.any { it.id <= newest }) 0 else next } while (from != 0L)
+            keep(fresh)
+        }
+        // La primera vez, todo, de lo más nuevo a lo más viejo. Si se corta, sigue por donde iba.
+        while (cursor != 0L) { val (l, next) = page(t, g, cursor.coerceAtLeast(0)); keep(l); cursor = next; save(); show() }
+        sort()
+    }
+
+    private suspend fun keep(l: List<Post>) { if (l.isEmpty()) return; posts += l; withContext(Dispatchers.IO) { listFile.appendText(l.joinToString("") { "${it.topic}\t${it.id}\t${it.size}\t${it.name}\n" }) } }
+
+    /** Si se pregunta demasiado deprisa, Telegram dice cuánto hay que esperar. */
+    private suspend fun patient(t: Td, type: String, vararg p: Pair<String, Any?>): JSONObject {
+        while (true) try { return t.ask(type, *p) } catch (e: TdError) { if (e.wait !in 1..900) throw e; android.util.Log.i("Cartucho", "$e"); delay(e.wait * 1000 + 500) }
+    }
+
+    private suspend fun readTopics(t: Td, chat: Long): List<Topic> {
+        val out = LinkedHashMap<Int, Topic>(); var a = 0; var b = 0L; var c = 0
+        while (true) {
+            val r = patient(t, "getForumTopics", "chat_id" to chat, "query" to "", "icon_custom_emoji_id" to 0, "exclude_open" to false, "exclude_closed" to false, "offset_date" to a, "offset_message_id" to b, "offset_forum_topic_id" to c, "limit" to 100)
+            val n = out.size
+            r.getJSONArray("topics").orEmpty().forEach { x -> x.getJSONObject("info").let { out[it.getInt("forum_topic_id")] = Topic(it.getInt("forum_topic_id"), it.getString("name")) } }
+            a = r.optInt("next_offset_date"); b = r.optLong("next_offset_message_id"); c = r.optInt("next_offset_forum_topic_id")
+            if (out.size == n || a == 0 && b == 0L && c == 0) return out.values.toList()
+        }
+    }
+
+    /** Cien mensajes con archivo, de los más nuevos a los más viejos, y por dónde seguir (0 si no hay más). */
+    private suspend fun page(t: Td, g: Group, from: Long): Pair<List<Post>, Long> {
+        val r = patient(t, "searchChatMessages", "chat_id" to g.id, "topic_id" to null, "query" to "", "sender_id" to null, "from_message_id" to from, "offset" to 0, "limit" to 100, "filter" to json("searchMessagesFilterDocument"))
+        val l = withContext(Dispatchers.Default) { r.getJSONArray("messages").orEmpty().mapNotNull { m ->
+            val d = m.getJSONObject("content").takeIf { it.type == "messageDocument" }?.getJSONObject("document") ?: return@mapNotNull null
+            val f = d.getJSONObject("document"); val name = d.optString("file_name").replace(Regex("[\\t\\r\\n/\\\\]"), " ").trim()
+            if (name.isEmpty() || !m.optBoolean("can_be_saved", true)) null
+            else Post(if (!g.forum) 0 else m.optJSONObject("topic_id")?.optInt("forum_topic_id")?.takeIf { it > 0 } ?: 1, m.getLong("id"), f.optLong("size").takeIf { it > 0 } ?: f.optLong("expected_size"), name)
+        } }
+        return l to r.optLong("next_from_message_id")
+    }
+
+    // ---- Descargas ----
+
+    private var worker: Job? = null
+    private var current: Job? = null
+    /** El archivo que se está bajando, lo que se llevaba antes de él y lo que se bajará en total. */
+    @Volatile private var fileId = 0
+    @Volatile private var before = 0L
+    @Volatile private var total = 1L
+    private fun advance(n: Long) { progress = ((before + n).toFloat() / total).coerceIn(0f, 1f) }
+
+    fun download(uri: String) { if (uri in queue || uri !in remotes) return; queue = queue + uri; save(); pump() }
+    fun cancel(uri: String) { val first = queue.firstOrNull() == uri; queue = queue - uri; save(); if (first) current?.cancel() }
+
+    private fun pump() {
+        if (worker?.isActive == true || queue.isEmpty()) return
+        worker = scope.launch {
+            Downloads.start(ctx)
+            try {
+                while (true) {
+                    val u = queue.firstOrNull() ?: break; val r = remotes[u]
+                    if (r != null) { val j = launch { one(u, r) }; current = j; j.join() }
+                    if (u in queue) { queue = queue - u; save() }
+                }
+            } finally { current = null; progress = 0f; phase = ""; Downloads.stop() }
+        }
+    }
+
+    private suspend fun one(u: String, r: Remote) {
+        progress = 0f; phase = "Conectando"
+        try {
+            val g = session { t -> phase = "Descargando"; bring(t, r) }
+            gotten = gotten + (u to g); queue = queue - u; save(); saveGot()
+            tell("${r.game.title}: listo para jugar"); arrived(u, g.at)
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "descargar ${r.game.file}", e); tell("${r.game.title}: ${explain(e)}") }
+    }
+
+    /** Descarga un juego y lo deja en la carpeta de su consola. */
+    private suspend fun bring(t: Td, r: Remote): Got { val posts = ArrayList(posts); val boards = topics.filter { consoleOf(it)?.id == "arcade" }.map { it.id }.toSet(); return withContext(Dispatchers.IO) {
+        val folder = prefs.getString("folder", null) ?: throw Problem("Falta elegir la carpeta de juegos.")
+        val c = CONSOLES.first { it.id == r.game.console }; val lib = Library(cr, Uri.parse(folder)); val name = r.game.file
+        val near = posts.filter { it.topic == r.posts[0].topic }.associateBy { it.name.lowercase() }
+        val out = Out(cr, lib.place(c), lib)
+        know(t, group!!.id)
+        // Una recreativa necesita a veces la BIOS de su placa o el juego del que sale: se traen también si están en el grupo.
+        val all = if (c.id != "arcade") emptyMap() else (posts.filter { it.topic in boards }.associateBy { it.name.lowercase() } + near)
+        val extra = if (c.id == "arcade") arcadeExtras(name, all.keys).filter { it !in out.had }.map(all::getValue) else emptyList()
+        before = 0; total = (r.posts + extra).sumOf { it.size }.coerceAtLeast(1)
+        room(folder, r.size + extra.sumOf { it.size }, (r.posts + extra).maxOf { it.size }.let { if (packed(c, name)) r.size.coerceAtLeast(it) else it })
+        try {
+            for (p in extra) out.put(p.name) { o -> pour(t, p, o) }
+            // Esos los pueden usar otros juegos: al quitar este, se quedan.
+            out.made.clear()
+            if (packed(c, name)) return@withContext unpack(t, c, r, out)
+            val at = out.put(name) { o -> r.posts.forEach { pour(t, it, o) } }
+            // El índice de un disco no sirve sin los archivos que nombra.
+            suspend fun follow(n: String, text: String) {
+                for (x in sheetFiles(n, text).map(::baseName)) {
+                    if (x.lowercase() in out.had) continue
+                    val p = near[x.lowercase()] ?: throw Problem("Falta «$x» en el grupo, y sin él no funciona.")
+                    total += p.size; val a = out.put(x) { o -> pour(t, p, o) }
+                    if (x.substringAfterLast('.').lowercase() in SHEETS) follow(x, out.text(a))
+                }
+            }
+            if (name.substringAfterLast('.').lowercase() in SHEETS) follow(name, out.text(at))
+            Got(at.toString(), out.made.map { it.toString() })
+        } catch (e: Throwable) { withContext(NonCancellable) { out.undo() }; throw e }
+    } }
+
+    private fun room(folder: String, need: Long, big: Long) {
+        val s = Device(ctx).space(folder) ?: return
+        val spare = 200_000_000L
+        // Cada archivo pasa primero por la memoria de la consola y luego se copia a la carpeta de juegos.
+        val inner = if (s.card) big else big + need
+        if (s.inner in 0 until inner + spare || s.card && s.free in 0 until need + spare) throw Problem("No queda sitio. Hacen falta ${size(inner + spare)} libres" + if (s.card) " en la memoria de la consola y ${size(need + spare)} en la tarjeta." else ".")
+    }
+
+    /** Baja un archivo a la memoria de la app, se lo da a [use] y quita esa copia. */
+    private suspend fun <T> file(t: Td, p: Post, use: suspend (File) -> T): T {
+        val m = patient(t, "getMessage", "chat_id" to group!!.id, "message_id" to p.id)
+        val f = m.getJSONObject("content").optJSONObject("document")?.optJSONObject("document") ?: throw Problem("Ese archivo ya no está en el grupo.")
+        val id = f.getInt("id"); fileId = id
+        try {
+            advance(f.getJSONObject("local").optLong("downloaded_size"))
+            val done = patient(t, "downloadFile", "file_id" to id, "priority" to 16, "offset" to 0, "limit" to 0, "synchronous" to true).getJSONObject("local")
+            if (!done.optBoolean("is_downloading_completed")) throw IOException("descarga a medias")
+            fileId = 0; before += p.size; advance(0)
+            return use(File(done.getString("path"))).also { runCatching { t.ask("deleteFile", "file_id" to id) } }
+        } catch (e: CancellationException) {
+            // La ha parado el usuario: se quita lo que se llevaba. Si solo se ha cerrado la app, sigue ahí para la próxima vez.
+            withContext(NonCancellable) { runCatching { t.ask("cancelDownloadFile", "file_id" to id, "only_if_pending" to false); t.ask("deleteFile", "file_id" to id) } }; throw e
+        } finally { fileId = 0 }
+    }
+    private suspend fun pour(t: Td, p: Post, o: OutputStream) = file(t, p) { f -> f.inputStream().use { flow(it, o) } }
+
+    /** Descarga un juego comprimido y deja en la carpeta lo de dentro. */
+    private suspend fun unpack(t: Td, c: Console, r: Remote, out: Out): Got {
+        suspend fun open(f: File): Got {
+            phase = "Descomprimiendo"
+            val names = ArrayList<String>(); val zip = r.game.file.endsWith(".zip", true)
+            suspend fun each(use: suspend (String, () -> InputStream) -> Unit) {
+                if (zip) java.util.zip.ZipFile(f).use { z -> for (e in z.entries()) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
+                else SevenZFile.builder().setFile(f).get().use { z -> while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) use(e.name) { object : InputStream() { override fun read() = z.read(); override fun read(b: ByteArray, i: Int, n: Int) = z.read(b, i, n) } } } }
+            }
+            try {
+                each { n, _ -> if (wanted(c, n)) names += n }
+                if (names.none { Classifier.file(baseName(it), c) == c }) throw Problem("Dentro no hay ningún juego de ${c.name}.")
+                // Con varias pistas o discos, cada juego va en su propia carpeta.
+                val to = if (names.size > 1) out.folder(r.game.file.substringBeforeLast('.')) else out
+                val at = LinkedHashMap<String, Uri>()
+                each { n, i -> if (n in names) baseName(n).let { b -> at[b] = to.put(b) { o -> i().use { flow(it, o) } } } }
+                val main = at.keys.filter { Classifier.file(it, c) == c }.sortedBy { listOf("m3u", "cue", "gdi").indexOf(it.substringAfterLast('.').lowercase()).let { i -> if (i < 0) 9 else i } }[0]
+                return Got(at.getValue(main).toString(), out.made.map { it.toString() })
+            } catch (e: org.apache.commons.compress.PasswordRequiredException) { throw Problem("Está protegido con contraseña.") } finally { phase = "Descargando" }
+        }
+        if (r.posts.size == 1) return file(t, r.posts[0]) { open(it) }
+        val whole = File(dir, "montar"); try { whole.outputStream().use { o -> r.posts.forEach { pour(t, it, o) } }; return open(whole) } finally { whole.delete() }
+    }
+
+    /** Se puede quitar de la consola sin perderlo: lo descargó la app y sigue en el grupo. */
+    fun canDrop(uri: String) = mine(uri) != null
+    private fun mine(uri: String) = gotten.entries.firstOrNull { it.value.at == uri && it.value.made.isNotEmpty() && it.key in remotes }
+    /** Borra de la consola un juego descargado y devuelve su dirección en el grupo. Solo toca lo que creó la app al descargarlo. */
+    suspend fun drop(uri: String): String? {
+        val (k, g) = mine(uri)?.toPair() ?: return null
+        withContext(Dispatchers.IO) { g.made.reversed().forEach { runCatching { DC.deleteDocument(cr, Uri.parse(it)) } } }
+        gotten = gotten - k; saveGot(); return k
+    }
+
+    companion object {
+        @Volatile private var one: Telegram? = null
+        fun of(ctx: Context) = one ?: synchronized(this) { one ?: Telegram(ctx.applicationContext).also { one = it } }
+    }
+}
+
+/** Una carpeta donde se dejan archivos. Apunta los que crea, para poder deshacerlo. */
+private class Out(private val cr: android.content.ContentResolver, private val dir: Uri, private val lib: Library, val made: MutableList<Uri> = ArrayList()) {
+    val had = HashMap(lib.inside(dir))
+
+    fun folder(name: String): Out {
+        had[name.lowercase()]?.let { return Out(cr, it, lib, made) }
+        val d = DC.createDocument(cr, dir, DC.Document.MIME_TYPE_DIR, name) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")
+        made += d; return Out(cr, d, lib, made)
+    }
+
+    /** Mientras se escribe lleva otro nombre, para que nadie lo tome por un juego entero. Lo que ya estaba no se toca. */
+    suspend fun put(name: String, write: suspend (OutputStream) -> Unit): Uri {
+        had[name.lowercase()]?.let { if (!it.toString().endsWith(PARTE)) return it }
+        had.remove((name + PARTE).lowercase())?.let { runCatching { DC.deleteDocument(cr, it) } }
+        val t = DC.createDocument(cr, dir, "application/octet-stream", name + PARTE) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")
+        try {
+            (cr.openOutputStream(t) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")).use { write(it) }
+            val u = DC.renameDocument(cr, t, name) ?: t; made += u; had[name.lowercase()] = u; return u
+        } catch (e: Throwable) { runCatching { DC.deleteDocument(cr, t) }; throw e }
+    }
+    fun text(u: Uri) = cr.openInputStream(u)!!.bufferedReader().use { it.readText() }
+    fun undo() = made.reversed().forEach { runCatching { DC.deleteDocument(cr, it) } }
+    private companion object { const val PARTE = ".descargando" }
+}
+
+/** Copia sin acaparar: se puede parar a mitad. */
+private suspend fun flow(i: InputStream, o: OutputStream) { val b = ByteArray(1 shl 17); while (true) { coroutineContext.ensureActive(); val n = i.read(b); if (n < 0) break; o.write(b, 0, n) } }
+
+private fun JSONArray?.orEmpty(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }

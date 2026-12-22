@@ -1,0 +1,77 @@
+package app.cartucho
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class CloudTest {
+    private fun c(id: String) = CONSOLES.first { it.id == id }
+    private var n = 0L
+    private fun p(topic: Int, name: String, size: Long = 10) = Post(topic, ++n, size, name)
+
+    @Test fun temas() {
+        val want = mapOf("3DS" to "3ds", "ARCADE" to "arcade", "CPS1" to "arcade", "CPS2" to "arcade", "CPS3" to "arcade", "FBNEO" to "arcade", "MAME" to "arcade", "NEOGEO" to "arcade", "DREAMCAST" to "dc", "FC" to "nes", "NES" to "nes",
+            "GB" to "gb", "GBA" to "gba", "GBC" to "gbc", "GG" to "gg", "MASTERSYSTEM" to "sms", "MEGADRIVE" to "md", "N64" to "n64", "NDS" to "nds", "NGC" to "gc", "WII" to "gc", "PS" to "ps1", "PS2" to "ps2", "PSP" to "psp", "PSP MINIS" to "psp",
+            "SFC" to "snes", "SNES" to "snes", "VIRTUALBOY" to "vb")
+        want.forEach { (t, id) -> assertEquals(t, id, Classifier.topic("$t - Un nombre largo")?.id) }
+        assertEquals("snes", Classifier.topic("SNES - Super Nintendo Entertainment System")?.id)
+        assertEquals("ps1", Classifier.topic("🎮 PlayStation")?.id)
+        "3DO,AMIGA500,ATARI2600,C64,DOS,GAMEANDWATCH,GX4000,JAGUAR,MSX,N-GAGE,NAOMI,NEOGEOCD,NGP,ODYSSEY,PCENGINE,POKEMINI,SATURN,SCUMMVM,SEGA32X,SEGACD,SG1000,SGX,SPECTRUM,SUPERVISION,VECTREX,WSWANC,X68000,General".split(',')
+            .forEach { assertNull(it, Classifier.topic("$it - Otro nombre")) }
+    }
+
+    @Test fun juegosDeCadaTema() {
+        val t = mapOf(1 to c("snes"), 2 to c("ps1"), 3 to c("arcade"))
+        val r = remotes(listOf(p(1, "Mi Juego (Europe).zip"), p(1, "leeme.txt"), p(2, "Disco.chd"), p(2, "Otro (USA).7z"), p(2, "pista 01.bin"), p(3, "neogeo.zip"), p(3, "pelea.zip"), p(9, "suelto.gba")), t)
+        assertEquals(setOf("snes/Mi Juego", "ps1/Disco", "ps1/Otro", "arcade/pelea"), r.map { it.game.console + "/" + it.game.title }.toSet())
+        assertTrue(r.all { it.game.remote })
+    }
+
+    @Test fun grupoSinTemas() = assertEquals(listOf("gba"), remotes(listOf(p(0, "suelto.gba"), p(0, "raro.zip"), p(0, "foto.jpg")), emptyMap()).map { it.game.console })
+
+    @Test fun partidos() {
+        val t = mapOf(2 to c("ps2"))
+        val r = remotes(listOf(p(2, "Grande.iso.002", 5), p(2, "Grande.iso.001", 9), p(2, "Roto.iso.001"), p(2, "Roto.iso.003"), p(2, "Sin principio.iso.002")), t)
+        assertEquals(1, r.size); assertEquals("Grande.iso", r[0].game.file); assertEquals(14, r[0].size)
+        assertEquals(listOf("Grande.iso.001", "Grande.iso.002"), r[0].posts.map { it.name })
+    }
+
+    @Test fun discoEnVariosArchivos() {
+        val r = remotes(listOf(p(2, "Uno.cue", 1), p(2, "Uno (Track 1).bin", 50), p(2, "Uno (Track 2).bin", 7), p(2, "Una.bin", 900), p(3, "Uno.bin", 900)), mapOf(2 to c("ps1")))
+        assertEquals(58, r.single().size); assertEquals(1, r.single().posts.size)
+    }
+
+    @Test fun repetidos() {
+        val a = p(1, "Juego.zip", 1); val b = p(1, "juego.zip", 2)
+        assertEquals(2, remotes(listOf(a, b), mapOf(1 to c("nes"))).single().size)
+        val fb = p(4, "sf.zip", 3); val mame = p(5, "sf.zip", 4)
+        assertEquals(3, remotes(listOf(fb, mame), mapOf(4 to c("arcade"), 5 to c("arcade")), setOf(5)).single().size)
+    }
+
+    @Test fun juntarConLosDeLaConsola() {
+        val here = listOf(Game("snes", "Ya Esta", "content://1", "Ya Esta.sfc"), Game("ps1", "Bajado", "content://2", "disco raro.cue"))
+        val r = remotes(listOf(p(1, "Ya Esta.zip"), p(1, "Nuevo.zip"), p(2, "Bajado.7z"), p(2, "Bajado y borrado.7z")), mapOf(1 to c("snes"), 2 to c("ps1")))
+        fun uri(f: String) = r.first { it.game.file == f }.game.uri
+        val all = blend(here, r, mapOf(uri("Bajado.7z") to "content://2", uri("Bajado y borrado.7z") to "content://3"))
+        assertEquals(listOf("Bajado", "Bajado y borrado", "Nuevo", "Ya Esta"), all.map { it.title })
+        assertSame(here, blend(here, emptyList(), emptyMap()))
+    }
+
+    @Test fun comprimidos() {
+        assertTrue(packed(c("ps1"), "a.7z")); assertFalse(packed(c("snes"), "a.7z")); assertFalse(packed(c("ps1"), "a.chd"))
+        assertEquals(listOf(true, true, false, false, false), listOf("Juego/juego.cue", "Juego/pista 1.bin", "leeme.txt", "foto.jpg", ".oculto.cue").map { wanted(c("ps1"), it) })
+    }
+
+    @Test fun clave() {
+        val h = "0123456789abcdef0123456789ABCDEF"
+        val want = 1234567 to h.lowercase()
+        assertEquals(want, readKey("1234567\n$h")); assertEquals(want, readKey("api_id = 1234567\r\napi_hash: $h\r\n")); assertEquals(want, readKey("$h 1234567"))
+        assertEquals(want, readKey("Test configuration: 149.154.167.40:443 DC 2\nApp api_id:\n1234567\nApp api_hash:\n$h\nShort name: inmedroid 99999"))
+        assertNull(readKey("1234567")); assertNull(readKey("")); assertNull(readKey(h))
+    }
+
+    @Test fun soloLectura() {
+        val bad = Regex("send|edit|create|set(?!Log|Tdlib)|add|remove|toggle|pin|leave|join|forward|import|upload|report|ban|invite|view|open", RegexOption.IGNORE_CASE)
+        assertEquals(emptyList<String>(), ALLOWED.filter { bad.containsMatchIn(it) })
+        assertEquals(listOf("deleteFile"), ALLOWED.filter { it.startsWith("delete") })
+    }
+}

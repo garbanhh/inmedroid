@@ -12,6 +12,12 @@ import java.util.zip.ZipInputStream
 /** Error que se puede enseñar tal cual a quien usa la app. */
 class Problem(message: String) : Exception(message)
 
+/** Suma SHA-256 de un archivo: dice si ha llegado entero y es el que tiene que ser. */
+internal fun sum(f: File): String {
+    val d = java.security.MessageDigest.getInstance("SHA-256"); f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }
+    return d.digest().joinToString("") { "%02x".format(it) }
+}
+
 internal object Web {
     private fun connect(url: String, open: Int = 15000, read: Int = 20000): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection

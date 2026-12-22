@@ -60,17 +60,27 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
     }
 
     /** Crea la carpeta de la consola si no hay ya una con un nombre reconocible. Devuelve su nombre. */
-    fun ensureFolder(c: Console): String {
+    fun ensureFolder(c: Console): String { place(c); return children(DC.getTreeDocumentId(tree)).find { it.dir && Classifier.folder(it.name) == c }?.name ?: c.folder }
+
+    /** La carpeta de una consola, que se crea si no la hay. */
+    fun place(c: Console): Uri {
         val root = DC.getTreeDocumentId(tree)
-        children(root).find { it.dir && Classifier.folder(it.name) == c }?.let { return it.name }
-        DC.createDocument(cr, DC.buildDocumentUriUsingTree(tree, root), DC.Document.MIME_TYPE_DIR, c.folder)
-            ?: error("No se pudo crear la carpeta")
-        return c.folder
+        // Puede que se haya elegido directamente la carpeta de esa consola.
+        if (Classifier.folder(root.substringAfterLast('/').substringAfterLast(':')) == c) return DC.buildDocumentUriUsingTree(tree, root)
+        children(root).find { it.dir && Classifier.folder(it.name) == c }?.let { return DC.buildDocumentUriUsingTree(tree, it.id) }
+        return DC.createDocument(cr, DC.buildDocumentUriUsingTree(tree, root), DC.Document.MIME_TYPE_DIR, c.folder) ?: error("No se pudo crear la carpeta")
     }
+
+    /** Los archivos que hay en una carpeta, por su nombre en minúsculas. */
+    fun inside(dir: Uri): Map<String, Uri> = children(DC.getDocumentId(dir)).associate { it.name.lowercase() to DC.buildDocumentUriUsingTree(tree, it.id) }
+
+    /** El texto de un archivo pequeño que está junto a las carpetas de los juegos. */
+    fun note(name: String): String? = children(DC.getTreeDocumentId(tree)).find { d -> !d.dir && d.size < 100_000 && d.name.lowercase().let { it == name || it == "$name.txt" } }
+        ?.let { d -> cr.openInputStream(DC.buildDocumentUriUsingTree(tree, d.id))?.use { it.readBytes().decodeToString() } }
 
     companion object {
         /** El orden no depende de cómo se recorran las carpetas. */
-        private val ORDER = compareBy<Game>({ it.key }, { it.uri })
+        internal val ORDER = compareBy<Game>({ it.key }, { it.uri })
         private val READERS = Dispatchers.IO.limitedParallelism(4)
         /** Lo que dejan otros programas junto a los juegos: imágenes, vídeos y fichas. */
         private val EXTRAS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "mp4", "mkv", "avi", "webm", "mp3", "txt", "xml", "nfo", "pdf", "html", "db")

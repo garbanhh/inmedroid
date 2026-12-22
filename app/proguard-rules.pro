@@ -9,3 +9,5 @@
 -dontwarn com.github.luben.zstd.**
 -dontwarn org.brotli.dec.**
 -dontwarn org.objectweb.asm.**
+# TDLib: su parte nativa busca estas clases por su nombre.
+-keep class org.drinkless.tdlib.** { *; }

@@ -56,7 +56,7 @@ private val Ink = Color(0xFF1D1A16)
 ) = BasicText(s, m, TextStyle(color = c, fontSize = size, fontWeight = w, textAlign = align, lineHeight = size * 1.2f, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, shadow = if (shade) Shadow(Color(0x99000000), Offset(0f, 2f), 8f) else null), maxLines = lines, overflow = TextOverflow.Ellipsis)
 
 /** Marco de selección + toque + desplazamiento automático hasta el elemento elegido. */
-@Composable private fun Modifier.item(app: App, id: String, r: Dp = 12.dp, scroll: Boolean = true, ring: Boolean = true): Modifier {
+@Composable internal fun Modifier.item(app: App, id: String, r: Dp = 12.dp, scroll: Boolean = true, ring: Boolean = true): Modifier {
     // Al moverse solo se vuelven a dibujar el que deja de estar marcado y el nuevo, no la pantalla entera.
     val on by remember(id) { derivedStateOf { app.sel == id } }; val req = remember { BringIntoViewRequester() }
     if (scroll) LaunchedEffect(on) { if (on) req.bringIntoView() }
@@ -79,7 +79,7 @@ private val Ink = Color(0xFF1D1A16)
         BoxWithConstraints(Modifier.fillMaxSize().background(look.bg).displayCutoutPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
             val wide = maxWidth > 560.dp
             app.columns = if (wide) 5 else 3; app.appColumns = if (wide) 7 else 4
-            app.emuColumns = if (wide) 3 else 2; app.keyColumns = if (wide) 10 else 7; app.homeSlots = if (wide) 6 else 4
+            app.emuColumns = if (wide) 3 else 2; app.keyColumns = if (wide) 10 else if (maxHeight < 400.dp) 8 else 7; app.homeSlots = if (wide) 6 else 4
             app.smallCovers = constraints.maxWidth / app.columns <= 340
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Top(app, wide)
@@ -100,9 +100,13 @@ private val Ink = Color(0xFF1D1A16)
                         Screen.LIBRARY -> if (app.option("view") == 1) Grid(app, app.libGames(), false) else GameList(app)
                         Screen.GAME -> GameDetail(app)
                         Screen.COVER -> CoverPicker(app)
+                        Screen.CLOUD -> CloudScreen(app)
+                        Screen.PASS -> Secret(app)
+                        Screen.TOPICS -> Topics(app)
+                        Screen.TOPIC -> TopicConsole(app)
                         Screen.EMU -> Emulator(app)
                         Screen.UPDATE -> Update(app)
-                        Screen.CREDITS -> Message("Créditos", CREDITS) { Pill(app, "back", "Volver") }
+                        Screen.CREDITS -> Credits(app)
                         Screen.EMPTY -> Panel(app, "Añade juegos", if (app.folder == null) "Primero elige la carpeta donde guardas tus juegos." else "Crea la carpeta ${c.folder}, copia ahí tus juegos y aparecerán solos.") {
                             Pill(app, "mkdir", if (app.folder == null) "Elegir carpeta" else "Crear carpeta"); Pill(app, "rescan", "Buscar otra vez", true)
                         }
@@ -139,13 +143,15 @@ private val Ink = Color(0xFF1D1A16)
                 Box(Modifier.bringIntoViewRequester(req).item(app, "t:" + t.name, 8.dp)) { T(t.tab!!, Modifier.padding((5 * fit).dp, 1.dp), 18.sp * fit, if (cur) FontWeight.Bold else FontWeight.Normal, if (cur) l.fg else l.mut) }
             } else T(when (s) {
                 Screen.WELCOME, Screen.ASKHOME -> "Bienvenida"
-                Screen.CREDITS -> "Ajustes"
+                Screen.CREDITS -> "Créditos"
+                Screen.CLOUD, Screen.PASS -> "Telegram"
+                Screen.TOPICS, Screen.TOPIC -> "Temas y consolas"
                 Screen.UPDATE -> "Actualizar"
                 Screen.SEARCH -> if (app.naming) "Buscar carátula" else "Buscar"
                 Screen.COVER -> if (wide) "Carátula de " + app.game?.title.orEmpty() else "Carátula"
                 Screen.EMUS -> "Emuladores"
                 Screen.APP -> "Apps"
-                else -> app.console.name + if (s != Screen.LIBRARY) "" else when (app.filter) { "rec" -> " • Recientes"; "fav" -> " • Favoritos"; else -> "" }
+                else -> app.console.name + if (s != Screen.LIBRARY) "" else when (app.filter) { "rec" -> " • Recientes"; "fav" -> " • Favoritos"; "here" -> " • En la consola"; else -> "" }
             }, Modifier.padding(10.dp, 6.dp), 18.sp, FontWeight.Bold)
         } }
         if (s.tab != null) Box(Modifier.item(app, "search", 8.dp).padding(4.dp, 2.dp)) { Icon("search", l.fg) }
@@ -220,10 +226,13 @@ private val Ink = Color(0xFF1D1A16)
         app.screen == Screen.LIBRARY && g != null -> app.libGames().let { "${app.console.short}, ${it.indexOf(g) + 1} de ${it.size}" }
         app.screen == Screen.QUICK || app.screen == Screen.APP || app.screen == Screen.EMUS || app.screen == Screen.SEARCH || app.screen == Screen.CREDITS || app.screen == Screen.UPDATE -> "Inmedroid"
         app.screen == Screen.COVER && app.pages() > 1 -> "página ${app.page + 1} de ${app.pages()}"
+        app.screen == Screen.TOPICS && app.topicPages() > 1 -> "página ${app.page + 1} de ${app.topicPages()}"
+        app.screen == Screen.CLOUD || app.screen == Screen.PASS || app.screen == Screen.TOPICS || app.screen == Screen.TOPIC -> "Inmedroid"
         else -> app.screen.tab ?: app.console.name
     }
     val left = app.covers.left.takeIf { app.screen != Screen.COVER } ?: 0
-    val doing = if (app.scanning) "Buscando juegos…" else if (left > 0) "Carátulas: faltan $left" else ""
+    val down = app.cloud.queue; val pc = "${(app.cloud.progress * 100).toInt()} %"
+    val doing = if (down.isNotEmpty()) "${app.cloud.phase} ${app.cloud.remotes[down[0]]?.game?.title.orEmpty()}: $pc" + (if (down.size > 1) " (y ${down.size - 1} más)" else "") else if (app.scanning) "Buscando juegos…" else if (left > 0) "Carátulas: faltan $left" else ""
     // Donde no caben más palabras, solo un dibujo y el número.
     val brief = !wide || app.screen == Screen.LIBRARY || app.screen == Screen.SETTINGS
     val hints = when (app.screen) {
@@ -237,6 +246,8 @@ private val Ink = Color(0xFF1D1A16)
         Screen.EMUS -> listOf("A" to if (app.sel.startsWith("e:")) "VER" else "ACEPTAR", "B" to "VOLVER")
         Screen.SEARCH -> listOf("A" to "ELEGIR", "B" to "BORRAR")
         Screen.WELCOME -> listOf("A" to "ACEPTAR")
+        Screen.TOPICS -> listOfNotNull(("L R" to "MÁS").takeIf { app.topicPages() > 1 }, "A" to "CAMBIAR", "B" to "VOLVER")
+        Screen.PASS -> listOf("L R" to "TECLAS", "A" to "ESCRIBIR", "B" to "BORRAR")
         Screen.COVER -> listOfNotNull(("L R" to "MÁS").takeIf { app.pages() > 1 }, "A" to "ELEGIR", "B" to "VOLVER")
         else -> listOf("A" to "ACEPTAR", "B" to "VOLVER")
     }
@@ -245,7 +256,7 @@ private val Ink = Color(0xFF1D1A16)
         Row(verticalAlignment = Alignment.CenterVertically) {
             T(now.format(DateTimeFormatter.ofPattern("HH:mm")), w = FontWeight.Bold)
             T(if (!wide) "" else if (doing.isNotEmpty()) (if (brief) where else "$where • $doing") else now.format(DateTimeFormatter.ofPattern("EEEE • d MMM", es)).replaceFirstChar { it.uppercase() } + " • " + where, Modifier.weight(1f).padding(horizontal = 12.dp), 14.sp, c = l.mut)
-            if (brief && doing.isNotEmpty()) { Icon(if (app.scanning) "refresh" else "down", l.mut, 15.dp); T(if (app.scanning) "" else "$left", Modifier.padding(start = 4.dp, end = 12.dp), 13.sp, c = l.mut) }
+            if (brief && doing.isNotEmpty()) { val scan = app.scanning && down.isEmpty(); Icon(if (scan) "refresh" else "down", l.mut, 15.dp); T(if (scan) "" else if (down.isNotEmpty()) pc else "$left", Modifier.padding(start = 4.dp, end = 12.dp), 13.sp, c = l.mut) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { (if (wide) hints else hints.takeLast(3)).forEach { (k, t) -> Row(verticalAlignment = Alignment.CenterVertically) {
                 T(k, Modifier.clip(RoundedCornerShape(10.dp)).background(l.fg).padding(6.dp, 1.dp), 12.sp, FontWeight.Bold, l.bg)
                 T(t, Modifier.padding(start = 5.dp), 13.sp, FontWeight.Bold)
@@ -254,20 +265,31 @@ private val Ink = Color(0xFF1D1A16)
     }
 }
 
-@Composable private fun Pill(app: App, id: String, t: String, second: Boolean = false, color: Color? = null, icon: String? = null) {
+@Composable internal fun Pill(app: App, id: String, t: String, second: Boolean = false, color: Color? = null, icon: String? = null) {
     val c = if (second || color != null) Color.White else Ink
     Row(Modifier.item(app, id, 21.dp).background(color ?: if (second) Color(0xE6262B30) else Color.White).padding(15.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (icon != null) Icon(icon, c, 17.dp)
-        T(t, w = FontWeight.Bold, c = c, italic = !second && color == null)
+        if (t.isNotEmpty()) T(t, w = FontWeight.Bold, c = c, italic = !second && color == null)
     }
 }
 
-@Composable private fun Message(title: String, text: String, buttons: @Composable RowScope.() -> Unit = {}) =
+@Composable internal fun Message(title: String, text: String, buttons: @Composable RowScope.() -> Unit = {}) = BoxWithConstraints(Modifier.fillMaxHeight()) {
+    val tight = text.length > 240 && maxWidth < 400.dp && maxHeight < 340.dp
     Column(Modifier.fillMaxHeight().widthIn(max = 560.dp).verticalScroll(rememberScrollState()), Arrangement.Center) {
-        T(title, size = 32.sp, w = FontWeight.Black, lines = 3)
-        T(text, Modifier.padding(top = 10.dp), 16.sp, lines = 12)
-        Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(4.dp), content = buttons)
+        T(title, size = if (tight) 23.sp else 32.sp, w = FontWeight.Black, lines = 3)
+        T(if (tight) text.replace("\n\n", "\n") else text, Modifier.padding(top = if (tight) 4.dp else 10.dp), if (tight) 14.sp else 16.sp, lines = 12)
+        Row(Modifier.padding(top = if (tight) 6.dp else 14.dp), Arrangement.spacedBy(4.dp), content = buttons)
     }
+}
+
+/** Los créditos, más juntos en las pantallas bajas para que se lean enteros sin desplazar. */
+@Composable private fun Credits(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val low = maxHeight < 340.dp; val narrow = maxWidth < 400.dp
+    Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).verticalScroll(rememberScrollState()), Arrangement.Center) {
+        CREDITS.split("\n\n").forEach { T(it, Modifier.padding(horizontal = 6.dp).padding(bottom = if (low) 3.dp else 9.dp), if (!low) 14.sp else if (narrow) 10.5.sp else 12.sp, lines = 9) }
+        Row { Pill(app, "back", "Volver") }
+    }
+}
 
 /** El color de la consola, más vivo, para los fondos grandes. */
 internal fun vivid(c: Long): Color {
@@ -291,10 +313,10 @@ internal fun vivid(c: Long): Color {
         }
         // Oscurece la zona del texto para que se lea sobre cualquier foto.
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.5f to Color.Transparent, 1f to Color(0x8C000000))))
-        val part = if (small) .6f else if (wide) .7f else 1f
+        val part = if (small) { if (wide) .6f else .54f } else if (wide) .7f else 1f
         Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 12.dp, bottom = 9.dp)) {
             if (over.isNotEmpty() && !tight) T(over, c = Color.White, w = FontWeight.Medium, shade = true)
-            T(title, Modifier.fillMaxWidth(part), if (small) 27.sp else 32.sp, FontWeight.Bold, Color.White, if (tight) 1 else 2, italic = true, shade = true)
+            T(title, Modifier.fillMaxWidth(if (small) .62f else part), if (small) 27.sp else 32.sp, FontWeight.Bold, Color.White, if (tight) 1 else 2, italic = true, shade = true)
             T(text, Modifier.padding(top = 2.dp, bottom = 5.dp).fillMaxWidth(part), if (small) 15.sp else 17.sp, FontWeight.Medium, Color.White, 3, shade = true)
             Row(Modifier.horizontalScroll(rememberScrollState()), content = buttons)
         }
@@ -311,12 +333,12 @@ private fun ago(p: Played?): String {
 
 @Composable private fun Consoles(app: App) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     val c = app.console; val l = LocalLook.current
-    val n = app.gamesOf(c).size; val f = app.favHere(); val ctx = androidx.compose.ui.platform.LocalContext.current
+    val n = app.gamesOf(c).size; val here = app.hereOf(c).size; val f = app.favHere(); val ctx = androidx.compose.ui.platform.LocalContext.current
     // Las fotos de las consolas de al lado, para que ya estén al llegar.
     LaunchedEffect(app.ci) { kotlinx.coroutines.delay(200); app.shownConsoles().let { s -> val i = s.indexOf(app.ci); listOf(i + 1, i - 1, i + 2, i - 2).mapNotNull(s::getOrNull).forEach { Photos.load(ctx, CONSOLES[it].id) } } }
     Box(Modifier.weight(1f)) {
-        Panel(app, c.name, "${if (n > 0) count(n) else "Sin juegos todavía"} • consola ${app.shownConsoles().let { "${it.indexOf(app.ci) + 1} de ${it.size}" }}") {
-            if (n > 0) { Pill(app, "open", "Ver juegos", icon = "play"); Pill(app, "randomHere", "Al azar", true, icon = "dice") }
+        Panel(app, c.name, "${if (n == 0) "Sin juegos todavía" else if (n > here) "$here en la consola y ${n - here} en Telegram" else count(n)} • consola ${app.shownConsoles().let { "${it.indexOf(app.ci) + 1} de ${it.size}" }}") {
+            if (n > 0) { Pill(app, "open", if (app.mixed(c)) "Ver todos" else "Ver juegos", icon = "play"); if (app.mixed(c)) Pill(app, "hereHere", if (here == 1) "1 en la consola" else "$here en la consola", true); Pill(app, "randomHere", "Al azar", true, icon = "dice") }
             Pill(app, "add", if (n > 0 && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 500) "Añadir" else "Añadir juegos", n > 0, icon = "plus")
             val rec = app.recentHere()
             if (rec > 0) Pill(app, "recHere", if (rec == 1) "1 reciente" else "$rec recientes", color = lerp(vivid(c.color), Color.Black, .3f), icon = "clock")
@@ -350,6 +372,22 @@ private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(a
     return a
 }
 
+/** Una nube si el juego solo está en Telegram, o cuánto lleva descargado. */
+@Composable private fun Waiting(app: App, g: Game, c: Color, size: Dp) {
+    val q = app.cloud.queue; val i = if (g.remote) q.indexOf(g.uri) else -1
+    if (i == 0) T("${(app.cloud.progress * 100).toInt()} %", size = 12.sp, w = FontWeight.Bold, c = c) else Icon(if (i > 0) "clock" else "cloud", c, size)
+}
+
+/** El botón principal de un juego: jugar o, si está en Telegram, descargarlo. */
+@Composable private fun Main(app: App, g: Game, icon: Boolean = true) {
+    val on = g.uri in app.cloud.queue
+    Pill(app, "play", if (!g.remote) "Jugar" else if (on) "Cancelar" else "Descargar", icon = if (!icon) null else if (!g.remote) "play" else if (on) null else "down")
+}
+private fun state(app: App, g: Game): String {
+    val r = app.cloud.remotes[g.uri]; val i = app.cloud.queue.indexOf(g.uri)
+    return if (r == null || !g.remote) ago(app.played[g.uri]) else when { i == 0 -> "${app.cloud.phase}: ${(app.cloud.progress * 100).toInt()} % de ${size(r.size)}"; i > 0 -> "En la cola, el ${i + 1}º • ${size(r.size)}"; else -> "En tu Telegram • ${size(r.size)}" }
+}
+
 /** Carátula de un juego; mientras no la tenga, una de color con el título. */
 @Composable private fun Cover(app: App, g: Game, m: Modifier, size: TextUnit = 14.sp, a: Art? = art(app, g, app.smallCovers)) {
     val c = CONSOLES.first { it.id == g.console }
@@ -358,6 +396,7 @@ private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(a
             Wall(CONSOLES.indexOf(c), Modifier.fillMaxSize())
             T(g.title, Modifier.align(Alignment.Center).padding(8.dp), size, FontWeight.Black, Color.White, 4, TextAlign.Center)
         }
+        if (g.remote) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xB0000000)).padding(5.dp, 3.dp)) { Waiting(app, g, Color.White, 16.dp) }
         if (g.uri in app.favs) T("♥", Modifier.align(Alignment.BottomEnd).padding(5.dp).clip(RoundedCornerShape(9.dp)).background(if (a != null) Color(0xB3000000) else Color.Transparent).padding(6.dp, 1.dp), 16.sp, c = Color(0xFFFF6B84))
     }
 }
@@ -408,6 +447,7 @@ private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(a
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Chip(app, "w:random", "dice", "Al azar"); Chip(app, "w:favs", "heart", "Favoritos  ${app.favourites().size}")
+            if (app.cloud.queue.isNotEmpty()) Chip(app, "w:down", "down", "${(app.cloud.progress * 100).toInt()} %" + if (app.cloud.queue.size > 1) " de ${app.cloud.queue.size}" else "")
             app.release?.let { Chip(app, "w:update", "down", "Actualizar a ${it.name}", true) }
             if (wide) Activity(app, Modifier.weight(1f))
         }
@@ -560,6 +600,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
                 Row(Modifier.item(app, "g:" + g.uri, 7.dp, false, false).fillMaxWidth().background(if (on) look.accent.copy(alpha = if (inList) 1f else .45f) else Color.Transparent).padding(12.dp, 9.dp)) {
                     T(g.title, Modifier.weight(1f), 17.sp, if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) Color.White else look.mut)
                     if (g.uri in app.favs) T("♥", c = Color(0xFFFF6B84))
+                    if (g.remote) Box(Modifier.padding(start = 6.dp)) { Waiting(app, g, if (on) Color.White else look.mut, 18.dp) }
                 }
             }
         }
@@ -567,8 +608,8 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
             Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(look.dark, look.card))).padding(14.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
                 BigCover(app, g, Modifier.weight(1f), 22.sp)
                 T(g.title, Modifier.padding(top = 4.dp), 19.sp, FontWeight.Bold, italic = true)
-                T(ago(app.played[g.uri]), size = 14.sp, c = look.mut)
-                Row { Pill(app, "play", "Jugar", icon = "play"); Pill(app, "fav", if (g.uri in app.favs) "Quitar" else "Favorito", true, icon = "heart") }
+                T(state(app, g), size = 14.sp, c = look.mut)
+                Row { Main(app, g); Pill(app, "fav", if (g.uri in app.favs) "Quitar" else "Favorito", true, icon = "heart") }
             }
         }
     }
@@ -579,25 +620,28 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     BoxWithConstraints(m.fillMaxWidth(), Alignment.Center) { val w = minOf(maxWidth, maxHeight * ratio); content(Modifier.size(w, w / ratio)) }
 
 @Composable private fun GameDetail(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val slim = maxWidth < 560.dp; val tight = maxWidth < 680.dp
+    val slim = app.emuColumns < 3; val tight = maxWidth < 680.dp
     val g = app.game ?: return@BoxWithConstraints; val c = app.console; val fav = g.uri in app.favs
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(LocalLook.current.accent.copy(alpha = .45f), Color.Transparent)))) { ConsolePhoto(c.id, Modifier.fillMaxSize().alpha(.13f), Alignment.CenterEnd) }
     // En pantallas estrechas los botones van abajo, a todo el ancho.
+    val drop = app.cloud.canDrop(g.uri)
     val buttons = @Composable { Row {
-        Pill(app, "play", "Jugar", icon = if (slim) null else "play"); Pill(app, "fav", if (fav) "Quitar" else "Favorito", true, icon = if (tight) null else "heart"); Pill(app, "cover", "Carátula", true, icon = if (tight) null else "image")
+        Main(app, g, !slim); Pill(app, "fav", if (fav) "Quitar" else "Favorito", true, icon = if (tight) null else "heart"); Pill(app, "cover", "Carátula", true, icon = if (tight) null else "image")
+        if (drop && slim) Pill(app, "drop", "", true, icon = "trash")
     } }
     Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(6.dp)) { Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(if (slim) 14.dp else 28.dp), Alignment.CenterVertically) {
         BigCover(app, g, Modifier.weight(.7f).fillMaxHeight(), 24.sp)
         Column(Modifier.weight(1f)) {
             T(g.title, size = if (slim) 24.sp else 32.sp, w = FontWeight.Bold, lines = 3, italic = true)
             T(c.name, Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(LocalLook.current.accent).padding(10.dp, 3.dp), 14.sp, FontWeight.Bold, Color.White)
-            T(ago(app.played[g.uri]), Modifier.padding(top = 8.dp, bottom = 10.dp), lines = 2)
-            if (!slim) buttons()
+            T(state(app, g), Modifier.padding(top = 8.dp, bottom = 10.dp), lines = 2)
+            if (app.cloud.queue.firstOrNull() == g.uri) Bar(app.cloud.progress, Modifier.padding(bottom = 10.dp).fillMaxWidth(.9f))
+            if (!slim) { buttons(); if (drop) Row { Pill(app, "drop", "Quitar de la consola", true, icon = "trash") } }
         }
     }; if (slim) buttons() }
 }
 
-@Composable private fun Line(app: App, id: String, a: String, b: String, end: String, icon: String) = BoxWithConstraints {
+@Composable internal fun Line(app: App, id: String, a: String, b: String, end: String, icon: String) = BoxWithConstraints {
     val l = LocalLook.current; val slim = maxWidth < 330.dp
     // Si no cabe a la derecha, el valor ocupa el sitio de la explicación.
     val under = if (slim && end.isNotEmpty()) end else b
@@ -644,7 +688,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     }
 }
 
-private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "view" to "list", "empty" to "eye", "accent" to "sun", "sound" to "volume", "apps" to "games", "hidden" to "eye")
+private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "view" to "list", "empty" to "eye", "accent" to "sun", "sound" to "volume", "apps" to "games", "hidden" to "eye", "cloud" to "cloud")
 
 /** Secciones a la izquierda y sus ajustes a la derecha, para no tener que bajar por una lista larga. */
 @Composable private fun Settings(app: App) = BoxWithConstraints { val slim = maxWidth < 560.dp; Row(Modifier.fillMaxSize(), Arrangement.spacedBy(if (slim) 4.dp else 12.dp)) {
@@ -663,6 +707,7 @@ private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "vi
             "folder" -> Line(app, id, "Carpeta de juegos", app.folder?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "Toda la memoria" } } ?: "Sin elegir", "Cambiar", "folder")
             "rescan" -> Line(app, id, "Buscar juegos nuevos", "También lo hacemos al abrir la app", count(app.games.size), "refresh")
             "covers" -> Line(app, id, "Buscar las que faltan", app.covers.trouble.ifEmpty { if (app.covers.left > 0) "Descargando, quedan ${app.covers.left}" else "Juegos que ya tienen carátula" }, if (app.covers.trouble.isEmpty()) "${app.covers.got} de ${app.games.size}" else "", "refresh")
+            "cloud" -> Line(app, id, "Juegos de Telegram", app.cloud.group?.name ?: "Trae los que guardas en un grupo tuyo", if (app.cloud.group == null) "Conectar" else "Ver", "cloud")
             "emus" -> Line(app, id, "Emuladores", "El recomendado para cada consola", "Ver", "pad")
             "update" -> Line(app, id, "Versión de Inmedroid", app.release?.let { "Hay una nueva: la ${it.name}" } ?: "Pulsa para buscar una más nueva", if (app.release != null) "Actualizar" else app.version, "down")
             "credits" -> Line(app, id, "Créditos", "Autores y licencias de las imágenes", "Ver", "info")
@@ -685,11 +730,11 @@ private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "vi
             } }
             else if (r.isEmpty()) T(if (app.query.isEmpty()) "Busca en todas tus consolas a la vez." else "No hay ningún juego con ese nombre.", Modifier.padding(8.dp), lines = 3, c = l.mut)
             if (!app.naming) r.forEach { g -> Row(Modifier.item(app, "g:" + g.uri, 9.dp).fillMaxWidth().padding(10.dp, 7.dp)) {
-                T(g.title, Modifier.weight(1f), w = FontWeight.Medium); CONSOLES.first { it.id == g.console }.let { T(it.short, Modifier.clip(RoundedCornerShape(10.dp)).background(Color(it.color)).padding(8.dp, 2.dp), 12.sp, FontWeight.Bold, Color.White) }
+                T(g.title, Modifier.weight(1f), w = FontWeight.Medium); if (g.remote) Icon("cloud", l.mut, 17.dp, Modifier.padding(end = 6.dp)); CONSOLES.first { it.id == g.console }.let { T(it.short, Modifier.clip(RoundedCornerShape(10.dp)).background(Color(it.color)).padding(8.dp, 2.dp), 12.sp, FontWeight.Bold, Color.White) }
             } }
         }
     }
 }
 
-@Composable private fun KeyCap(app: App, id: String, t: String, m: Modifier) =
+@Composable internal fun KeyCap(app: App, id: String, t: String, m: Modifier) =
     Box(m.item(app, id, 8.dp).background(LocalLook.current.card).padding(vertical = 7.dp), Alignment.Center) { T(t, w = FontWeight.Bold) }

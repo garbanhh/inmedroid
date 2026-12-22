@@ -9,6 +9,10 @@
     <!-- Para ponerse encima las versiones nuevas de la propia app. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+    <!-- Para que las descargas de Telegram sigan con la pantalla apagada o mientras se juega. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <queries>
         <intent><action android:name="android.intent.action.MAIN"/></intent>
     </queries>
@@ -27,6 +31,7 @@
         </activity>
         <activity android:name=".PlayActivity" android:process=":game" android:exported="false" android:theme="@style/App"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"/>
+        <service android:name=".Downloads" android:exported="false" android:foregroundServiceType="dataSync"/>
         <receiver android:name=".Installed" android:exported="false">
             <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
         </receiver>

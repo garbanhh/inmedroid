@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 
 enum class Screen(val tab: String?) {
     HOME("Inicio"), CONSOLES("Consolas"), FAVS("Favoritos"), APPS("Apps"), SETTINGS("Ajustes"),
-    SEARCH(null), EMUS(null), QUICK(null), APP(null), ASKHOME(null), LIBRARY(null), GAME(null), COVER(null), EMU(null), CREDITS(null), EMPTY(null), WELCOME(null), UPDATE(null);
+    SEARCH(null), EMUS(null), QUICK(null), APP(null), ASKHOME(null), LIBRARY(null), GAME(null), COVER(null), CLOUD(null), PASS(null), TOPICS(null), TOPIC(null), EMU(null), CREDITS(null), EMPTY(null), WELCOME(null), UPDATE(null);
     companion object { val tabs = entries.filter { it.tab != null } }
 }
 
@@ -33,6 +33,7 @@ class Played(val times: Int, val last: Long)
 class Setting(val id: String, val title: String, val hint: String, val options: List<String>)
 
 val SETTINGS = listOf(
+    Setting("cloud", "Los que no has descargado", "Salen con una nube en su consola", listOf("Mostrar", "Ocultar")),
     Setting("look", "Apariencia", "Colores de los menús", listOf("Oscuro", "Claro", "Color de la consola")),
     Setting("view", "Ver los juegos en", "También puedes cambiarlo con X", listOf("Lista", "Carátulas")),
     Setting("covers", "Descargar carátulas", "De internet y solas. La colección entera, solo con wifi", listOf("Sí", "No")),
@@ -47,6 +48,7 @@ val SETTINGS = listOf(
 val SECTIONS = listOf(
     "Consola" to listOf("sethome", "quick", "sys"),
     "Juegos" to listOf("folder", "rescan", "emus", "s:view", "s:empty"),
+    "Telegram" to listOf("cloud", "s:cloud"),
     "Carátulas" to listOf("s:covers", "covers"),
     "Aspecto" to listOf("s:look", "s:accent", "s:sound"),
     "Apps" to listOf("s:apps", "s:hidden"),
@@ -64,13 +66,17 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     val device = Device(ctx)
     val covers = Covers(ctx, scope)
+    val cloud = Telegram.of(ctx)
     private val prefs = ctx.getSharedPreferences("cartucho", Context.MODE_PRIVATE)
 
     var screen by mutableStateOf(Screen.HOME); private set
     var sel by mutableStateOf(""); private set
     var ci by mutableIntStateOf(CONSOLES.indexOfFirst { it.id == prefs.getString("cid", "gba") }.coerceAtLeast(0)); private set
     var game by mutableStateOf<Game?>(null); private set
+    /** Los juegos que hay en la consola. */
     var games by mutableStateOf<List<Game>>(emptyList()); private set
+    /** Esos y los que solo están en Telegram. */
+    private var all by mutableStateOf<List<Game>>(emptyList())
     var favs by mutableStateOf(prefs.getStringSet("favs", emptySet())!!.toSet()); private set
     var played by mutableStateOf(loadPlayed()); private set
     var folder by mutableStateOf(prefs.getString("folder", null)); private set
@@ -96,11 +102,11 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     /** Cuántos juegos recientes caben en Inicio sin desplazarse. */
     var homeSlots = 6
     var section by mutableIntStateOf(0); private set
-    /** Filtro de la biblioteca: todos (""), "rec" (recientes) o "fav" (favoritos). */
+    /** Filtro de la biblioteca: todos (""), "rec" (recientes), "fav" (favoritos) o "here" (los que ya están en la consola). */
     var filter by mutableStateOf(""); private set
     var loaded by mutableStateOf(false); private set
-    private val byConsole by derivedStateOf { games.groupBy { it.console } }
-    private val byUri by derivedStateOf { games.associateBy { it.uri } }
+    private val byConsole by derivedStateOf { all.groupBy { it.console } }
+    private val byUri by derivedStateOf { all.associateBy { it.uri } }
     private val cache = java.io.File(ctx.filesDir, "biblioteca.tsv")
     /** Lo que ocupan los juegos (-1 si aún no se ha mirado) y lo que queda libre. */
     var gameBytes by mutableLongStateOf(prefs.getLong("gameBytes", -1)); private set
@@ -156,9 +162,13 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     val console get() = CONSOLES[ci]
     fun option(id: String) = options.getValue(id)
     fun gamesOf(c: Console) = byConsole[c.id].orEmpty()
+    private val here by derivedStateOf { games.groupBy { it.console } }
+    /** Los que ya están en la consola, sin contar los de Telegram. */
+    fun hereOf(c: Console) = here[c.id].orEmpty()
     fun libGames() = gamesOf(console).let { l -> when (filter) {
         "rec" -> l.filter { it.uri in played }.sortedByDescending { played.getValue(it.uri).last }
         "fav" -> l.filter { it.uri in favs }
+        "here" -> l.filter { !it.remote }
         else -> l
     }.ifEmpty { l } }
     /** Consolas que se enseñan (posiciones en [CONSOLES]). */
@@ -172,7 +182,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         if (option("apps") == 1) l.sortedByDescending { appUse[it.id] ?: 0 } else l
     }
     private val recent by derivedStateOf { played.keys.mapNotNull { byUri[it] }.sortedByDescending { played.getValue(it.uri).last } }
-    private val matches by derivedStateOf { if (query.isBlank()) emptyList() else plain(query.trim()).let { q -> games.asSequence().filter { q in it.key }.take(30).toList() } }
+    private val matches by derivedStateOf { if (query.isBlank()) emptyList() else plain(query.trim()).let { q -> all.asSequence().filter { q in it.key }.take(400).sortedBy { !it.key.startsWith(q) }.take(30).toList() } }
     fun favourites() = favList
     fun favConsoles() = favCons
     fun favShown() = favSome
@@ -192,11 +202,12 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         covers.on = option("covers") == 0
         Arcade.source = { ctx.assets.open("arcade.tsv").bufferedReader().useLines(Arcade::load) }
         scope.launch {
-            val saved = async(Dispatchers.IO) { load() }; covers.open(); games = saved.await()
-            loaded = true; fixSelection(); startUpdates()
+            val saved = async(Dispatchers.IO) { load() }; covers.open(); put(saved.await())
+            loaded = true; fixSelection(); startUpdates(); startCloud()
             android.util.Log.i("Cartucho", "juegos a la vista en ${android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()} ms")
             // Mirar la carpeta da trabajo a la consola: que antes le dé tiempo a dibujar la pantalla.
             delay(1200); refresh(); covers.weigh()
+            delay(6000); if (device.online) cloud.readIfOld()
         }
     }
 
@@ -268,7 +279,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     /** Al volver de otra pantalla: sigue con lo que estaba a medias y mira cómo acabó la última partida. */
     fun back2front() {
-        covers.paused = false; lookIfOld()
+        covers.paused = false; lookIfOld(); if (loaded && device.online) cloud.readIfOld()
         if (asking) {
             asking = false; prefs.edit { remove("permiso") }
             if (screen == Screen.UPDATE) if (updater.allowed()) update() else updateNote = "Sin ese permiso, Android no deja que Inmedroid se actualice."
@@ -335,13 +346,109 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         }
     }
 
+    // ---- Juegos de Telegram ----
+
+    /** Pone los juegos de la consola junto a los que solo están en Telegram. */
+    private suspend fun put(l: List<Game>) { val m = mixed(l); games = l; all = m; settle() }
+    private suspend fun mixed(l: List<Game>): List<Game> {
+        val r = if (option("cloud") == 0) cloud.remotes.values else emptyList(); val g = cloud.got
+        return if (r.isEmpty()) l else withContext(Dispatchers.Default) { blend(l, r, g) }
+    }
+    private var mixJob: Job? = null
+    /** Ha cambiado lo que hay en Telegram. */
+    private fun remix() { mixJob?.cancel(); mixJob = scope.launch { while (true) { val l = games; val m = mixed(l); if (l === games) { all = m; settle(); break } } } }
+    /** Si el juego que se está viendo acaba de llegar de Telegram, o de quitarse de la consola, se pasa a ver el que ocupa su lugar. */
+    private fun settle() {
+        val g = game
+        if (g != null && g.uri !in byUri) (moved[g.uri] ?: cloud.got[g.uri])?.let(byUri::get)?.let { n -> game = n; if (sel == gid(g)) sel = gid(n); if (memory[screen] == gid(g)) memory[screen] = gid(n) }
+        fixSelection()
+    }
+    private val moved = HashMap<String, String>()
+
+    private suspend fun startCloud() {
+        val told: (String) -> Unit = { say(it, 4000) }
+        cloud.tell = told; cloud.changed = ::remix; cloud.arrived = ::arrived
+        // Si Android rehace la pantalla, los avisos son para la nueva.
+        scope.coroutineContext[Job]?.invokeOnCompletion { if (cloud.tell === told) { cloud.tell = {}; cloud.changed = {}; cloud.arrived = { _, _ -> } } }
+        cloud.load(); if (cloud.remotes.isNotEmpty()) remix()
+    }
+
+    private fun swapFav(a: String, b: String) { if (a in favs) { favs = favs - a + b; prefs.edit { putStringSet("favs", favs) } } }
+
+    /** Un juego de Telegram ya está en la consola: sale al momento, sin esperar a que se mire toda la carpeta. */
+    private fun arrived(from: String, to: String) {
+        val c = cloud.remotes[from]?.game?.console ?: return; val file = android.provider.DocumentsContract.getDocumentId(Uri.parse(to)).substringAfterLast('/')
+        swapFav(from, to); scope.launch { put(if (games.any { it.uri == to }) games else (games + Game(c, Classifier.title(file, c), to, file)).sortedWith(Library.ORDER)); refresh() }
+    }
+
+    private fun fetch(g: Game) {
+        if (folder == null) return host.pickFolder()
+        if (g.uri in cloud.queue) { cloud.cancel(g.uri); return say("Descarga cancelada") }
+        if (!device.online) return say("No hay conexión a internet")
+        say(if (cloud.queue.isEmpty()) "Descargando. Puedes seguir con otra cosa" else "En la cola: se descargará después"); cloud.download(g.uri)
+    }
+
+    private var sure = 0L
+    /** Lo que no tiene vuelta atrás se pide dos veces. */
+    private fun confirm(t: String): Boolean { val now = System.currentTimeMillis(); return (now - sure < 5000).also { sure = if (it) 0 else now; if (!it) say(t, 5000) } }
+
+    private fun drop() {
+        val g = game ?: return; if (!confirm("Pulsa otra vez para quitarlo. Seguirá en Telegram")) return
+        scope.launch { val from = cloud.drop(g.uri) ?: return@launch; moved[g.uri] = from; swapFav(g.uri, from); put(games.filter { it.uri != g.uri }); say("Quitado de la consola"); refresh() }
+    }
+
+    private fun openCloud() { memory.remove(Screen.CLOUD); go(Screen.CLOUD); if (folder != null) cloud.connect() }
+
+    /** La pantalla de Telegram ha pasado a otra cosa: se marca su primer botón. */
+    fun cloudMoved() { if (screen == Screen.CLOUD) { memory.remove(Screen.CLOUD); sel = ""; fixSelection() } }
+
+    private fun cloudRows(): List<List<String>> = when {
+        folder == null -> listOf(listOf("folder", "back"))
+        !cloud.hasKey -> listOf(listOf("tg:key", "back"))
+        cloud.group != null -> listOf(listOfNotNull("tg:read", "topics".takeIf { cloud.topics.isNotEmpty() }), listOf("tg:group", "tg:out"))
+        cloud.link == Telegram.Link.PASSWORD -> listOf(listOf("tg:pass", "back"))
+        cloud.link == Telegram.Link.LOST -> listOf(listOf("tg:retry", "back"))
+        else -> cloud.groups.orEmpty().indices.map { listOf("tg:g$it") } + listOf(if (cloud.groups?.isEmpty() == true) listOf("tg:group", "back") else listOf("back"))
+    }
+
+    private fun cloudAction(id: String) {
+        when (id) {
+            "key", "retry" -> if (!device.online) say("No hay conexión a internet") else scope.launch { cloud.findKey(); fixSelection(); if (cloud.hasKey && cloud.note.isEmpty()) cloud.retry() }
+            "pass" -> { secret = ""; letters = 0; memory.remove(Screen.PASS); go(Screen.PASS) }
+            "read" -> if (!device.online) say("No hay conexión a internet") else if (cloud.reading) say("Ya se está leyendo la lista") else { say("Buscando juegos nuevos…"); cloud.read(true) }
+            "group" -> { cloud.other(); fixSelection() }
+            "out" -> if (confirm("Pulsa otra vez para desconectar. Tus juegos no se borran")) { cloud.disconnect(); go(Screen.SETTINGS) }
+            else -> cloud.groups?.getOrNull(id.drop(1).toInt())?.let { cloud.choose(it); fixSelection() }
+        }
+    }
+
+    /** El tema al que se le está eligiendo consola. */
+    var topic by mutableStateOf<Topic?>(null); private set
+    var topicLines = 6
+    private fun sortedTopics() = cloud.topics.sortedWith(compareBy({ cloud.consoleOf(it) == null }, { plain(it.name) }))
+    fun topicPages() = (cloud.topics.size + emuColumns * topicLines - 1) / (emuColumns * topicLines)
+    fun shownTopics() = sortedTopics().drop(page * emuColumns * topicLines).take(emuColumns * topicLines)
+
+    /** La contraseña de Telegram mientras se escribe. No se guarda en ningún sitio. */
+    var secret by mutableStateOf(""); private set
+    /** Qué teclas se ven: minúsculas, mayúsculas o signos. */
+    var letters by mutableIntStateOf(0); private set
+    private fun nextCase(d: Int = 1) { letters = (letters + d + 3) % 3; fixSelection() }
+    val secretKeys get() = when (letters) { 0 -> "abcdefghijklmnñopqrstuvwxyz0123456789"; 1 -> "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789"; else -> ".,-_@#$%&*+=/\\()[]{}<>!¡?¿:;'\"~^|`€çáéíóúü" }.map { it.toString() }.chunked(11)
+    private fun type(k: String) = when (k) {
+        "case" -> nextCase()
+        "del" -> secret = secret.dropLast(1)
+        "ok" -> { cloud.password(secret); secret = ""; go(Screen.CLOUD) }
+        else -> if (secret.length < 60) secret += k else {}
+    }
+
     // ---- Biblioteca ----
 
     fun folderChosen(uri: Uri?) {
         if (uri == null) return say("No has elegido ninguna carpeta")
         ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         folder = uri.toString(); prefs.edit { putString("folder", folder) }
-        games = emptyList(); afterWelcome(); refresh(true)
+        games = emptyList(); all = emptyList(); remix(); if (screen == Screen.CLOUD) openCloud() else afterWelcome(); refresh(true)
     }
 
     private fun afterWelcome() = go(if (device.isHome) Screen.CONSOLES else Screen.ASKHOME)
@@ -370,7 +477,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 lastScan = System.currentTimeMillis(); scanTime = lastScan - t; android.util.Log.i("Cartucho", "carpeta mirada en $scanTime ms")
                 found.onSuccess { l ->
                     if (lib.bytes != gameBytes) { gameBytes = lib.bytes; prefs.edit { putLong("gameBytes", lib.bytes) } }
-                    if (l != games) games = l
+                    if (l != games) put(l)
                     scope.launch { covers.sync(l, console.id) }
                     if (screen == Screen.EMPTY && ready(console)) go(Screen.LIBRARY) else fixSelection()
                     if (tell) say(when (l.size) { 0 -> "Aún no hay juegos en esa carpeta"; 1 -> "1 juego encontrado"; else -> "${l.size} juegos encontrados" })
@@ -398,8 +505,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     fun rows(): List<List<String>> {
         val tabs = listOf(Screen.tabs.map { "t:" + it.name } + "search" + "quick")
         return when (screen) {
-            Screen.HOME -> tabs + listOf(recentGames().map(::gid).ifEmpty { listOf("consoles") }, listOfNotNull("w:random", "w:favs", "w:update".takeIf { release != null }))
-            Screen.CONSOLES -> tabs + listOf(if (ready(console)) listOfNotNull("open", "randomHere", "add", "recHere".takeIf { recentHere() > 0 }, "favHere".takeIf { favHere() > 0 }) else listOf("add"), shownConsoles().map { "c:$it" })
+            Screen.HOME -> tabs + listOf(recentGames().map(::gid).ifEmpty { listOf("consoles") }, listOfNotNull("w:random", "w:favs", "w:down".takeIf { cloud.queue.isNotEmpty() }, "w:update".takeIf { release != null }))
+            Screen.CONSOLES -> tabs + listOf(if (ready(console)) listOfNotNull("open", "hereHere".takeIf { mixed(console) }, "randomHere", "add", "recHere".takeIf { recentHere() > 0 }, "favHere".takeIf { favHere() > 0 }) else listOf("add"), shownConsoles().map { "c:$it" })
             Screen.FAVS -> tabs + (if (favConsoles().size > 1) listOf(listOf("f:all") + favConsoles().map { "f:" + it.id }) else emptyList()) + grid(favShown())
             Screen.APPS -> tabs + listOf(listOf("appsort", "apphid")) + shownApps().map { it.id }.chunked(appColumns)
             Screen.APP -> listOfNotNull("aopen", "ahide", "ainfo", if (app?.system == true) null else "adel").map { listOf(it) }
@@ -412,8 +519,12 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 List(maxOf(r.size, k.size)) { i -> k.getOrElse(i) { emptyList() } + listOfNotNull(r.getOrNull(i)) }
             }
             Screen.LIBRARY -> libGames().let { l -> if (option("view") == 1) grid(l) else grid(l, 1) + listOf(listOf("play", "fav")) }
-            Screen.GAME -> listOf(listOf("play", "fav", "cover"))
+            Screen.GAME -> listOf("play", "fav", "cover").let { l -> if (game?.let { cloud.canDrop(it.uri) } != true) listOf(l) else if (emuColumns < 3) listOf(l + "drop") else listOf(l, listOf("drop")) }
             Screen.COVER -> listOf(listOfNotNull("x:find", "x:none".takeIf { hasCover() })) + shownChoices().indices.map { "x:$it" }.chunked(columns)
+            Screen.CLOUD -> cloudRows()
+            Screen.PASS -> secretKeys.map { r -> r.map { "p:$it" } } + listOf(listOf("p:case", "p: ", "p:del", "p:ok"))
+            Screen.TOPICS -> shownTopics().map { "tp:${it.id}" }.chunked(emuColumns).ifEmpty { listOf(listOf("back")) }
+            Screen.TOPIC -> (CONSOLES.indices.map { "tc:$it" } + "tc:none").chunked(3)
             Screen.EMU -> listOf(if (work?.console == console.id) listOf("back") else listOf("install", "back"))
             Screen.CREDITS -> listOf(listOf("back"))
             Screen.UPDATE -> listOf(if (updating == null && release != null) listOf("doupdate", "back") else listOf("back"))
@@ -431,15 +542,17 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     }
 
     fun recentHere() = recent.count { it.console == console.id }
+    /** Tiene juegos en la consola y otros solo en Telegram. */
+    fun mixed(c: Console) = hereOf(c).size.let { it > 0 && it < gamesOf(c).size }
     fun favHere() = favList.count { it.console == console.id }
 
-    private fun fixSelection() {
+    fun fixSelection() {
         if (screen == Screen.CONSOLES) shownConsoles().let { if (ci !in it) ci = it.first() }
         val r = rows(); if (r.any { sel in it }) return
         select(startAt(r, if (screen == Screen.CONSOLES) "c:$ci" else memory[screen], "t:" + screen.name))
     }
 
-    fun go(s: Screen) { screen = s; failed = ""; sel = ""; fixSelection() }
+    fun go(s: Screen) { if (s != Screen.CLOUD && s != Screen.PASS && s != Screen.QUICK) cloud.leave(); screen = s; failed = ""; sel = ""; fixSelection() }
 
     private fun move(dx: Int, dy: Int) {
         val r = rows(); val y = r.indexOfFirst { sel in it }
@@ -537,6 +650,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         val n = SETTINGS.first { it.id == id }.options.size; val v = (option(id) + d + n) % n
         options = options + (id to v); prefs.edit { putInt("opt_$id", v) }; fixSelection()
         if (id == "covers") covers.on = v == 0
+        if (id == "cloud") remix()
     }
 
     fun say(t: String, ms: Long = 2600) { toastJob?.cancel(); toast = t; toastJob = scope.launch { delay(ms); toast = "" } }
@@ -564,8 +678,9 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         memory.remove(Screen.HOME)
     }
 
-    /** Jugar: si falta el emulador, primero se instala solo. */
+    /** Jugar: si falta el emulador, primero se instala solo; si el juego está en Telegram, se descarga. */
     private fun play(g: Game) {
+        if (g.remote) return fetch(g)
         val c = CONSOLES.first { it.id == g.console }; checkInstalled()
         if (c.id in installed) return start(g)
         if (work != null) return say("Espera a que termine la descarga")
@@ -588,6 +703,10 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             id.startsWith("f:") -> select(id)
             id.startsWith("n:") -> { select(id); select(SECTIONS[section].second[0]) }
             id.startsWith("a:") -> appOf(id)?.let(::openApp)
+            id.startsWith("p:") -> type(id.drop(2))
+            id.startsWith("tg:") -> cloudAction(id.drop(3))
+            id.startsWith("tp:") -> { topic = cloud.topics.find { "tp:${it.id}" == id }; memory.remove(Screen.TOPIC); go(Screen.TOPIC); select(topic?.let(cloud::consoleOf)?.let { "tc:${CONSOLES.indexOf(it)}" } ?: "tc:none") }
+            id.startsWith("tc:") -> { val t = topic; if (t != null) cloud.assign(t, id.drop(3).toIntOrNull()?.let(CONSOLES::get)); go(Screen.TOPICS) }
             id.startsWith("g:") -> gameOf(id)?.let(::openGame)
             id.startsWith("c:") -> { select(id); openConsole() }
             id.startsWith("e:") -> { ci = id.drop(2).toInt(); go(Screen.EMU) }
@@ -603,9 +722,10 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 "allcores" -> missingCores().let { l -> if (l.isEmpty()) say("Ya están todos instalados") else busy { getCores(l); say("Emuladores listos") } }
                 "updall" -> updateAll()
                 "credits" -> go(Screen.CREDITS)
-                "randomHere" -> random(gamesOf(console))
+                "randomHere" -> random(hereOf(console).ifEmpty { gamesOf(console) })
                 "recHere" -> openConsole("rec")
                 "favHere" -> openConsole("fav")
+                "hereHere" -> openConsole("here")
                 "appsort" -> cycle("apps", 1)
                 "apphid" -> cycle("hidden", 1)
                 "consoles", "later" -> go(Screen.CONSOLES)
@@ -613,6 +733,10 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 "w:random" -> random(games)
                 "w:favs" -> go(Screen.FAVS)
                 "w:update" -> openUpdate()
+                "w:down" -> cloud.queue.firstOrNull()?.let(byUri::get)?.let(::openGame)
+                "cloud" -> openCloud()
+                "topics" -> { page = 0; memory.remove(Screen.TOPICS); go(Screen.TOPICS) }
+                "drop" -> drop()
                 "update" -> if (release != null) openUpdate() else { say("Buscando versiones nuevas…"); scope.launch { look(true); if (release != null && screen == Screen.SETTINGS) openUpdate() } }
                 "doupdate" -> update()
                 "search" -> openSearch()
@@ -657,7 +781,10 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Screen.COVER -> { lookJob?.cancel(); go(Screen.GAME); select("cover") }
             Screen.EMU -> if (next != null) { next = null; go(Screen.GAME); select("play") } else { val i = ci; go(Screen.EMUS); select("e:$i") }
             Screen.LIBRARY, Screen.EMPTY -> go(Screen.CONSOLES)
-            Screen.CREDITS, Screen.EMUS -> go(Screen.SETTINGS)
+            Screen.CREDITS, Screen.EMUS, Screen.CLOUD -> go(Screen.SETTINGS)
+            Screen.PASS -> if (secret.isNotEmpty()) secret = secret.dropLast(1) else go(Screen.CLOUD)
+            Screen.TOPICS -> openCloud()
+            Screen.TOPIC -> go(Screen.TOPICS)
             Screen.QUICK -> closeQuick()
             Screen.UPDATE -> go(updateFrom)
             Screen.APP -> go(appFrom)
@@ -671,6 +798,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     private fun side(d: Int) {
         if (screen == Screen.COVER) { if (pages() > 1) { page = (page + d + pages()) % pages(); select("x:0") } }
+        else if (screen == Screen.TOPICS) { if (topicPages() > 1) { page = (page + d + topicPages()) % topicPages(); fixSelection() } }
+        else if (screen == Screen.PASS) nextCase(d)
         else if (screen == Screen.LIBRARY) {
             val with = CONSOLES.indices.filter { ready(CONSOLES[it]) }; if (with.size < 2) return
             ci = with[(with.indexOf(ci) + d + with.size) % with.size]; filter = ""; memory.remove(Screen.LIBRARY); go(Screen.LIBRARY)
@@ -691,7 +820,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Key.A -> activate(sel)
             Key.B -> back()
             Key.L -> side(-1); Key.R -> side(1)
-            Key.X -> if (screen == Screen.LIBRARY) cycle("view", 1) else if (screen == Screen.APPS) { cycle("apps", 1); say("Apps " + SETTINGS.first { it.id == "apps" }.options[option("apps")].lowercase()) } else if (screen == Screen.HOME || screen == Screen.FAVS) openSearch() else if (screen == Screen.CONSOLES) random(gamesOf(console).ifEmpty { games })
+            Key.X -> if (screen == Screen.LIBRARY) cycle("view", 1) else if (screen == Screen.APPS) { cycle("apps", 1); say("Apps " + SETTINGS.first { it.id == "apps" }.options[option("apps")].lowercase()) } else if (screen == Screen.HOME || screen == Screen.FAVS) openSearch() else if (screen == Screen.CONSOLES) random(hereOf(console).ifEmpty { games })
             Key.L2 -> letter(-1); Key.R2 -> letter(1)
             Key.Y -> appOf(sel)?.let(::appMenu) ?: (gameOf(sel) ?: game.takeIf { screen == Screen.GAME || screen == Screen.LIBRARY })?.let(::favourite)
             Key.START -> if (screen == Screen.QUICK) closeQuick() else if (screen != Screen.WELCOME && screen != Screen.ASKHOME) openQuick()

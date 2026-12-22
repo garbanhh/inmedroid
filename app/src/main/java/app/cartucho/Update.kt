@@ -11,7 +11,6 @@ import android.provider.Settings
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.PackageInfoCompat
 import java.io.File
-import java.security.MessageDigest
 
 /** Donde se publican las versiones de Inmedroid. */
 internal const val PAGE = "https://github.com/garbanhh/inmedroid/releases/"
@@ -49,9 +48,7 @@ class Updater(private val ctx: Context) {
     fun newer(text: String?): Release? = text?.let(::release)?.takeIf { it.code > code }
 
     private fun good(r: Release): Boolean {
-        if (!apk.exists()) return false
-        val d = MessageDigest.getInstance("SHA-256"); apk.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }
-        return d.digest().joinToString("") { "%02x".format(it) } == r.sha256
+        return apk.exists() && sum(apk) == r.sha256
     }
 
     /** La descarga y comprueba que ha llegado entera. Si ya estaba, no la baja otra vez. */
