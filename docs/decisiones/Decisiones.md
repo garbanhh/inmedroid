@@ -28,6 +28,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D09 Cada partida en su propio proceso]]
 - [[D20 El primero que pulsa es el jugador 1]]
 - [[D25 El joystick derecho según la consola]]
+- [[D28 Ajustes por pestañas]]
+- [[D29 Un ajuste nunca deja un juego sin abrir]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]

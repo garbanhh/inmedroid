@@ -10,6 +10,12 @@ actualizada: 2026-12-23
 ## Las automáticas
 `gradle testDebugUnitTest`. Cubren lo que decide sin pantalla: reconocer juegos y temas, emparejar nombres, mezclar la nube, qué grupos salen, leer la clave, versiones, mandos, joystick derecho y marcas. `IndexTest.kt` compara cada atajo para bibliotecas grandes con la forma lenta de hacerlo.
 
+`OptionsTest.kt` compara cada ajuste del menú con los que tienen de verdad los emuladores para ARM: que exista, que sus valores sean esos y que el de fábrica coincida. La lista está en `app/src/test/resources/opciones.txt` y se renueva así, con los emuladores descargados en una carpeta:
+
+    node herramientas/opciones.js <carpeta> app/src/test/resources/opciones.txt
+
+Que un ajuste exista no quiere decir que haga algo en nuestra app: [[Ajustes de los emuladores]].
+
 ## La consola virtual
 Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
 

@@ -17,8 +17,10 @@ Son núcleos de Libretro que se ejecutan dentro de la app. Qué usa cada consola
 
 Algunos necesitan archivos propios (`Extra`): PPSSPP y Dolphin, un `.zip` del mismo servidor; ARMSX2, unos archivos sueltos de su código oficial.
 
+Los que se pueden elegir desde el menú están en [[Ajustes de los emuladores]].
+
 ## Ajustes que importan
-Cada uno costó encontrarlo. No tocar sin probar:
+Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrarlo. No tocar sin probar:
 
 | Emulador | Ajuste | Sin él |
 |---|---|---|
@@ -35,4 +37,4 @@ Cada uno costó encontrarlo. No tocar sin probar:
 
 Las partidas guardadas de un núcleo no valen en otro, así que cada uno tiene las suyas.
 
-Relacionado: [[Puente]], [[Partida]], [[Mandos]].
+Relacionado: [[Ajustes de los emuladores]], [[Puente]], [[Partida]], [[Mandos]].

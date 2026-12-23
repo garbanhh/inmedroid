@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 enum class Screen(val tab: String?) {
     HOME("Inicio"), CONSOLES("Consolas"), FAVS("Favoritos"), APPS("Apps"), SETTINGS("Ajustes"),
-    SEARCH(null), EMUS(null), QUICK(null), APP(null), ASKHOME(null), LIBRARY(null), GAME(null), COVER(null), CLOUD(null), PASS(null), TOPICS(null), TOPIC(null), EMU(null), CREDITS(null), EMPTY(null), WELCOME(null), UPDATE(null);
+    SEARCH(null), EMUS(null), QUICK(null), APP(null), ASKHOME(null), LIBRARY(null), GAME(null), COVER(null), CLOUD(null), PASS(null), TOPICS(null), TOPIC(null), EMU(null), OPTIONS(null), CREDITS(null), EMPTY(null), WELCOME(null), UPDATE(null);
     companion object { val tabs = entries.filter { it.tab != null } }
 }
 
@@ -229,6 +229,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         go(if (folder == null) Screen.WELCOME else Screen.HOME)
         // Primero la última lista conocida, para que al encender salga todo al momento; luego se vuelve a mirar la carpeta.
         covers.on = option("covers") == 0
+        scope.launch(Dispatchers.IO) { Choices.migrate(Choices.dir(ctx)) { ctx.getSharedPreferences("partida", Context.MODE_PRIVATE) } }
         Arcade.source = { ctx.assets.open("arcade.tsv").bufferedReader().useLines(Arcade::load) }
         scope.launch {
             // La lista de la nube es larga: se va leyendo a la vez, y sale en cuanto está.
@@ -321,8 +322,31 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         }
         scope.launch {
             val m = PlayActivity.marker(ctx); if (!m.exists()) return@launch
-            repeat(6) { if (runCatching { m.readText() }.getOrDefault("") != "jugando") return@launch else if (gameProcess() == null) { m.delete(); return@launch say("El juego se ha cerrado solo. Si se repite, prueba a actualizar el emulador") } else delay(500) }
+            repeat(6) {
+                val (how, which) = runCatching { m.readText() }.getOrDefault("").split('\n').let { it[0] to it.getOrElse(1) { "" } }
+                val console = which.substringBefore('/'); val file = which.substringAfter('/')
+                // Se ha cambiado un ajuste que solo vale al abrir el juego: se abre otra vez.
+                if (how == "repetir") { m.delete(); for (i in 0 until 50) if (loaded) break else delay(100); games.find { it.console == console && it.file == file }?.let(::start); return@launch }
+                if (how != "jugando") return@launch
+                if (gameProcess() == null) {
+                    m.delete()
+                    val back = which.isNotEmpty() && withContext(Dispatchers.IO) { Choices.undo(Choices.dir(ctx), console, file) }
+                    return@launch say(if (back) "El juego se ha cerrado solo. He vuelto a poner los ajustes que tenía antes" else "El juego se ha cerrado solo. Si se repite, prueba a actualizar el emulador", 5000)
+                }
+                delay(500)
+            }
         }
+    }
+
+    // ---- Ajustes de cada emulador ----
+
+    /** Los del emulador de [console], mientras se están viendo. */
+    var board by mutableStateOf<Board?>(null); private set
+    private var optionsFrom = Screen.EMU
+
+    private fun openOptions() {
+        val k = CORES.getValue(console.id); optionsFrom = screen
+        board = Board(Choices(Choices.dir(ctx), console.id, k.lib), optionsOf(console, k, ctx), false, ::say); go(Screen.OPTIONS)
     }
 
     private fun gameProcess() = (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).runningAppProcesses.orEmpty().find { it.processName.endsWith(":game") }?.pid
@@ -560,7 +584,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Screen.PASS -> secretKeys.map { r -> r.map { "p:$it" } } + listOf(listOf("p:case", "p: ", "p:del", "p:ok"))
             Screen.TOPICS -> shownTopics().map { "tp:${it.id}" }.chunked(emuColumns).ifEmpty { listOf(listOf("back")) }
             Screen.TOPIC -> (CONSOLES.indices.map { "tc:$it" } + "tc:none").chunked(3)
-            Screen.EMU -> listOf(if (work?.console == console.id) listOf("back") else listOf("install", "back"))
+            Screen.EMU -> listOf(if (work?.console == console.id) listOf("back") else listOfNotNull("options".takeIf { console.id in installed }, "install", "back"))
+            Screen.OPTIONS -> listOf(listOf("board"))
             Screen.CREDITS -> listOf(listOf("back"))
             Screen.UPDATE -> listOf(if (updating == null && release != null) listOf("doupdate", "back") else listOf("back"))
             Screen.EMPTY -> listOf(listOf("mkdir", "rescan"))
@@ -737,7 +762,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         val c = CONSOLES.first { it.id == g.console }
         scope.launch {
             // Si aún se está cerrando la partida anterior, se espera a que termine de guardarse.
-            for (i in 0 until 30) { val p = gameProcess() ?: break; if (runCatching { PlayActivity.marker(ctx).readText() }.getOrDefault("") != "jugando" || i == 29) { android.os.Process.killProcess(p); delay(60) } else delay(100) }
+            for (i in 0 until 30) { val p = gameProcess() ?: break; if (runCatching { !PlayActivity.marker(ctx).readText().startsWith("jugando") }.getOrDefault(true) || i == 29) { android.os.Process.killProcess(p); delay(60) } else delay(100) }
             val i = Intent(ctx, PlayActivity::class.java).putExtra("console", c.id).putExtra("title", g.title).putExtra("file", g.file).putExtra("uri", g.uri)
             // Mientras se juega, la memoria es para el juego.
             if (host.play(i)) { covers.paused = true; covers.free(); remember(g) }
@@ -787,6 +812,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 "search" -> openSearch()
                 "quick" -> openQuick()
                 "emus" -> go(Screen.EMUS)
+                "options" -> openOptions()
                 "sethome" -> askHome()
                 "sys" -> host.open(Intent(AndroidSettings.ACTION_SETTINGS))
                 "q:wifi" -> host.open(device.wifiIntent())
@@ -824,6 +850,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Screen.GAME -> go(from)
             Screen.COVER -> { lookJob?.cancel(); go(Screen.GAME); select("cover") }
             Screen.EMU -> if (next != null) { next = null; go(Screen.GAME); select("play") } else { val i = ci; go(Screen.EMUS); select("e:$i") }
+            Screen.OPTIONS -> { val i = ci; go(optionsFrom); select(if (optionsFrom == Screen.EMU) "options" else "e:$i") }
             Screen.LIBRARY, Screen.EMPTY -> list(true)
             Screen.CONSOLES -> if (inside) list(false) else go(Screen.HOME)
             Screen.CREDITS, Screen.EMUS, Screen.CLOUD -> go(Screen.SETTINGS)
@@ -854,12 +881,13 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     }
 
     fun press(k: Key) {
-        val before = sel; val was = screen
+        val before = sel; val was = screen; val place = board?.place
         act(k)
-        if (option("sound") == 0 && (sel != before || screen != was)) device.click()
+        if (option("sound") == 0 && (sel != before || screen != was || board?.place != place)) device.click()
     }
 
     private fun act(k: Key) {
+        if (screen == Screen.OPTIONS && board?.press(k) == true) return
         when (k) {
             Key.UP -> move(0, -1); Key.DOWN -> move(0, 1); Key.LEFT -> move(-1, 0); Key.RIGHT -> move(1, 0)
             Key.A -> activate(sel)
@@ -867,7 +895,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Key.L -> side(-1); Key.R -> side(1)
             Key.X -> if (screen == Screen.LIBRARY) cycle("games", 1) else if (screen == Screen.APPS) { cycle("apps", 1); say("Apps " + SETTINGS.first { it.id == "apps" }.options[option("apps")].lowercase()) } else if (screen == Screen.HOME || screen == Screen.FAVS) openSearch() else if (screen == Screen.CONSOLES) random((if (inside) hereOf(console) else shownConsoles().flatMap { hereOf(CONSOLES[it]) }).ifEmpty { games })
             Key.L2 -> letter(-1); Key.R2 -> letter(1)
-            Key.Y -> if (screen == Screen.CONSOLES) { if (cloudy) cycle("cloud", 1) } else appOf(sel)?.let(::appMenu) ?: (gameOf(sel) ?: game.takeIf { screen == Screen.GAME || screen == Screen.LIBRARY })?.let(::favourite)
+            Key.Y -> if (screen == Screen.EMUS) { if (sel.startsWith("e:")) { ci = sel.drop(2).toInt(); if (console.id in installed) openOptions() else go(Screen.EMU) } } else if (screen == Screen.CONSOLES) { if (cloudy) cycle("cloud", 1) } else appOf(sel)?.let(::appMenu) ?: (gameOf(sel) ?: game.takeIf { screen == Screen.GAME || screen == Screen.LIBRARY })?.let(::favourite)
             Key.START -> if (screen == Screen.QUICK) closeQuick() else if (screen != Screen.WELCOME && screen != Screen.ASKHOME) openQuick()
             Key.SELECT -> goHome()
         }

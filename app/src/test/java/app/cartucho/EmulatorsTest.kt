@@ -80,9 +80,5 @@ class EmulatorsTest {
     }
     @Test fun todasLasConsolasTienenEmulador() {
         assertEquals(CONSOLES.map { it.id }.toSet(), CORES.keys)
-        CORES.forEach { (id, c) ->
-            c.sharp?.let { assertEquals(id, 3, it.second.size) }
-            c.layout?.let { l -> assertTrue(id, l.second.size > 1 && l.second.map { it.second }.toSet().size == l.second.size) }
-        }
     }
 }

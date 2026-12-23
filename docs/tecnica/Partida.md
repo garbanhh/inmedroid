@@ -16,7 +16,11 @@ actualizada: 2026-12-23
 - Un juego de 3DS cifrado se avisa antes de intentarlo.
 
 ## El menú
-Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas: seguir, guardar y cargar en huecos con miniatura, disco, velocidad, imagen, tamaño, definición, colocación de las pantallas o tipo de mando, joystick derecho (en PSP y Dreamcast), emulador, cambiar A/B y X/Y, empezar de nuevo y salir.
+Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas. Tiene pestañas, que se cambian con L1 y R1:
+- **Partida:** seguir, guardar y cargar en huecos con miniatura, disco, velocidad, emulador, empezar de nuevo y salir.
+- **Imagen, Velocidad, Sonido, Mando y Consola:** los [[Ajustes de los emuladores]].
+
+Con el menú abierto los avisos salen abajo, para no tapar las pestañas. Si la última vez se cambió un ajuste, se abre en esa misma pestaña.
 
 ## Guardar
 - **Al salir** se guarda sola y al volver sigue donde estaba.
@@ -27,8 +31,11 @@ Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas: s
 Están en `files/saves/<consola>/`: `.auto` la automática, `.1`, `.2`… los huecos, `.srm` la memoria del cartucho y `.png` las miniaturas. Van por el nombre del archivo del juego: cambiar el título no las pierde.
 
 ## Imagen
-- La definición original de PSP se ve muy borrosa, así que empieza en doble.
+- La definición original de PSP se ve muy borrosa, así que empieza en doble. Se cambia en la pestaña «Imagen».
 - «Llenar la pantalla» estira el resultado; el juego se sigue dibujando con su forma.
+
+## Reabrir con ajustes nuevos
+Muchos ajustes solo se miran al abrir. Al cerrar el menú, la app guarda la partida, cierra el proceso, lo abre otra vez y sigue donde estaba. → [[D29 Un ajuste nunca deja un juego sin abrir]]
 
 ## Al salir
 El proceso del juego se cierra del todo: los núcleos no siempre limpian bien. → [[D09 Cada partida en su propio proceso]]

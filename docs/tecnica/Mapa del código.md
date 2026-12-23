@@ -19,7 +19,10 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Index.kt` | La biblioteca ya repartida por consolas, la búsqueda y las filas | [[Biblioteca de juegos]] |
 | `Names.kt` | Compara nombres para encontrar la carátula y da su nombre a los de Arcade | [[Nombres de los juegos]] |
 | `Covers.kt`, `Art.kt` | Carátulas y fotos de las consolas | [[Carátulas]] |
-| `Emulators.kt` | Qué núcleo usa cada consola, su descarga y sus ajustes | [[Emuladores]] |
+| `Emulators.kt` | Qué núcleo usa cada consola, su descarga y los ajustes que lleva siempre | [[Emuladores]] |
+| `Options.kt` | Los ajustes que se pueden elegir en cada emulador | [[Ajustes de los emuladores]] |
+| `Choices.kt` | Guarda lo elegido y lo deshace si hace falta | [[Ajustes de los emuladores]] |
+| `Board.kt` | El tablero de pestañas, jugando y desde el launcher | [[Ajustes de los emuladores]] |
 | `Loader.kt` | Prepara el juego para el núcleo: descomprime, busca discos y BIOS | [[Partida]] |
 | `PlayActivity.kt`, `PlayUi.kt`, `States.kt` | La partida, su menú y las partidas guardadas | [[Partida]] |
 | `Pads.kt` | Qué jugador es cada mando y qué hace el joystick derecho | [[Mandos]] |
@@ -38,6 +41,6 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `app/src/test/` | Las pruebas automáticas |
 | `app/src/main/assets/` | Las listas de nombres de carátulas y los nombres de Arcade |
 | `app/src/main/baseline-prof.txt` | Lo que Android prepara al instalar → [[D27 Preparar la app al instalarla]] |
-| `herramientas/` | Publicar, renovar listas y revisar estas notas |
+| `herramientas/` | Publicar, renovar listas, sacar los ajustes de los emuladores (`opciones.js`) y revisar estas notas |
 | `pruebas/` | Fabrica juegos de prueba propios |
 | `.github/workflows/tdlib.yml` | Fabrica TDLib en GitHub → [[D16 TDLib fabricada en GitHub]] |

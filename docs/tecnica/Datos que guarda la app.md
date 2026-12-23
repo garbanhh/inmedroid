@@ -12,10 +12,11 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Qué | Dónde | Copia de seguridad de Android |
 |---|---|---|
 | Ajustes, favoritos, últimos juegos | `shared_prefs/cartucho.xml` | Sí |
-| Ajustes de cada juego, también el joystick derecho | `shared_prefs/partida.xml` | Sí |
+| Ajustes de cada emulador y de cada juego | `files/ajustes/` | Sí |
+| Emulador y disco elegidos en cada juego | `shared_prefs/partida.xml` | Sí |
 | Lista de juegos ya preparada | `files/biblioteca.tsv` | Sí |
 | Archivos que piden algunos emuladores, y BIOS copiadas | `files/system/` | Sí |
-| Cómo acabó la última partida | `files/partida.txt` | Sí |
+| Cómo acabó la última partida, y si hay que reabrirla | `files/partida.txt` | Sí |
 | Partidas guardadas | `files/saves/` | Sí |
 | Emuladores | `files/cores/` | Sí |
 | Carátulas, listas y «no encontradas» | `no_backup/caratulas/` | No |
@@ -28,5 +29,7 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Juego que se está abriendo | `cache/juego/` | No |
 
 En la **carpeta de juegos** solo escribe lo que descarga de la nube y, si se pide, la carpeta vacía de una consola.
+
+En `files/ajustes/`, un archivo acabado en `.antes` es la copia de lo que había antes de un cambio sin comprobar: [[D29 Un ajuste nunca deja un juego sin abrir]].
 
 Sobre qué sale de la consola: [[Privacidad y seguridad]].

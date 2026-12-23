@@ -61,3 +61,14 @@ class Presses {
         return if ((old == 0) == (new == 0)) null else new != 0
     }
 }
+
+/**
+ * Lo que llega al juego de una palanca. Por debajo de [dead] no cuenta, y a partir de ahí crece desde cero, para que no haya un salto.
+ * [force] la hace llegar antes al tope.
+ */
+internal fun shaped(x: Float, y: Float, dead: Float, force: Float): Pair<Float, Float> {
+    if (dead == 0f && force == 1f) return x to y
+    val d = kotlin.math.hypot(x, y); if (d <= dead) return 0f to 0f
+    val k = ((d - dead) / (1 - dead) * force).coerceAtMost(maxOf(1f, d)) / d
+    return (x * k).coerceIn(-1f, 1f) to (y * k).coerceIn(-1f, 1f)
+}

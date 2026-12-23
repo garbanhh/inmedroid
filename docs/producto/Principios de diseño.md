@@ -14,7 +14,8 @@ Salen de probar la app en una consola de verdad. Antes de cambiar una pantalla, 
 3. **Nada tapa las pestañas.** Los avisos salen abajo, junto a la hora.
 4. **Inicio es para jugar.** Últimos juegos, un juego al azar y el espacio. Nunca accesos a otras apps: para eso está su pestaña.
 5. **Los emuladores van dentro.** No aparecen en el menú de Android ni se mezclan con los que se instalen aparte. → [[D07 Emuladores dentro de la app]]
-6. **Un solo menú de juego**, igual para todas las consolas.
+6. **Un solo menú de juego**, igual para todas las consolas. Lo que cambia de una a otra son los ajustes de sus pestañas. → [[D28 Ajustes por pestañas]]
+   - Un ajuste que no hace nada no se enseña, y ninguno puede dejar un juego sin abrir. → [[D29 Un ajuste nunca deja un juego sin abrir]]
 7. **La carpeta de juegos es sagrada.** No se borra, mueve ni cambia nada que no haya creado la propia app. → [[D12 La carpeta de juegos solo se lee]]
 8. **Frases que entiende cualquiera.** Nada de «núcleo», «error 404» o «permiso denegado»: qué pasa y qué hacer.
 9. **Carátulas antes que listas.** Se reconoce antes una portada que un nombre.

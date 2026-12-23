@@ -3,7 +3,6 @@ package app.cartucho
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -37,8 +36,10 @@ import java.util.Locale
                     Bar(p.progress!!, Modifier.padding(top = 14.dp).width(220.dp))
                 }
                 p.menu -> PlayMenu(p)
+                p.info.isNotEmpty() -> T(p.info, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(7.dp)).background(Color(0x99000000)).padding(7.dp, 2.dp), 12.sp, FontWeight.Bold)
             }
-            if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
+            // Con el menú abierto sale abajo, para no tapar las pestañas.
+            if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(if (p.menu) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp, if (p.menu) 5.dp else 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
         }
     }
 }
@@ -47,54 +48,73 @@ import java.util.Locale
     Box(Modifier.fillMaxHeight().fillMaxWidth(v.coerceIn(0f, 1f)).background(Color.White))
 }
 
-@Composable private fun PlayMenu(p: PlayActivity) = BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xD90B0B0C)).padding(20.dp, 12.dp)) {
-    val l = LocalLook.current; val wide = maxWidth > 560.dp; val items = p.items
-    Row(Modifier.fillMaxSize(), Arrangement.spacedBy(24.dp), Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            T(p.title, Modifier.padding(start = 14.dp, bottom = 6.dp), 21.sp, FontWeight.Black)
-            items.forEachIndexed { i, id ->
-                val on = p.sel == i
-                val (name, value) = when (id) {
-                    "resume" -> "Seguir jugando" to ""
-                    "save" -> "Guardar partida" to "Hueco ${p.slot}"
-                    "load" -> "Cargar partida" to "Hueco ${p.slot}"
-                    "disc" -> "Disco" to if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}"
-                    "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
-                    "filter" -> "Imagen" to PlayActivity.FILTERS[p.filter]
-                    "fill" -> "Tamaño" to if (p.fill) "Llenar la pantalla" else "Original"
-                    "screens" -> (if (p.console.id == "gc") "Mando" else "Pantallas") to p.core.layout!!.second.let { it[p.screens % it.size].first }
-                    "sharp" -> "Definición" to listOf("Original", "Doble", "Triple")[p.sharp]
-                    "right" -> "Joystick derecho" to when (p.aim) { Right.BUTTONS -> if (p.console.id == "psp") "Como △ ✕ □ ○" else "Como A B X Y"; Right.CROSS -> "Como la cruceta"; else -> "Sin usar" }
-                    "emu" -> "Emulador" to p.core.name
-                    "swap" -> "Botones A/B y X/Y" to if (p.swap) "Cambiados" else "Normales"
-                    "reset" -> "Empezar de nuevo" to ""
-                    else -> "Guardar y salir" to ""
-                }
-                Row(
-                    Modifier.fillMaxWidth().weight(1f, false).heightIn(max = 42.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (on) Color.White else Color.Transparent)
-                        .clickable(remember { MutableInteractionSource() }, null) { p.choose(i) }.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val ink = if (on) Color.Black else l.fg
-                    T(name, Modifier.weight(1f), 16.sp, FontWeight.Bold, ink)
-                    if (value.isNotEmpty()) T(if (on) "◀  $value  ▶" else value, size = 14.sp, c = if (on) ink else l.mut, w = if (on) FontWeight.Bold else FontWeight.Normal)
-                }
-            }
-        }
-        if (wide) Column(Modifier.weight(.8f), horizontalAlignment = Alignment.CenterHorizontally) {
-            val slot = items[p.sel] == "save" || items[p.sel] == "load"
-            if (slot) {
-                val at = remember(p.slot, p.saves) { p.savedAt(p.slot) }; val pic = remember(p.slot, p.saves) { p.picture(p.slot)?.asImageBitmap() }
-                Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1C1C1F)), Alignment.Center) {
-                    if (pic != null) Image(pic, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) else T("Vacío", c = l.mut)
-                }
-                T(if (at == 0L) "Hueco ${p.slot}" else "Hueco ${p.slot} • " + SimpleDateFormat("d MMM, HH:mm", Locale.forLanguageTag("es")).format(Date(at)), Modifier.padding(top = 8.dp), 14.sp, FontWeight.Bold)
-                Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(7.dp)) { for (n in 1..PlayActivity.SLOTS) Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(if (n == p.slot) Color.White else Color(0x55FFFFFF))) }
-            } else {
-                ConsolePhoto(p.console.id, Modifier.fillMaxWidth().height(150.dp))
-                T(p.console.name, Modifier.padding(top = 12.dp), 18.sp, FontWeight.Bold)
-                T("La partida se guarda sola al salir. Abre este menú con Atrás, o con Select y Start a la vez.", Modifier.padding(top = 4.dp), 13.sp, c = l.mut, lines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
+/** El menú del juego: la partida y, con L1 y R1, los ajustes del emulador. */
+@Composable private fun PlayMenu(p: PlayActivity) = BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xEB0B0B0C)).padding(horizontal = 14.dp, vertical = 9.dp)) {
+    val wide = maxWidth > 560.dp; val b = p.board ?: return@BoxWithConstraints
+    Column {
+        BoardTabs(b, Modifier.padding(bottom = 7.dp))
+        Box(Modifier.weight(1f)) { if (b.tab == Tab.GAME) Session(p, wide) else BoardPage(b, Modifier.fillMaxSize()) }
+        Row(Modifier.fillMaxWidth().padding(top = 5.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            if (b.tab == Tab.GAME) { Hint("L1 R1", "AJUSTES") { b.turn(1) }; Hint("A", "ELEGIR") {}; Hint("B", "JUGAR") { p.toggleMenu() } }
+            else {
+                // Dice para quién son los cambios, y con Y se pasa de lo uno a lo otro.
+                if (b.pick < 0) { Hint("Y", if (b.alone) "SOLO ESTE JUEGO" else "TODOS LOS JUEGOS") { b.scope() }; Hint("X", "DE FÁBRICA") { b.press(Key.X) } }
+                Hint("A", "ELEGIR") {}; Hint("B", if (b.pick < 0) "JUGAR" else "VOLVER") { p.toggleMenu() }
             }
         }
     }
 }
+
+@Composable private fun Hint(k: String, t: String, f: () -> Unit) = Row(Modifier.press(f), verticalAlignment = Alignment.CenterVertically) {
+    val l = LocalLook.current
+    T(k, Modifier.clip(RoundedCornerShape(9.dp)).background(l.fg).padding(5.dp, 1.dp), 11.sp, FontWeight.Bold, l.bg)
+    T(t, Modifier.padding(start = 4.dp), 11.5.sp, FontWeight.Bold)
+}
+
+/** Seguir, guardar, cargar y salir. */
+@Composable private fun Session(p: PlayActivity, wide: Boolean) = Row(Modifier.fillMaxSize(), Arrangement.spacedBy(24.dp), Alignment.CenterVertically) {
+    val l = LocalLook.current; val items = p.items
+    Column(Modifier.weight(1f)) {
+        T(p.title, Modifier.padding(start = 12.dp, bottom = 5.dp), if (wide) 21.sp else 17.sp, FontWeight.Black)
+        items.forEachIndexed { i, id ->
+            val on = p.sel == i; val ink = if (on) l.bg else l.fg
+            val (name, value) = when (id) {
+                "resume" -> "Seguir jugando" to ""
+                "save" -> "Guardar partida" to "Hueco ${p.slot}"
+                "load" -> "Cargar partida" to "Hueco ${p.slot}"
+                "disc" -> "Disco" to if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}"
+                "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
+                "emu" -> "Emulador" to p.core.name
+                "reset" -> "Empezar de nuevo" to ""
+                else -> "Guardar y salir" to ""
+            }
+            Row(
+                Modifier.fillMaxWidth().weight(1f, false).heightIn(max = 42.dp).fillMaxHeight().clip(RoundedCornerShape(11.dp)).background(if (on) l.fg else Color.Transparent).press { p.choose(i) }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                T(name, Modifier.weight(1f), 16.sp, FontWeight.Bold, ink)
+                // Sin sitio para la foto, al menos se dice de cuándo es la partida.
+                val slot = id == "save" || id == "load"; val at = if (slot && !wide && on) remember(p.slot, p.saves) { p.savedAt(p.slot) } else -1L
+                if (at >= 0) T(if (at == 0L) "Vacío" else date(at), Modifier.padding(end = 10.dp), 12.sp, c = ink)
+                if (value.isNotEmpty()) T(if (on) "◀  $value  ▶" else value, size = 14.sp, c = if (on) ink else l.mut, w = if (on) FontWeight.Bold else FontWeight.Normal)
+            }
+        }
+    }
+    if (wide) Column(Modifier.weight(.8f), horizontalAlignment = Alignment.CenterHorizontally) {
+        val slot = items[p.sel] == "save" || items[p.sel] == "load"
+        if (slot) {
+            val at = remember(p.slot, p.saves) { p.savedAt(p.slot) }; val pic = remember(p.slot, p.saves) { p.picture(p.slot)?.asImageBitmap() }
+            Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1C1C1F)), Alignment.Center) {
+                if (pic != null) Image(pic, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) else T("Vacío", c = l.mut)
+            }
+            T(if (at == 0L) "Hueco ${p.slot}" else "Hueco ${p.slot} • " + date(at), Modifier.padding(top = 8.dp), 14.sp, FontWeight.Bold)
+            Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(7.dp)) { for (n in 1..PlayActivity.SLOTS) Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(if (n == p.slot) Color.White else Color(0x55FFFFFF))) }
+        } else {
+            ConsolePhoto(p.console.id, Modifier.fillMaxWidth().height(150.dp))
+            T(p.console.name, Modifier.padding(top = 12.dp), 18.sp, FontWeight.Bold)
+            T("La partida se guarda sola al salir. Abre este menú con Atrás, o con Select y Start a la vez.", Modifier.padding(top = 4.dp), 13.sp, c = l.mut, lines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
+
+private fun date(at: Long) = SimpleDateFormat("d MMM, HH:mm", Locale.forLanguageTag("es")).format(Date(at))

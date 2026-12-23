@@ -53,14 +53,10 @@ class PlayActivity : ComponentActivity() {
     var core by mutableStateOf(Core("", 1f)); private set
     private lateinit var base: File
     private lateinit var loaded: Loaded
-    private val rightKey get() = "right_${console.id}_" + intent.getStringExtra("file")
     private val altKey get() = "alt_${console.id}_" + intent.getStringExtra("file")
     private lateinit var root: FrameLayout
     private var game: GLRetroView? = null
     private var owner = Owner()
-    /** Cómo se colocan las pantallas, igual en todos los juegos de la consola; o, en Wii, con qué mando se juega, que depende del juego. */
-    private val screensKey get() = when (console.id) { "nds" -> "screens"; "gc" -> "pad_" + intent.getStringExtra("file"); else -> "screens_" + console.id }
-    private var wii by mutableStateOf(false)
     private val prefs by lazy { getSharedPreferences("partida", Context.MODE_PRIVATE) }
 
     // ---- Lo que enseña la interfaz ----
@@ -70,16 +66,10 @@ class PlayActivity : ComponentActivity() {
     var sel by mutableIntStateOf(0); private set
     var slot by mutableIntStateOf(1); private set
     var speed by mutableIntStateOf(1); private set
-    var filter by mutableIntStateOf(0); private set
-    var fill by mutableStateOf(false); private set
-    var swap by mutableStateOf(false); private set
-    /** Definición de la imagen: 0 es la original, 1 el doble y 2 el triple. */
-    var sharp by mutableIntStateOf(0); private set
-    /** Cómo se colocan las dos pantallas de la DS o la 3DS (posición en [Core.layout]). */
-    var screens by mutableIntStateOf(0); private set
-    /** Lo que hace la palanca derecha (posición en [Core.right]). En cada juego puede ser distinto. */
-    var right by mutableIntStateOf(0); private set
-    val aim get() = core.right[right % core.right.size]
+    /** Los ajustes del emulador que se está usando. */
+    var board by mutableStateOf<Board?>(null); private set
+    /** Lo que se ha elegido ver mientras se juega: imágenes por segundo, hora o batería. */
+    var info by mutableStateOf(""); private set
     /** Discos del juego, el que está puesto y el que se ha elegido en el menú (desde 0). */
     var discs by mutableIntStateOf(0); private set
     var inserted by mutableIntStateOf(0); private set
@@ -87,7 +77,7 @@ class PlayActivity : ComponentActivity() {
     var toast by mutableStateOf(""); private set
     /** Cambia al guardar, para volver a leer las miniaturas. */
     var saves by mutableIntStateOf(0); private set
-    val items get() = if (error.isNotEmpty()) listOf("exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "filter", "fill".takeIf { core.ratio > 0 }, "screens".takeIf { core.layout != null && (console.id != "gc" || wii) }, "sharp".takeIf { core.sharp != null }, "right".takeIf { core.right.size > 1 }, "emu".takeIf { main.alt != null }, "swap", "reset", "exit")
+    val items get() = if (error.isNotEmpty()) listOf("exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "emu".takeIf { main.alt != null }, "reset", "exit")
 
     private var frames = 0
     private var state: ByteArray? = null
@@ -101,14 +91,8 @@ class PlayActivity : ComponentActivity() {
         console = CONSOLES.first { it.id == intent.getStringExtra("console") }; main = CORES.getValue(console.id)
         title = intent.getStringExtra("title")!!; val file = intent.getStringExtra("file")!!
         use(if (prefs.getBoolean(altKey, false)) main.alt ?: main else main)
-        filter = prefs.getInt("filter_${console.id}", if (core.link || console.id == "n64" || console.id == "ps1") 1 else 0)
-        fill = prefs.getBoolean("fill_${console.id}", false) && core.ratio > 0; swap = prefs.getBoolean("swap", false)
-        // La PSP se ve muy borrosa con su definición original, y el doble lo mueve cualquier consola.
-        sharp = prefs.getInt("sharp_${console.id}", if (console.id == "psp") 1 else 0)
-        screens = prefs.getInt(screensKey, if (console.id == "gc" || resources.displayMetrics.run { widthPixels > heightPixels * 1.5f }) 0 else 1)
-        right = prefs.getInt(rightKey, 0)
         slot = (1..SLOTS).maxByOrNull { slotFile(it).lastModified() } ?: 1
-        marker(this).writeText("jugando")
+        mark("jugando")
         root = FrameLayout(this).apply { setBackgroundColor(0xFF000000.toInt()); isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         root.addView(ComposeView(this).apply { setContent { PlayUi(this@PlayActivity) } }, MATCH_PARENT, MATCH_PARENT)
         setContentView(root); fullScreen()
@@ -126,6 +110,89 @@ class PlayActivity : ComponentActivity() {
     private fun use(c: Core) {
         core = c; val name = intent.getStringExtra("file")!!.substringBeforeLast('.')
         base = File(File(filesDir, "saves/${console.id}").apply { mkdirs() }, if (c === main) name else "$name.${c.lib}")
+        choices = Choices(Choices.dir(this), console.id, c.lib, intent.getStringExtra("file")); options = optionsOf(console, c, this)
+        board = Board(choices, options, true, ::say, ::changed); tune()
+    }
+
+    // ---- Ajustes ----
+
+    private lateinit var choices: Choices
+    private var options = emptyList<Opt>()
+    /** Los que solo se miran al abrir o al empezar el juego, con el valor que tenían entonces. */
+    private var opened = emptyMap<Opt, String>()
+    /** Fotograma en el que se da por bueno lo último que se ha cambiado: si el juego llega hasta ahí, no se cierra por eso. */
+    private var check = 0
+    /** Se sale para volver a entrar con los ajustes nuevos. */
+    private var again = false
+    /** Y además, desde el principio. */
+    private var scratch = false
+    private fun app(key: String) = options.find { it.key == "app_$key" }?.let(choices::value)
+
+    // Los de la propia app, ya leídos: se miran con cada botón.
+    private var swap = false
+    private var shoulders = false
+    private var turbo = 0
+    private var both = false
+    private var dead = 0f
+    private var force = 1f
+    private var aim = Right.NONE
+    private var shakes = false
+    private var shows = "none"
+
+    private fun tune() {
+        swap = app("swap") == "yes"; shoulders = app("shoulders") == "yes"; both = app("left") == "both"
+        turbo = TURBO[app("turbo")] ?: 0; dead = (app("dead")?.toInt() ?: 0) / 100f; force = (app("force")?.toInt() ?: 100) / 100f
+        aim = app("right")?.let(Right::valueOf) ?: core.right[0]
+        shakes = app("rumble") == "yes"; shows = app("info") ?: "none"; if (shows == "none") info = ""
+    }
+
+    /** Aplica un ajuste que se acaba de cambiar. Los que piden reabrir el juego esperan a que se cierre el menú. */
+    private fun changed(o: Opt) {
+        val v = game; val x = choices.value(o); check = frames + PROOF
+        when {
+            o.key == "app_filter" -> v?.shader = shaderOf(x)
+            o.key == "app_size" -> stretch()
+            o.key == "app_sound" -> v?.audioEnabled = x == "yes"
+            o.key == "app_pad" -> padType()
+            o.key.startsWith("app_") -> tune()
+            !o.reopen && !o.fresh -> v?.updateVariables(Variable(o.key, x))
+        }
+    }
+
+    /** El mando que ve la PlayStation. */
+    private fun padType() {
+        val v = game ?: return; val name = app("pad") ?: return; if (frames == 0) return
+        runCatching { v.getControllers().forEachIndexed { port, l -> l.find { it.description?.contains(name, true) == true }?.let { v.setControllerType(port, it.id) } } }
+    }
+
+    /** Cierra el menú. Si se ha cambiado algo que el emulador solo mira al abrir el juego, lo abre otra vez y sigue donde estaba. */
+    private fun close() {
+        val now = news()
+        if (now.none { it.reopen }) { menu = false; run(); if (now.isNotEmpty() && board!!.touched) say("Para notarlo, elige «Empezar de nuevo» en el menú"); return }
+        if (state == null) { opened = opened.filterKeys { !it.reopen }; menu = false; run(); return say("Los cambios se notarán la próxima vez que abras el juego") }
+        writer?.join(); say("Aplicando los cambios…"); again = true; exit()
+    }
+
+    /** Los que se han cambiado y el juego aún no ha visto. */
+    private fun news() = opened.filter { (o, v) -> choices.value(o) != v }.keys
+
+    private val vibrator by lazy { getSystemService(android.os.Vibrator::class.java) }
+    private var shaking = 0
+    /** Hace vibrar la consola con la fuerza que pide el juego, de 0 a 1. */
+    private fun shake(v: Float) {
+        val n = if (shakes && resumed && !menu) (v * 255).toInt().coerceIn(0, 255) else 0; if (n == shaking) return
+        shaking = n
+        if (n == 0) vibrator?.cancel() else runCatching { vibrator?.vibrate(android.os.VibrationEffect.createOneShot(10_000, if (vibrator!!.hasAmplitudeControl()) n else android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
+    }
+
+    private var second = 0L
+    private var drawn = 0
+    /** Una vez por segundo, los datos que se ven en la esquina. */
+    private fun measure() {
+        drawn++; val now = android.os.SystemClock.elapsedRealtime(); val t = now - second; if (t < 1000) return
+        val fps = drawn * 1000f / t; second = now; drawn = 0; if (t > 5000) return
+        info = listOfNotNull("${Math.round(fps)} FPS".takeIf { shows != "time" }, if (shows == "fps") null else java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("H:mm")),
+            if (shows == "fps") null else registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))?.let { "${it.getIntExtra("level", 0) * 100 / it.getIntExtra("scale", 100).coerceAtLeast(1)} %" }).joinToString("   ")
     }
 
     /** Vuelve a abrir el juego con el otro núcleo. */
@@ -149,7 +216,10 @@ class PlayActivity : ComponentActivity() {
         }, Handler(Looper.getMainLooper())) }
     }
 
-    private fun fail(t: String) { error = t; sel = 0; marker(this).writeText("bien") }
+    private fun fail(t: String) { error = t; sel = 0; mark("bien") }
+
+    /** Le cuenta al launcher cómo va la partida y de qué juego es. */
+    private fun mark(how: String) = marker(this).writeText("$how\n${console.id}/${intent.getStringExtra("file")}")
 
     /** Nombre del juego una vez descomprimido. */
     private var inner = ""
@@ -164,20 +234,27 @@ class PlayActivity : ComponentActivity() {
             systemDirectory = system(this@PlayActivity).path; savesDirectory = base.parent!!
             // Para probar ajustes de un núcleo sin recompilar; solo en versiones de desarrollo.
             val test = intent.getStringExtra("ajustes").orEmpty().takeIf { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }.orEmpty().split(';').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
-            variables = (core.options + test + listOfNotNull(core.layout?.let { (k, l) -> k to l[screens % l.size].second }, core.sharp?.let { (k, l) -> k to l[sharp] })).map { Variable(it.key, it.value) }.toTypedArray()
+            // Solo se le dice lo que no es de fábrica: así, si un emulador mejora lo suyo, se aprovecha.
+            val mine = options.filter { !it.key.startsWith("app_") && (it.ours || choices.value(it) != it.def) }.associate { it.key to choices.value(it) }
+            variables = (core.options + mine + test).map { Variable(it.key, it.value) }.toTypedArray()
             saveRAMState = File("$base.srm").takeIf { it.length() > 0 }?.readBytes()?.also { sram = it }
-            shader = shaderOf(filter); preferLowLatencyAudio = !core.link // Las consolas pesadas necesitan más margen para que el sonido no se corte.
+            shader = shaderOf(app("filter")); rumbleEventsEnabled = core.rumble
+            // Las consolas pesadas necesitan más margen para que el sonido no se corte.
+            preferLowLatencyAudio = when (app("audio")) { "short" -> true; "safe" -> false; else -> !core.link }
         }
+        opened = options.filter { it.reopen || it.fresh }.associateWith(choices::value); check = if (choices.untested) PROOF else 0
         if (!Puente.ready()) android.util.Log.w("Cartucho", "puente")
         val v = GLRetroView(this, data); game = v
         owner.reg.addObserver(v)
         lifecycleScope.launch { v.getGLRetroErrors().collect { code -> if (game === v) { android.util.Log.e("Cartucho", "error $code"); if (core !== main) prefs.edit { remove(altKey) }; if (error.isEmpty()) fail(explain(code)) } } }
+        if (core.rumble) lifecycleScope.launch { v.getRumbleEvents().collect { if (game === v && it.port == 0) shake(maxOf(it.strengthWeak, it.strengthStrong)) } }
         lifecycleScope.launch { v.getGLRetroEvents().collect { if (game === v && it is GLRetroView.GLRetroEvents.FrameRendered) frame() } }
         root.addView(v, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER)); stretch()
         owner.reg.currentState = Lifecycle.State.CREATED
         // El núcleo ya está cargado, pero aún no ha abierto el juego: es el momento de tender el puente.
         if (core.link && !Puente.attach(core.lib + ".so", g.links)) return fail("${console.emulator} no puede leer el juego en esta consola. Prueba a actualizarlo en Ajustes → Emuladores.")
         run()
+        if (app("sound") == "no") v.audioEnabled = false
     }
 
     private fun explain(code: Int) = when {
@@ -199,11 +276,16 @@ class PlayActivity : ComponentActivity() {
         frames++
         val v = game ?: return
         if (frames == 5 && intent.hasExtra("ajustes")) { v.getVariables().forEach { android.util.Log.i("Ajustes", "${it.key} = ${it.value} | ${it.description}") }; v.getControllers().forEachIndexed { p, l -> android.util.Log.i("Ajustes", "mando $p: " + l.joinToString { "${it.id} ${it.description}" }) } }
-        if (frames == 1 && console.id == "gc") wii = v.getControllers().any { l -> l.any { it.description?.contains("wiimote", true) == true } }
+        if (frames == 1 && console.id == "gc") board?.wii = v.getControllers().any { l -> l.any { it.description?.contains("wiimote", true) == true } }
         if (frames == 1) { plugged.clear(); plug(0) }
-        if (frames == 1 && core.pad.isNotEmpty()) runCatching {
-            v.getControllers().forEachIndexed { port, l -> l.find { it.description?.contains(core.pad, true) == true }?.let { v.setControllerType(port, it.id) } }
+        if (frames == 1) padType()
+        if (frames == 5) runCatching {
+            val known = v.getVariables().filter { it.key != null }.associate { it.key!! to it.description.orEmpty().substringAfter("; ").split('|').toSet() }
+            board?.limit(known); options.filter { !it.key.startsWith("app_") && (it.key !in known || !known.getValue(it.key).containsAll(it.values.map { v -> v.first })) }.let { if (it.isNotEmpty()) android.util.Log.i("Cartucho", "ajustes que este emulador no tiene enteros: " + it.joinToString { o -> o.key }) }
         }
+        if (frames == check) choices.works()
+        if (auto.isNotEmpty() && frames % 3 == 0) { autoOn = !autoOn; auto.forEach { (p, k) -> send(k, autoOn, p, 1) } }
+        if (shows != "none") measure()
         if (frames == WARM) {
             discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0)
             resumeAuto()
@@ -232,19 +314,25 @@ class PlayActivity : ComponentActivity() {
     private fun keepDisc(n: String) { if (discs > 1) prefs.edit { putInt(discKey(n), inserted) } }
     private fun insert(i: Int) { if (discs > 1 && i != inserted && i in 0 until discs) { game?.changeDisk(i); inserted = i } }
 
+    /** Pone la partida automática en un hueco libre, para que no la pise la siguiente. Devuelve cuál. */
+    private fun aside(f: File): Int? {
+        val free = (1..SLOTS).firstOrNull { !slotFile(it).exists() } ?: return null; if (!f.renameTo(slotFile(free))) return null
+        prefs.edit { putInt(discKey("$free"), prefs.getInt(discKey("auto"), 0)) }; saves++; return free
+    }
+
     /** Sigue donde se dejó. Si la última vez el juego se cerró al hacerlo, empieza de cero. */
     private fun resumeAuto() {
         val f = File("$base.auto"); if (!f.exists()) return
         // Que se cerrara la otra vez pudo ser casualidad (la batería, por ejemplo): se prueba dos veces, y la partida no se borra.
         val tries = trying().takeIf { it.exists() }?.readText()?.length ?: 0
         if (tries >= 2) {
-            trying().delete(); val free = (1..SLOTS).firstOrNull { !slotFile(it).exists() }
-            if (free == null || !f.renameTo(slotFile(free))) return say("Empieza desde el principio: no se pudo recuperar la última partida")
-            prefs.edit { putInt(discKey("$free"), prefs.getInt(discKey("auto"), 0)) }; saves++
-            return say("La última partida no se pudo abrir. Está en el hueco $free")
+            trying().delete(); val free = aside(f)
+            return say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "La última partida no se pudo abrir. Está en el hueco $free")
         }
         trying().writeText("x".repeat(tries + 1)); insert(prefs.getInt(discKey("auto"), inserted))
-        if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) say("Sigues donde lo dejaste") else trying().delete()
+        if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) return say("Sigues donde lo dejaste")
+        trying().delete(); val free = aside(f)
+        say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "Con estos ajustes no se puede seguir la partida. Está en el hueco $free")
     }
 
     private fun capture() {
@@ -276,13 +364,13 @@ class PlayActivity : ComponentActivity() {
 
     // ---- Menú ----
 
-    fun toggleMenu() { if (error.isNotEmpty()) return exit(); if (menu) { menu = false; run() } else openMenu() }
+    fun toggleMenu() { if (error.isNotEmpty()) return exit(); if (!menu) openMenu() else if (board!!.pick >= 0) board!!.press(Key.B) else close() }
 
     private fun openMenu() {
         val v = game; if (v == null || frames < WARM || menu) { if (v == null) exit(); return }
         release(); capture()
         val w = 480; val small = Bitmap.createBitmap(w, (w * v.height / v.width).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        sel = 0; disc = inserted; menu = true
+        shake(0f); board!!.open(); sel = 0; disc = inserted; menu = true
         runCatching { PixelCopy.request(v, small, { r -> if (r == PixelCopy.SUCCESS) shot = small; run() }, Handler(Looper.getMainLooper())) }.onFailure { run() }
     }
 
@@ -293,7 +381,7 @@ class PlayActivity : ComponentActivity() {
         "save" -> saveSlot()
         "load" -> loadSlot()
         "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else { val i = disc; playing { insert(i); say("Disco ${i + 1} puesto") } }
-        "reset" -> { menu = false; run(); game?.reset(); say("Empieza desde el principio") }
+        "reset" -> if (news().isNotEmpty()) { writer?.join(); again = true; scratch = true; exit() } else { menu = false; run(); game?.reset(); say("Empieza desde el principio") }
         "exit" -> exit()
         else -> change(id, 1)
     } }
@@ -303,19 +391,13 @@ class PlayActivity : ComponentActivity() {
             "save", "load" -> slot = (slot - 1 + d + SLOTS) % SLOTS + 1
             "disc" -> disc = (disc + d + discs) % discs
             "speed" -> { speed = (speed - 1 + d + 3) % 3 + 1; game?.frameSpeed = speed }
-            "filter" -> { filter = (filter + d + FILTERS.size) % FILTERS.size; game?.shader = shaderOf(filter); prefs.edit { putInt("filter_${console.id}", filter) } }
-            "fill" -> { fill = !fill; stretch(); prefs.edit { putBoolean("fill_${console.id}", fill) } }
-            "screens" -> core.layout?.let { (k, l) -> screens = (screens + d + l.size) % l.size; game?.updateVariables(Variable(k, l[screens].second)); prefs.edit { putInt(screensKey, screens) } }
-            "sharp" -> core.sharp?.let { (k, l) -> sharp = (sharp + d + l.size) % l.size; game?.updateVariables(Variable(k, l[sharp])); prefs.edit { putInt("sharp_${console.id}", sharp) } }
-            "right" -> { right = (right + d + core.right.size) % core.right.size; prefs.edit { putInt(rightKey, right) } }
             "emu" -> switchCore()
-            "swap" -> { swap = !swap; prefs.edit { putBoolean("swap", swap) } }
         }
     }
 
     /** Llenar la pantalla: el juego se dibuja con su forma original y Android lo estira al mostrarlo. */
     private fun stretch() { val v = game ?: return; root.post {
-        if (fill && root.height > 0) v.holder.setFixedSize((root.height * core.ratio).toInt(), root.height) else v.holder.setSizeFromLayout()
+        if (app("size") == "fill" && root.height > 0) v.holder.setFixedSize((root.height * core.ratio).toInt(), root.height) else v.holder.setSizeFromLayout()
     } }
 
     private fun exit() { finish() }
@@ -332,8 +414,15 @@ class PlayActivity : ComponentActivity() {
         if (down) { held += port to code; plug(port) } else held -= port to code
         var k = code
         if (swap) k = SWAP[k] ?: k
-        send(core.map[k] ?: k, down, port, 1)
+        if (shoulders) k = SHOULDERS[k] ?: k
+        k = core.map[k] ?: k
+        if (code == turbo) { if (down) { autoOn = true; auto += port to k } else auto -= port to k }
+        send(k, down, port, 1)
     }
+
+    /** Botones automáticos que se están manteniendo, y si ahora les toca estar apretados. */
+    private val auto = HashSet<Pair<Int, Int>>()
+    private var autoOn = false
 
     private val presses = Presses()
     /** Aprieta o suelta un botón del emulador. [from]: 1 si es el botón de verdad y 2 si es la palanca derecha. */
@@ -378,15 +467,18 @@ class PlayActivity : ComponentActivity() {
         return true
     }
 
-    private fun menuKey(k: Int, again: Boolean) {
-        val n = items.size
+    private fun menuKey(key: Int, again: Boolean) {
+        val n = items.size; val k = MENU[key] ?: return; val b = board
+        if (again && k > Key.RIGHT) return
+        if (error.isEmpty() && b != null && (b.tab != Tab.GAME || k == Key.L || k == Key.R)) { if (!b.press(k) && (k == Key.B || k == Key.START)) toggleMenu(); return }
         when (k) {
-            KeyEvent.KEYCODE_DPAD_UP -> sel = (sel - 1 + n) % n
-            KeyEvent.KEYCODE_DPAD_DOWN -> sel = (sel + 1) % n
-            KeyEvent.KEYCODE_DPAD_LEFT -> change(items[sel], -1)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> change(items[sel], 1)
-            KeyEvent.KEYCODE_BUTTON_A -> if (!again) act(items[sel])
-            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_START -> if (!again) toggleMenu()
+            Key.UP -> sel = (sel - 1 + n) % n
+            Key.DOWN -> sel = (sel + 1) % n
+            Key.LEFT -> change(items[sel], -1)
+            Key.RIGHT -> change(items[sel], 1)
+            Key.A -> act(items[sel])
+            Key.B, Key.START -> toggleMenu()
+            else -> {}
         }
     }
 
@@ -395,12 +487,13 @@ class PlayActivity : ComponentActivity() {
         if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(e)
         fun ax(a: Int) = e.getAxisValue(a)
         fun step(v: Float) = if (abs(v) > .5f) sign(v).toInt() else 0
-        val lx = ax(MotionEvent.AXIS_X); val ly = ax(MotionEvent.AXIS_Y)
+        var lx = ax(MotionEvent.AXIS_X); var ly = ax(MotionEvent.AXIS_Y)
         var dx = step(ax(MotionEvent.AXIS_HAT_X)); var dy = step(ax(MotionEvent.AXIS_HAT_Y))
-        val (h, w) = axesOf(e.device); val rx = ax(h); val ry = ax(w)
+        val (h, w) = axesOf(e.device); var rx = ax(h); var ry = ax(w)
         val inMenu = menu || error.isNotEmpty()
+        if (!inMenu && core.analog) { shaped(lx, ly, dead, force).let { lx = it.first; ly = it.second }; shaped(rx, ry, dead, force).let { rx = it.first; ry = it.second } }
         // En las consolas sin palanca, la palanca hace de cruceta.
-        if (!core.analog || inMenu) { if (dx == 0) dx = step(lx); if (dy == 0) dy = step(ly) }
+        if (!core.analog || both || inMenu) { if (dx == 0) dx = step(lx); if (dy == 0) dy = step(ly) }
         if (inMenu) {
             if (dx to dy != stick) { if (dy != 0) menuKey(if (dy < 0) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN, false) else if (dx != 0) menuKey(if (dx < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT, false) }
             stick = dx to dy; return true
@@ -423,15 +516,16 @@ class PlayActivity : ComponentActivity() {
 
     // ---- Vida de la pantalla ----
 
-    override fun onResume() { super.onResume(); resumed = true; if (error.isEmpty()) marker(this).writeText("jugando"); run() }
+    override fun onResume() { super.onResume(); resumed = true; if (error.isEmpty()) mark("jugando"); run() }
 
     override fun onPause() {
         if (error.isEmpty() && game != null) {
             // Con el menú abierto, la partida ya se capturó al abrirlo.
             if (!menu) capture()
-            state?.let { writeState(File("$base.auto"), it); keepDisc("auto"); trying().delete() }
+            if (scratch) { File("$base.auto").delete(); trying().delete() }
+            else state?.let { writeState(File("$base.auto"), it); keepDisc("auto"); trying().delete() }
         }
-        resumed = false; run(); marker(this).writeText("bien")
+        shake(0f); resumed = false; run(); mark(if (again) "repetir" else "bien")
         super.onPause()
     }
 
@@ -447,8 +541,20 @@ class PlayActivity : ComponentActivity() {
         const val SLOTS = 4
         /** Fotogramas que se dejan pasar antes de tocar la partida: algunos núcleos aún no están listos. */
         private const val WARM = 10
-        val FILTERS = listOf("Nítida", "Suave", "TV antigua", "Pantalla LCD")
-        private fun shaderOf(i: Int) = when (i) { 1 -> ShaderConfig.Default; 2 -> ShaderConfig.CRT; 3 -> ShaderConfig.LCD; else -> ShaderConfig.Sharp }
+        /** Fotogramas que tiene que aguantar un juego con unos ajustes nuevos para darlos por buenos. */
+        private const val PROOF = WARM + 180
+        private fun shaderOf(v: String?) = when (v) { "soft" -> ShaderConfig.Default; "edge" -> ShaderConfig.CUT2(); "crt" -> ShaderConfig.CRT; "lcd" -> ShaderConfig.LCD; else -> ShaderConfig.Sharp }
+        private val TURBO = mapOf("a" to KeyEvent.KEYCODE_BUTTON_A, "b" to KeyEvent.KEYCODE_BUTTON_B, "x" to KeyEvent.KEYCODE_BUTTON_X, "y" to KeyEvent.KEYCODE_BUTTON_Y, "l1" to KeyEvent.KEYCODE_BUTTON_L1, "r1" to KeyEvent.KEYCODE_BUTTON_R1)
+        private val SHOULDERS = mapOf(
+            KeyEvent.KEYCODE_BUTTON_L1 to KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_L2 to KeyEvent.KEYCODE_BUTTON_L1,
+            KeyEvent.KEYCODE_BUTTON_R1 to KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_R2 to KeyEvent.KEYCODE_BUTTON_R1,
+        )
+        /** Los botones con el menú abierto. */
+        private val MENU = mapOf(
+            KeyEvent.KEYCODE_DPAD_UP to Key.UP, KeyEvent.KEYCODE_DPAD_DOWN to Key.DOWN, KeyEvent.KEYCODE_DPAD_LEFT to Key.LEFT, KeyEvent.KEYCODE_DPAD_RIGHT to Key.RIGHT,
+            KeyEvent.KEYCODE_BUTTON_A to Key.A, KeyEvent.KEYCODE_BUTTON_B to Key.B, KeyEvent.KEYCODE_BUTTON_X to Key.X, KeyEvent.KEYCODE_BUTTON_Y to Key.Y,
+            KeyEvent.KEYCODE_BUTTON_L1 to Key.L, KeyEvent.KEYCODE_BUTTON_R1 to Key.R, KeyEvent.KEYCODE_BUTTON_START to Key.START,
+        )
         fun marker(c: Context) = File(c.filesDir, "partida.txt")
         fun system(c: Context) = File(c.filesDir, "system").apply { mkdirs() }
         private val SWAP = mapOf(

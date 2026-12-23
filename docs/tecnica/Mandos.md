@@ -26,8 +26,8 @@ Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la 
 | Consolas | Qué hace |
 |---|---|
 | PlayStation, PlayStation 2, Nintendo 64, GameCube y Wii, Nintendo 3DS, DS, Virtual Boy, Arcade | El suyo de verdad (`OWN`): cada emulador sabe qué hacer con él |
-| PSP | Hace de △ ✕ □ ○ (`BUTTONS`). En el menú se puede cambiar a la cruceta o a nada |
-| Dreamcast | Nada. En el menú se puede poner como A B X Y o como la cruceta |
+| PSP | Hace de △ ✕ □ ○ (`BUTTONS`). En la pestaña «Mando» se puede cambiar a la cruceta o a nada |
+| Dreamcast | Nada. En la pestaña «Mando» se puede poner como A B X Y o como la cruceta |
 | Las demás | Nada, y sin opción: nunca aprieta un botón |
 
 - **Qué es «el suyo»:** en Nintendo 64, los botones C; en GameCube, la palanca C; en 3DS, la palanca C y el puntero; en DS, el puntero de la pantalla táctil; en Virtual Boy, la segunda cruceta que tenía el mando (`vb_right_analog_to_digital`).
@@ -36,6 +36,14 @@ Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la 
 - Si el botón de verdad y el joystick aprietan lo mismo, no se suelta hasta que se sueltan los dos (`Presses`).
 - Unos mandos lo dan en los ejes Z y RZ, y otros en RX y RY: se mira cuál tiene cada uno (`rightAxes`).
 - Lo elegido se guarda para cada juego.
+
+## Lo que se puede cambiar
+En la pestaña «Mando» de los [[Ajustes de los emuladores]]:
+- **Zona muerta y fuerza** del joystick (`shaped`): cuánto hay que moverlo para que cuente y lo pronto que llega al tope.
+- **Joystick izquierdo** también como cruceta.
+- **Botón automático:** se pulsa solo muchas veces por segundo mientras se mantiene.
+- **Botones cambiados:** A por B y X por Y, o L1 y R1 por L2 y R2.
+- **Vibración**, si la consola y el emulador pueden.
 
 ## El fallo de la 0.11
 En la consola real no respondía ningún botón dentro de los juegos: PSP, Game Boy, GameCube, Wii y DS. En el ordenador sí.

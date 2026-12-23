@@ -17,10 +17,18 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | GameCube y Wii con juegos reales | Solo se han probado con un programa propio |
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
 | Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
+| Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
 | La velocidad de los menús con 41.000 juegos | Solo hay medidas de la consola virtual: [[Rendimiento]] |
 | Telegram con una cuenta y un grupo de verdad | Se probó con uno de mentira y contra el servidor real con una clave inventada |
 
+## Lo que no hacen los ajustes
+- Desde el launcher solo salen los del emulador principal. Los de MAME 2003-Plus y Citra, jugando.
+- Saltar imágenes «solo cuando haga falta» existe en PSP y Dreamcast. En las demás haría falta ampliar LibretroDroid: [[Ajustes de los emuladores]].
+- La vibración de PlayStation 2 no se ha puesto, porque no se pudo confirmar.
+
 ## Ideas apuntadas
+- Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.
+- Micrófono de verdad en DS y 3DS, pidiendo el permiso.
 - Un juego de PSP puede necesitar el joystick derecho de otra manera. Si pasa a menudo, dejar elegir botón a botón.
 - Más consolas: ver [[Consolas y marcas]].
 - Otras nubes además de Telegram: la sección ya se llama [[Nube]] para eso.

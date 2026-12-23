@@ -1,0 +1,87 @@
+// Saca de los emuladores oficiales la lista de sus ajustes, con sus valores exactos, sin ejecutarlos.
+// La usa la prueba OptionsTest: si un emulador cambia un ajuste, avisa antes de publicar.
+//
+//   node herramientas/opciones.js <carpeta con los .so.zip para arm64> app/src/test/resources/opciones.txt
+//
+// Los .zip salen de https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/
+const fs = require('fs'), path = require('path'), zlib = require('zlib')
+
+// Cómo empiezan los ajustes de cada emulador: así no se cuela nada que se les parezca.
+const PREFIX = {
+  nestopia: 'nestopia_', gambatte: 'gambatte_', mgba: 'mgba_', snes9x: 'snes9x_', genesis_plus_gx: 'genesis_plus_gx_', fbneo: 'fbneo-',
+  mame2003_plus: 'mame2003-plus_', mednafen_vb: 'vb_', mupen64plus_next_gles3: 'mupen64plus-', pcsx_rearmed: 'pcsx_rearmed_', ppsspp: 'ppsspp_',
+  flycast: 'reicast_', dolphin: 'dolphin_', armsx2: 'armsx2_', azahar: 'citra_', melondsds: 'melonds_',
+}
+
+/** El primer .so de un .zip. */
+function unzip(b) {
+  let e = b.length - 22; while (b.readUInt32LE(e) !== 0x06054b50) e--
+  let p = b.readUInt32LE(e + 16); const n = b.readUInt16LE(e + 10)
+  for (let i = 0; i < n; i++) {
+    const method = b.readUInt16LE(p + 10), size = b.readUInt32LE(p + 20), name = b.readUInt16LE(p + 28), extra = b.readUInt16LE(p + 30), note = b.readUInt16LE(p + 32), at = b.readUInt32LE(p + 42)
+    if (b.toString('utf8', p + 46, p + 46 + name).endsWith('.so')) {
+      const d = at + 30 + b.readUInt16LE(at + 26) + b.readUInt16LE(at + 28), raw = b.subarray(d, d + size)
+      return method === 8 ? zlib.inflateRawSync(raw) : raw
+    }
+    p += 46 + name + extra + note
+  }
+  throw new Error('sin .so')
+}
+
+/** Dirección -> dirección a la que apunta, según las tablas con las que Android coloca el programa en memoria. */
+function pointers(b, N, off, dyn) {
+  const D = {}, ptr = new Map(), RELATIVE = 1027n
+  for (let p = dyn.o; p < dyn.o + dyn.f; p += 16) { const t = N(p); if (!t) break; D[t] = N(p + 8) }
+  if (D[7]) for (let p = off(D[7]), e = p + D[8]; p < e; p += 24) if ((b.readBigUInt64LE(p + 8) & 0xffffffffn) === RELATIVE) ptr.set(N(p), N(p + 16))
+  const packed = 0x60000011
+  if (D[packed]) {
+    let p = off(D[packed]) + 4
+    const next = () => { let r = 0n, s = 0n, c; do { c = b[p++]; r |= BigInt(c & 127) << s; s += 7n } while (c & 128); return c & 64 ? r - (1n << s) : r }
+    let left = Number(next()), at = next(), add = 0n
+    while (left > 0) {
+      const size = Number(next()), f = Number(next()), delta = f & 2 ? next() : 0n, info = f & 1 ? next() : 0n
+      if (f & 8 && f & 4) add += next(); else if (!(f & 8)) add = 0n
+      for (let i = 0; i < size; i++) { at += f & 2 ? delta : next(); const k = f & 1 ? info : next(); if (f & 8 && !(f & 4)) add += next(); if ((k & 0xffffffffn) === RELATIVE) ptr.set(Number(at), Number(add)) }
+      left -= size
+    }
+  }
+  for (const [table, size] of [[36, 35], [0x6fffe000, 0x6fffe001]]) if (D[table]) {
+    let base = 0; const one = v => { const x = off(v); if (x >= 0) ptr.set(v, N(x)) }
+    for (let p = off(D[table]), e = p + D[size]; p < e; p += 8) {
+      const w = b.readBigUInt64LE(p)
+      if (!(w & 1n)) { base = Number(w); one(base); base += 8 } else { for (let i = 0; i < 63; i++) if (w >> BigInt(i + 1) & 1n) one(base + i * 8); base += 63 * 8 }
+    }
+  }
+  return ptr
+}
+
+function options(file, prefix) {
+  const b = unzip(fs.readFileSync(file)), N = x => Number(b.readBigUInt64LE(x)), load = []; let dyn
+  for (let i = 0; i < b.readUInt16LE(56); i++) { const p = N(32) + i * 56, t = b.readUInt32LE(p), s = { o: N(p + 8), v: N(p + 16), f: N(p + 32) }; if (t === 1) load.push(s); if (t === 2) dyn = s }
+  const off = v => { for (const s of load) if (v >= s.v && v < s.v + s.f) return v - s.v + s.o; return -1 }
+  const ptr = pointers(b, N, off, dyn)
+  const text = v => { if (!ptr.has(v)) return null; const o = off(ptr.get(v)); if (o <= 0) return null; const s = b.toString('utf8', o, b.indexOf(0, o)); return s.length > 3000 || /[\x00-\x08\x0e-\x1f\ufffd]/.test(s) ? null : s }
+  const out = new Map()
+  for (const v of ptr.keys()) {
+    const key = text(v); if (!key || !key.startsWith(prefix)) continue
+    // Las dos formas que tiene Libretro de escribir un ajuste: con apartados (6 textos delante de los valores) y sin ellos (3).
+    for (const head of [6, 3]) {
+      const first = text(v + (head + 256) * 8), values = []; if (!first || !text(v + 8)) continue
+      for (let i = 0; i < 127; i++) { const x = text(v + (head + 2 * i) * 8); if (x === null) break; values.push(x) }
+      const def = values.find(x => x.toLowerCase() === first.toLowerCase()); if (!def) continue // Alguno lo escribe con otras mayúsculas.
+      // Cada idioma repite la tabla; vale cualquiera, porque los valores son los mismos. Se queda la más completa.
+      if (!out.has(key) || out.get(key).values.length < values.length) out.set(key, { def, values }); break
+    }
+    const old = text(v + 8) // La forma antigua: «Nombre; valor|valor».
+    if (!out.has(key) && old && /^[^;]+; ?[^|]+(\|[^|]+)+$/.test(old)) { const l = old.split(/; ?/)[1].split('|'); out.set(key, { def: l[0], values: l }) }
+  }
+  return out
+}
+
+const [dir, to] = process.argv.slice(2), lines = []
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.so.zip')).sort()) {
+  const core = f.split('_libretro')[0]; if (!PREFIX[core]) continue
+  const l = options(path.join(dir, f), PREFIX[core]); console.log(core, l.size)
+  for (const [k, o] of [...l].sort((a, b) => a[0] < b[0] ? -1 : 1)) lines.push([core, k, o.def, o.values.join('|')].join('\t'))
+}
+fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, lines.join('\n') + '\n')

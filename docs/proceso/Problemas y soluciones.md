@@ -23,6 +23,9 @@ Antes de investigar algo raro, mira si está aquí.
 | DS en negro | La memoria rápida de melonDS falla en Android | Apagada |
 | Partidas de 158 MB en GameCube | Es una copia de toda la memoria | Comprimidas: 1 MB |
 | Partida perdida si se apagaba al abrir | Se borraba al primer fallo | Se prueba dos veces y pasa a un hueco |
+| Un ajuste sale en el menú y no hace nada | Depende de algo que LibretroDroid no da al emulador, o su clave lleva el nombre del juego | Se quitan: [[Ajustes de los emuladores]] |
+| Se cambia el idioma y el juego sigue igual | Lo lee al arrancar, y al continuar la partida sigue el de antes | Se nota al «Empezar de nuevo» |
+| Un ajuste impide abrir el juego | Se quedaba guardado aunque lo cerrara | [[D29 Un ajuste nunca deja un juego sin abrir]] |
 | Un juego de dos discos se cerraba | Se cambió el disco en pleno arranque | No es un fallo: cambiar cuando lo pide |
 
 ## Menús

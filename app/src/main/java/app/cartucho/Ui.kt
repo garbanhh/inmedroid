@@ -125,6 +125,7 @@ private val Ink = Color(0xFF1D1A16)
                         Screen.TOPICS -> Topics(app)
                         Screen.TOPIC -> TopicConsole(app)
                         Screen.EMU -> Emulator(app)
+                        Screen.OPTIONS -> app.board?.let { b -> Column { BoardTabs(b, Modifier.padding(bottom = 5.dp)); BoardPage(b, Modifier.weight(1f)) } }
                         Screen.UPDATE -> Update(app)
                         Screen.CREDITS -> Credits(app)
                         Screen.EMPTY -> Panel(app, "Añade juegos", if (app.folder == null) "Primero elige la carpeta donde guardas tus juegos." else "Crea la carpeta ${app.console.folder}, copia ahí tus juegos y aparecerán solos.") {
@@ -171,6 +172,7 @@ private val Ink = Color(0xFF1D1A16)
                 Screen.SEARCH -> if (app.naming) "Buscar carátula" else "Buscar"
                 Screen.COVER -> if (wide) "Carátula de " + app.game?.title.orEmpty() else "Carátula"
                 Screen.EMUS -> "Emuladores"
+                Screen.OPTIONS -> "Ajustes de ${app.console.emulator}"
                 Screen.APP -> "Apps"
                 else -> app.console.name + if (s != Screen.LIBRARY) "" else listOf("", " • Instalados", " • En la nube")[app.show]
             }, Modifier.padding(10.dp, 6.dp), 18.sp, FontWeight.Bold)
@@ -293,7 +295,8 @@ private fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         Screen.CONSOLES -> listOfNotNull("X" to "AL AZAR", ("Y" to "NUBE").takeIf { app.cloudy }, "A" to if (app.inside) "JUEGOS" else "ENTRAR")
         Screen.LIBRARY -> listOf("X" to if (app.option("games") == 0) "LISTA" else "CARÁTULAS", "Y" to "FAVORITO", "A" to "ABRIR", "B" to "VOLVER")
         Screen.SETTINGS -> listOfNotNull(if (wide) "START" to "PANEL RÁPIDO" else null, "A" to if (option) "CAMBIAR" else "ELEGIR", "B" to "VOLVER")
-        Screen.EMUS -> listOf("A" to if (emulator) "VER" else "ACEPTAR", "B" to "VOLVER")
+        Screen.EMUS -> listOfNotNull(("Y" to "AJUSTES").takeIf { emulator }, "A" to if (emulator) "VER" else "ACEPTAR", "B" to "VOLVER")
+        Screen.OPTIONS -> listOfNotNull(("X" to "DE FÁBRICA").takeIf { app.board?.pick == -1 }, "A" to "ELEGIR", "B" to "VOLVER")
         Screen.SEARCH -> listOf("A" to "ELEGIR", "B" to "BORRAR")
         Screen.WELCOME -> listOf("A" to "ACEPTAR")
         Screen.TOPICS -> listOfNotNull(("L R" to "MÁS").takeIf { app.topicPages() > 1 }, "A" to "CAMBIAR", "B" to "VOLVER")
@@ -838,7 +841,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
         else -> "Va dentro de Inmedroid y se descarga del servidor oficial de Libretro. No aparecerá entre las apps de Android."
     }) {
         if (w != null) Bar(w.progress, Modifier.padding(5.dp, 8.dp).width(260.dp))
-        else { Pill(app, "install", if (!on) "Instalar" else if (c.id in app.updates) "Actualizar" else "Buscar actualización"); Pill(app, "back", "Volver", true) }
+        else { if (on) Pill(app, "options", "Ajustes"); Pill(app, "install", if (!on) "Instalar" else if (c.id in app.updates) "Actualizar" else "Buscar actualización", on); Pill(app, "back", "Volver", true) }
     }
 }
 

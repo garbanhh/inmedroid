@@ -1,0 +1,91 @@
+---
+tipo: tecnica
+tags: [tecnica, emuladores]
+resumen: "Qué ajustes hay, cómo se describen, dónde se guardan y cuándo se notan"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Ajustes de los emuladores
+
+Cada emulador tiene los suyos, repartidos en pestañas. Por qué son así: [[D28 Ajustes por pestañas]]. Por qué se deshacen solos: [[D29 Un ajuste nunca deja un juego sin abrir]].
+
+## Dónde se ven
+- **Jugando:** en el menú de la partida, a la derecha de «Partida». Se cambian para todos los juegos de la consola o solo para ese, con Y.
+- **Sin jugar:** Ajustes → Juegos → Emuladores → Y, o el botón «Ajustes» de cada uno. Ahí son siempre para todos los juegos.
+
+| Pestaña | Qué lleva |
+|---|---|
+| Partida | Seguir, guardar, cargar, disco, velocidad, emulador, empezar de nuevo y salir. Solo jugando |
+| Imagen | Definición, forma, texturas, colores, filtro y tamaño |
+| Velocidad | Saltar imágenes, potencia, cargas rápidas |
+| Sonido | Calidad, canales, micrófono, sonido del juego y retraso |
+| Mando | Joysticks, zona muerta, vibración, botones cambiados y botón automático |
+| Consola | Idioma, región, modelo, BIOS, datos en pantalla y volver a lo de fábrica |
+
+Una pestaña sin nada que elegir no sale: en NES no hay «Velocidad».
+
+## Los botones
+| Botón | Qué hace |
+|---|---|
+| L1 / R1 | Cambia de pestaña |
+| Arriba / abajo | Cambia de ajuste. Al llegar al final pasa de página |
+| Izquierda / derecha | Cambia el valor, sin abrir nada |
+| A | Abre la lista con todos los valores. Si solo hay dos, cambia al otro |
+| X | Pone el de fábrica |
+| Y | Jugando: para todos los juegos o solo para este |
+| B | Cierra la lista, o vuelve al juego |
+
+Un punto marca lo que se ha cambiado. Debajo se explica para qué sirve lo marcado, cuál es el de fábrica y cuándo se nota.
+
+## Cómo se describen (`Options.kt`)
+Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay cerca de 300, y 13 que aplica la propia app en todas las consolas (`common`).
+
+| Marca | Qué significa |
+|---|---|
+| `reopen` | El emulador solo lo mira al abrir el juego. Se reabre solo y sigue donde estaba |
+| `fresh` | Lo mira el propio juego al arrancar, como el idioma. Se nota al «Empezar de nuevo» |
+| `ours` | Nuestro valor de fábrica no es el del emulador, así que se le manda siempre |
+| `own` | Se guarda siempre para cada juego: tipo de mando, joystick derecho, botón automático |
+| `needs` | Solo sale si otro ajuste tiene cierto valor |
+| `wii` | Solo sale en juegos de Wii |
+
+**Al emulador solo se le manda lo que se ha cambiado.** Así, si mejora su valor de fábrica, lo aprovechamos.
+
+### Añadir uno
+1. Buscar su clave y sus valores exactos en `app/src/test/resources/opciones.txt`.
+2. Añadir la línea en la función de su emulador, con una explicación que quepa en dos líneas de 640×480.
+3. **Comprobar que hace algo dentro de nuestra app** (ver abajo).
+4. Pasar las pruebas: `OptionsTest` avisa si no existe, si el valor de fábrica no es ese o si no cabe.
+
+## Los que no se han puesto porque no harían nada
+LibretroDroid no le da al emulador todo lo que da RetroArch. Un ajuste que dependa de eso saldría en el menú y no cambiaría nada:
+
+| Ajuste | Qué le falta |
+|---|---|
+| «Saltar imágenes cuando haga falta» en Game Boy Advance, Mega Drive, Arcade y PlayStation | Saber cómo va de lleno el sonido. Saltar siempre sí funciona. En PSP y Dreamcast lo calcula el emulador, y se ha dejado |
+| Sonido «por su cuenta» en Dolphin | Lo mismo |
+| Mover la consola en 3DS | Los sensores |
+| Micrófono de verdad en DS y 3DS | El permiso, que la app no pide. En DS lo de fábrica es «Soplar», que es para lo que más se usa |
+| Potencia en MAME 2003-Plus | Su clave lleva el nombre de cada juego |
+
+La prueba `nadaQueNoHagaNada` evita que vuelvan.
+
+## Los que el emulador no conoce
+Al abrir un juego, el emulador dice qué ajustes tiene, y a veces depende del juego: MAME solo enseña los que ese juego usa. El menú esconde los demás (`Board.limit`) y lo apunta en el registro, etiqueta «Cartucho». Desde el launcher, sin juego abierto, salen todos.
+
+## Dónde se guardan (`Choices.kt`)
+- `files/ajustes/<consola>.txt`: para todos sus juegos.
+- `files/ajustes/<consola>/<archivo del juego>.txt`: solo para ese. Gana al anterior.
+
+Son texto, `clave=valor`. Las que empiezan por `app_` son de la app; las demás llevan delante el emulador, porque Azahar y Citra usan los mismos nombres con valores distintos. Un valor que ya no exista se ignora.
+
+Lo elegido antes de la 0.14 se pasa solo la primera vez, desde `partida.xml`.
+
+## Los de toda la app
+- **Filtro:** nítida, suave, realzada, tele antigua o pantalla LCD.
+- **Botón automático:** mientras se mantiene, se pulsa solo muchas veces por segundo.
+- **Zona muerta y fuerza del joystick:** `shaped()` en `Pads.kt`. → [[Mandos]]
+- **Vibración:** solo sale si la consola puede y el emulador la usa. En PlayStation 2 no se ha puesto: no se pudo confirmar que funcione.
+- **Datos en pantalla:** imágenes por segundo, hora y batería.
+
+Relacionado: [[Partida]], [[Emuladores]], [[Mandos]], [[Pruebas]].

@@ -32,6 +32,7 @@ Dentro de un juego los botones son del juego: ver [[Partida]].
 - **Favoritos**, con un filtro por consola.
 - **Apps.** Las de Android, por nombre o por uso. Con Y se ocultan.
 - **Ajustes.** Secciones a la izquierda y sus opciones a la derecha: Consola, Juegos, Nube, Carátulas, Aspecto, Apps e Información.
+- **Ajustes de un emulador.** En Ajustes → Juegos → Emuladores, con Y o con su botón «Ajustes». Pestañas que se cambian con L1 y R1, las mismas que jugando. → [[Ajustes de los emuladores]]
 - **Buscar.** Un teclado en pantalla y los resultados al lado, de todas las consolas a la vez.
 
 ## Cómo funciona por dentro
