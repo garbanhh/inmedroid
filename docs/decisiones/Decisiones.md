@@ -31,6 +31,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D25 El joystick derecho según la consola]]
 - [[D28 Ajustes por pestañas]]
 - [[D29 Un ajuste nunca deja un juego sin abrir]]
+- [[D36 Instalar la BIOS con un botón]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]
@@ -49,6 +50,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D18 Descomprimir al descargar]]
 - [[D19 Los 3DS cifrados no se abren]]
 - [[D34 Un juego, todas sus versiones]]
+- [[D35 El juego se llama como en la nube]]
 
 ## Rendimiento
 - [[D26 La biblioteca repartida de antemano]]

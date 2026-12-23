@@ -77,7 +77,10 @@ class PlayActivity : ComponentActivity() {
     var toast by mutableStateOf(""); private set
     /** Cambia al guardar, para volver a leer las miniaturas. */
     var saves by mutableIntStateOf(0); private set
-    val items get() = if (error.isNotEmpty()) listOf("exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "emu".takeIf { main.alt != null }, "reset", "exit")
+    /** El juego no se abre porque le falta la BIOS de la consola, o puede ser por eso. */
+    var lacks by mutableStateOf(false); private set
+    private val files = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(), ::biosChosen)
+    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "emu".takeIf { main.alt != null }, "reset", "exit")
 
     private var frames = 0
     /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
@@ -105,7 +108,7 @@ class PlayActivity : ComponentActivity() {
             try {
                 val g = withContext(Dispatchers.IO) { Loader(this@PlayActivity, console, core, Uri.parse(intent.getStringExtra("uri")), file, (intent.getStringArrayExtra("names").orEmpty() zip intent.getStringArrayExtra("discs").orEmpty().map(Uri::parse))) { progress = it }.load() }
                 progress = null; loaded = g; start(g)
-            } catch (e: Problem) { fail(e.message!!) } catch (e: Exception) { android.util.Log.e("Cartucho", "carga", e); fail("No se puede leer el juego. ¿Está puesta la tarjeta?") }
+            } catch (e: Problem) { fail(e.message!!, e is NoBios) } catch (e: Exception) { android.util.Log.e("Cartucho", "carga", e); fail("No se puede leer el juego. ¿Está puesta la tarjeta?") }
         }
     }
 
@@ -114,7 +117,7 @@ class PlayActivity : ComponentActivity() {
         core = c; val name = intent.getStringExtra("file")!!.substringBeforeLast('.')
         base = File(File(filesDir, "saves/${console.id}").apply { mkdirs() }, if (c === main) name else "$name.${c.lib}")
         choices = Choices(Choices.dir(this), console.id, c.lib, intent.getStringExtra("file")); options = optionsOf(console, c, this)
-        board = Board(choices, options, true, ::say, ::changed); tune()
+        board = Board(choices, options, true, ::say, ::pickBios, ::changed).also { it.bios = biosFiles(system(this), console.id).isNotEmpty() }; tune()
     }
 
     // ---- Ajustes ----
@@ -219,7 +222,19 @@ class PlayActivity : ComponentActivity() {
         }, Handler(Looper.getMainLooper())) }
     }
 
-    private fun fail(t: String) { error = t; sel = 0; mark("bien") }
+    private fun fail(t: String, bios: Boolean = false) { error = t; lacks = bios; sel = 0; mark("bien") }
+
+    private fun pickBios() { runCatching { files.launch(arrayOf("*/*")) }.onFailure { say("Esta consola no tiene selector de archivos") } }
+    private fun biosChosen(l: List<Uri>) {
+        if (l.isEmpty()) return
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { installBios(this@PlayActivity, console, l) } }.onSuccess { t ->
+                board?.bios = true; biosTurn(console.id, options)?.let { (o, v) -> board?.put(o, v) }
+                // Si el juego no se había abierto por eso, se abre otra vez.
+                if (error.isNotEmpty()) { again = true; exit() } else say("$t. Se nota al abrir otra vez el juego")
+            }.onFailure { say(it.message.takeIf { _ -> it is Problem } ?: "No se ha podido instalar", 5000) }
+        }
+    }
 
     /** Le cuenta al launcher cómo va la partida y de qué juego es. */
     private fun mark(how: String) = marker(this).writeText("$how\n${console.id}/${intent.getStringExtra("file")}")
@@ -249,7 +264,7 @@ class PlayActivity : ComponentActivity() {
         if (!Puente.ready()) android.util.Log.w("Cartucho", "puente")
         val v = GLRetroView(this, data); game = v
         owner.reg.addObserver(v)
-        lifecycleScope.launch { v.getGLRetroErrors().collect { code -> if (game === v) { android.util.Log.e("Cartucho", "error $code"); if (core !== main) prefs.edit { remove(altKey) }; if (error.isEmpty()) fail(explain(code)) } } }
+        lifecycleScope.launch { v.getGLRetroErrors().collect { code -> if (game === v) { android.util.Log.e("Cartucho", "error $code"); if (core !== main) prefs.edit { remove(altKey) }; if (error.isEmpty()) fail(explain(code), code != GLRetroView.ERROR_LOAD_LIBRARY && code != GLRetroView.ERROR_GL_NOT_COMPATIBLE && (console.id == "arcade" || noDisk())) } } }
         if (core.rumble) lifecycleScope.launch { v.getRumbleEvents().collect { if (game === v && it.port == 0) shake(maxOf(it.strengthWeak, it.strengthStrong)) } }
         lifecycleScope.launch { v.getGLRetroEvents().collect { if (game === v && it is GLRetroView.GLRetroEvents.FrameRendered) frame() } }
         root.addView(v, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER)); stretch()
@@ -260,11 +275,14 @@ class PlayActivity : ComponentActivity() {
         if (app("sound") == "no") v.audioEnabled = false
     }
 
+    /** Es un juego de disco de Famicom y no está el programa que los lee. */
+    private fun noDisk() = inner.endsWith(".fds", true) && biosFiles(system(this), console.id).isEmpty()
+
     private fun explain(code: Int) = when {
         code == GLRetroView.ERROR_LOAD_LIBRARY -> "${console.emulator} no arranca en esta consola. Prueba a actualizarlo en Ajustes → Emuladores."
         code == GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "La gráfica de esta consola no puede con ${console.name}."
-        console.id == "arcade" -> "A este juego le falta algún archivo. Los de Arcade tienen que ser de la versión de FinalBurn Neo, y algunos necesitan también el juego original o su BIOS (por ejemplo, neogeo.zip) en la misma carpeta."
-        inner.endsWith(".fds", true) -> "Los juegos de disco de Famicom necesitan el archivo disksys.rom. Crea una carpeta llamada BIOS junto a las de tus juegos y cópialo ahí."
+        console.id == "arcade" -> "A este juego le falta algún archivo. Los de Arcade tienen que ser de la versión de FinalBurn Neo, y algunos necesitan en la misma carpeta el juego original del que salen. Los de Neo Geo piden una BIOS, neogeo.zip: si es lo que falta, puedes ponerla aquí."
+        noDisk() -> "Los juegos de disco de Famicom necesitan la BIOS de la consola: el archivo disksys.rom. Elígelo y se coloca solo en su sitio. Solo hay que hacerlo una vez."
         else -> "${console.emulator} no reconoce este archivo. Puede estar incompleto o dañado."
     }
 
@@ -388,6 +406,7 @@ class PlayActivity : ComponentActivity() {
 
     private fun act(id: String) { when (id) {
         "resume" -> toggleMenu()
+        "bios" -> pickBios()
         "save" -> saveSlot()
         "load" -> loadSlot()
         "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else { val i = disc; playing { insert(i); say("Disco ${i + 1} puesto") } }
@@ -412,7 +431,8 @@ class PlayActivity : ComponentActivity() {
 
     private fun exit() { finish() }
 
-    fun say(t: String) { toastJob?.cancel(); toast = t; toastJob = lifecycleScope.launch { delay(2400); toast = "" } }
+    fun say(t: String) = say(t, 2400)
+    private fun say(t: String, ms: Long) { toastJob?.cancel(); toast = t; toastJob = lifecycleScope.launch { delay(ms); toast = "" } }
 
     // ---- Botones ----
 
@@ -484,8 +504,8 @@ class PlayActivity : ComponentActivity() {
         when (k) {
             Key.UP -> sel = (sel - 1 + n) % n
             Key.DOWN -> sel = (sel + 1) % n
-            Key.LEFT -> change(items[sel], -1)
-            Key.RIGHT -> change(items[sel], 1)
+            Key.LEFT -> if (error.isEmpty()) change(items[sel], -1) else sel = (sel - 1 + n) % n
+            Key.RIGHT -> if (error.isEmpty()) change(items[sel], 1) else sel = (sel + 1) % n
             Key.A -> act(items[sel])
             Key.B, Key.START -> toggleMenu()
             else -> {}

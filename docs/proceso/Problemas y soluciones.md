@@ -63,6 +63,8 @@ Antes de investigar algo raro, mira si está aquí.
 | La memoria subía a 500 MB al leer un grupo enorme, y no bajaba | TDLib no olvida lo que lee, y al cerrarla la app se quedaba esa memoria | [[D31 Telegram se lee por tandas]] |
 | Las tandas no soltaban nada | La conexión con la que se eligió el grupo seguía abierta | Se cierra al elegirlo |
 | Un `.rar` incompleto parecía bueno | Si falta la última parte, los datos se acaban sin error | Se cuentan los bytes |
+| Un juego descargado cambiaba de nombre y perdía la carátula: «SLUS-20265» | La app usaba el nombre del archivo de dentro del `.zip` | Recuerda el de la nube, también en los ya bajados: [[D35 El juego se llama como en la nube]] |
+| Al cambiar el tamaño de letra o el idioma de Android, la app volvía al escritorio | Android rehace la pantalla, y la línea que cierra las copias sobrantes (`lastOne`, en `MainActivity`) cerraba la anterior, que para Android es la misma | Si la anterior ya no existe, no se cierra. Estaba en la 0.17 y salió al probar «Instalar BIOS» |
 
 ## Al trabajar
 | Qué pasaba | Causa |
@@ -74,5 +76,6 @@ Antes de investigar algo raro, mira si está aquí.
 | Todo va tres veces más lento, también lo que no se ha tocado | La consola virtual lleva horas encendida. Se apaga, se enciende y se mide otra vez |
 | Ajustes de la app vacíos después de cambiar una opción desde fuera dos veces seguidas | Se borraba la línea entera del archivo, y con ella el cierre. Se cambia solo la opción |
 | `speed-profile` acaba en `verify` y todo sale lento | La app entrega su lista unos segundos después de abrirse. Hay que pedírsela antes: ver [[Rendimiento]] |
+| La compilación pide un `puente.c` de una carpeta que ya no existe | Se compiló otra copia del código con la misma carpeta de compilación. Se borran los `puente.o` y `puente.o.d` |
 | Rutas demasiado largas en Windows | La carpeta de compilación va fuera del repositorio |
 | Las órdenes de `adb` cambian las rutas en Git Bash | Convierte `/sdcard` en una ruta de Windows. Se evita con `MSYS_NO_PATHCONV=1` |

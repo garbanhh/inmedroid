@@ -20,6 +20,7 @@ Sigue con la pantalla apagada y mientras se juega (`Downloads.kt`). Si la app se
 
 ## Comprimidos
 Se abren al llegar y **solo se queda el juego**. → [[D18 Descomprimir al descargar]]
+- **Conserva el nombre de la nube.** Si dentro hay un solo archivo, se guarda con ese nombre, salvo que ya haya partidas con el de dentro. Si hay varias pistas, los archivos no cambian y es la app la que recuerda el nombre. → [[D35 El juego se llama como en la nube]]
 - `.zip` y `.7z`: si el emulador los abre así, se dejan.
 - `.rar`: con libarchive (`Rar.kt`), también en partes. Si falta la última, los datos se acaban sin avisar; por eso se cuentan los bytes.
 - `.001`, `.002`…: se pegan.

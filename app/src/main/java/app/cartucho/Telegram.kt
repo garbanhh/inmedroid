@@ -88,12 +88,14 @@ class Telegram private constructor(private val ctx: Context) {
     var progress by mutableFloatStateOf(0f); private set
     var phase by mutableStateOf(""); private set
     /** Los juegos descargados: dirección en el grupo, dirección en la consola y lo que hay que borrar para quitarlos. */
-    private class Got(val at: String, val made: List<String>)
+    private class Got(val at: String, val made: List<String>, val name: String)
     private var gotten by mutableStateOf<Map<String, Got>>(emptyMap())
     /** De cada juego descargado, dónde quedó en la consola; y, de cada uno de esos, cuál es en el grupo. */
     var got: Map<String, String> = emptyMap(); private set
     private var owners: Map<String, String> = emptyMap()
-    private fun own(m: Map<String, Got>) { got = m.mapValues { it.value.at }; owners = m.entries.filter { it.value.made.isNotEmpty() }.associate { it.value.at to it.key }; gotten = m }
+    /** Cómo se llamaba en el grupo cada juego descargado, por su dirección en la consola: por dentro de un .zip puede llamarse de cualquier manera. */
+    var names: Map<String, String> = emptyMap(); private set
+    private fun own(m: Map<String, Got>) { m.values.associate { it.at to it.name }.let { if (it != names) names = it }; got = m.mapValues { it.value.at }; owners = m.entries.filter { it.value.made.isNotEmpty() }.associate { it.value.at to it.key }; gotten = m }
 
     /** Avisan a la pantalla que haya: un texto corto, que ha cambiado la lista y que un juego ya está. */
     var tell: (String) -> Unit = {}
@@ -131,7 +133,7 @@ class Telegram private constructor(private val ctx: Context) {
         if (loaded) return
         val (o, g) = withContext(Dispatchers.IO) {
             Pair(runCatching { JSONObject(stateFile.readText()) }.getOrNull(),
-                runCatching { gotFile.readLines() }.getOrDefault(emptyList()).mapNotNull { x -> x.split('\t').takeIf { it.size == 3 }?.let { it[0] to Got(it[1], it[2].split(' ').filter(String::isNotEmpty)) } }.toMap())
+                runCatching { gotFile.readLines() }.getOrDefault(emptyList()).mapNotNull { x -> x.split('\t').takeIf { it.size in 3..4 }?.let { it[0] to Got(it[1], it[2].split(' ').filter(String::isNotEmpty), it.getOrElse(3) { "" }) } }.toMap())
         }
         if (loaded) return; loaded = true
         if (o == null) return
@@ -142,6 +144,8 @@ class Telegram private constructor(private val ctx: Context) {
         cursor = o.optLong("cursor", -1); lastRead = o.optLong("read")
         queue = o.optJSONArray("queue")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
         own(g); if (!prepared()) sort()
+        // Hasta la 0.17 no se apuntaba el nombre: se saca de la lista del grupo.
+        if (g.values.any { it.name.isEmpty() }) { own(g.mapValues { (k, v) -> remotes[k]?.takeIf { v.name.isEmpty() }?.let { Got(v.at, v.made, it.game.file) } ?: v }); saveGot() }
         queue = queue.filter { it in remotes }; pump()
     }
 
@@ -156,7 +160,7 @@ class Telegram private constructor(private val ctx: Context) {
         group?.let { o.put("group", JSONObject().put("id", it.id).put("name", it.name).put("forum", it.forum)) }
         dir.mkdirs(); val part = File(dir, "conexion.parte"); part.writeText(o.toString()); part.renameTo(stateFile)
     }
-    private fun saveGot() { val m = gotten; write { dir.mkdirs(); gotFile.writeText(m.entries.joinToString("") { (k, v) -> "$k\t${v.at}\t${v.made.joinToString(" ")}\n" }) } }
+    private fun saveGot() { val m = gotten; write { dir.mkdirs(); gotFile.writeText(m.entries.joinToString("") { (k, v) -> "$k\t${v.at}\t${v.made.joinToString(" ")}\t${v.name}\n" }) } }
 
     /** Busca la clave en el archivo telegram.txt de la carpeta de juegos. */
     suspend fun findKey() {
@@ -503,7 +507,7 @@ class Telegram private constructor(private val ctx: Context) {
                 }
             }
             if (name.substringAfterLast('.').lowercase() in SHEETS) follow(name, out.text(at))
-            Got(at.toString(), out.made.map { it.toString() })
+            Got(at.toString(), out.made.map { it.toString() }, name)
         } catch (e: Throwable) { withContext(NonCancellable) { out.undo() }; throw e }
     } }
 
@@ -547,24 +551,25 @@ class Telegram private constructor(private val ctx: Context) {
     private suspend fun unpack(t: Td, c: Console, r: Remote, out: Out): Got {
         suspend fun open(l: List<File>): Got {
             phase = "Descomprimiendo"
-            val f = l[0]; val names = ArrayList<String>(); val zip = r.game.file.endsWith(".zip", true); var cia = false
+            val names = ArrayList<String>(); var cia = false
             suspend fun each(peek: Boolean = false, act: suspend (String, () -> InputStream) -> Unit) {
                 // Algunos llevan dentro otro .zip, y el juego está en ese.
                 val use: suspend (String, () -> InputStream) -> Unit = { n, i -> if (n.endsWith(".zip", true) && !wanted(c, n)) nested(c, i(), peek, act) else act(n, i) }
-                if (r.game.file.endsWith(".rar", true)) Rar.each(l, use)
-                else if (zip) java.util.zip.ZipFile(f).use { z -> for (e in z.entries()) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
-                else SevenZFile.builder().setFile(f).get().use { z -> while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) use(e.name) { object : InputStream() { override fun read() = z.read(); override fun read(b: ByteArray, i: Int, n: Int) = z.read(b, i, n) } } } }
+                unpacked(l, ext(r.game.file), use)
             }
             try {
                 each(true) { n, _ -> if (wanted(c, n)) names += n else if (n.endsWith(".cia", true)) cia = true }
                 if (names.none { Classifier.file(baseName(it), c) == c }) throw Problem(if (cia && c.id == "3ds") "viene en .cia, y ${c.emulator} necesita .3ds o .cci." else "Dentro no hay ningún juego de ${c.name}.")
-                // Con varias pistas o discos, cada juego va en su propia carpeta.
-                val to = if (names.size > 1 || ext(names[0]) in setOf("cue", "gdi", "m3u")) out.folder(r.game.file.substringBeforeLast('.')) else out
+                // Con varias pistas o discos, cada juego va en su propia carpeta. Uno de un solo archivo se guarda con el nombre que tenía en el grupo.
+                val whole = r.game.file.substringBeforeLast('.'); val alone = names.size == 1 && ext(names[0]) !in setOf("cue", "gdi", "m3u")
+                val to = if (alone) out else out.folder(whole); val saves = File(ctx.filesDir, "saves/${c.id}").list().orEmpty()
+                // Las partidas van con el nombre del archivo: si ya las hay con el de dentro, se respeta.
+                fun called(b: String) = if (!alone || saves.any { it.startsWith(b.substringBeforeLast('.') + ".") }) b else whole + "." + ext(b)
                 val at = LinkedHashMap<String, Uri>()
-                each { n, i -> if (wanted(c, n)) baseName(n).let { b -> at[b] = to.put(b) { o -> i().use { flow(it, o) } } } }
+                each { n, i -> if (wanted(c, n)) called(baseName(n)).let { b -> at[b] = to.put(b) { o -> i().use { flow(it, o) } } } }
                 val main = at.keys.filter { Classifier.file(it, c) == c }.sortedBy { listOf("m3u", "cue", "gdi").indexOf(it.substringAfterLast('.').lowercase()).let { i -> if (i < 0) 9 else i } }[0]
                 usable(c, out, at.getValue(main))
-                return Got(at.getValue(main).toString(), out.made.map { it.toString() })
+                return Got(at.getValue(main).toString(), out.made.map { it.toString() }, r.game.file)
             } catch (e: org.apache.commons.compress.PasswordRequiredException) { throw Problem("Está protegido con contraseña.") } finally { phase = "Descargando" }
         }
         if (r.posts.size == 1 || volume(r.posts[0].name)) return files(t, r.posts) { open(it) }

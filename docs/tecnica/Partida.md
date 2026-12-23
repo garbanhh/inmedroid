@@ -8,7 +8,8 @@ actualizada: 2026-12-23
 # Partida
 
 ## Antes de abrir (`Loader.kt`)
-- Las BIOS que haya en la carpeta `BIOS` se copian donde las busca el núcleo.
+- Las BIOS que haya en la carpeta `BIOS`, junto a las de los juegos, se copian donde las busca el núcleo. Lo normal es ponerlas con «Instalar BIOS». → [[D36 Instalar la BIOS con un botón]]
+- Si falta una obligatoria (`NoBios`), el aviso lleva el botón para ponerla. Al hacerlo, el juego se abre otra vez solo. Lo mismo con los de disco de Famicom y, por si es eso, con los de Arcade que no se abren.
 - `.zip` y `.7z` se descomprimen a la memoria de la app.
 - Los discos **no se copian**: se leen donde están, con los archivos huecos del [[Puente]].
 - `.cue`, `.gdi` y `.m3u`: se buscan los archivos que nombran, aunque estén en otra carpeta. Si falta uno, se dice cuál.

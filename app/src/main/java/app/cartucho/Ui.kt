@@ -309,7 +309,7 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         Screen.APPS -> listOf("X" to "ORDENAR", "Y" to "OPCIONES", "A" to "ABRIR")
         Screen.QUICK -> listOf("◀ ▶" to "CAMBIAR", "A" to "ABRIR", "B" to "CERRAR")
         Screen.ASKHOME -> listOf("A" to "ACEPTAR")
-        Screen.CONSOLES -> listOfNotNull("X" to "AL AZAR", ("Y" to "NUBE").takeIf { app.cloudy }, "A" to if (app.inside) "JUEGOS" else "ENTRAR")
+        Screen.CONSOLES -> listOfNotNull("X" to if (app.inside) "AJUSTES" else "AL AZAR", ("Y" to "NUBE").takeIf { app.cloudy }, "A" to if (app.inside) "JUEGOS" else "ENTRAR")
         Screen.LIBRARY -> listOf("X" to if (app.option("games") == 0) "LISTA" else "CARÁTULAS", "Y" to "FAVORITO", "A" to "ABRIR", "B" to "VOLVER")
         Screen.SETTINGS -> listOfNotNull(if (wide) "START" to "PANEL RÁPIDO" else null, "A" to if (option) "CAMBIAR" else "ELEGIR", "B" to "VOLVER")
         Screen.EMUS -> listOfNotNull(("Y" to "AJUSTES").takeIf { emulator }, "A" to if (emulator) "VER" else "ACEPTAR", "B" to "VOLVER")
@@ -554,7 +554,7 @@ private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(a
 
 /** La carátula de un juego. Si aún no la tiene, pide que se descargue antes que las demás. */
 @Composable internal fun art(app: App, g: Game, cut: Int): Art? {
-    val k = remember(g.console, g.file) { app.covers.key(g) }
+    val k = remember(g.console, g.name) { app.covers.key(g) }
     val v by remember(k) { derivedStateOf { app.covers.version(k) } }
     var a by remember(k, v) { mutableStateOf(v?.let { app.covers.cached(k, it, cut) }) }
     LaunchedEffect(k, v) { val n = v; if (n == null) { delay(120); asking(app, listOf(g)) } else if (a == null) a = app.covers.load(k, n, cut) }
@@ -867,11 +867,11 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     Message(c.emulator, "Es el que recomendamos para ${c.name}. ${c.why}\n\n" + when {
         w != null -> w.text
         app.failed.isNotEmpty() -> app.failed + "."
-        on -> "Instalado" + app.versionOf(c)?.let { ", versión $it" }.orEmpty() + if (c.id in app.updates) ". Hay una más nueva." else "."
+        on -> "Instalado" + app.versionOf(c)?.let { ", versión $it" }.orEmpty() + if (c.id in app.lacking) ", pero falta la BIOS de tu consola: sin ella no se abre ningún juego." else if (c.id in app.updates) ". Hay una más nueva." else "."
         else -> "Va dentro de Inmedroid y se descarga del servidor oficial de Libretro. No aparecerá entre las apps de Android."
     }) {
         if (w != null) Bar(w.progress, Modifier.padding(5.dp, 8.dp).width(260.dp))
-        else { if (on) Pill(app, "options", "Ajustes"); Pill(app, "install", if (!on) "Instalar" else if (c.id in app.updates) "Actualizar" else "Buscar actualización", on); Pill(app, "back", "Volver", true) }
+        else { if (on) Pill(app, "options", "Ajustes"); if (on && c.id in BIOS) Pill(app, "bios", "Instalar BIOS"); Pill(app, "install", if (!on) "Instalar" else if (c.id in app.updates) "Actualizar" else "Buscar novedades", on); if ("back" in app.rows()[0]) Pill(app, "back", "Volver", true) }
     }
 }
 
@@ -889,7 +889,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
                 val c = CONSOLES[i]; val on = c.id in app.installed
                 Row(Modifier.weight(1f).item(app, "e:$i").then(if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).plate(l).padding(12.dp, if (fits) 0.dp else 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     ConsolePhoto(c.id, Modifier.size(34.dp), cut = 8)
-                    Column(Modifier.weight(1f)) { T(c.emulator, size = 14.sp, w = FontWeight.Bold); T(if (!available(CORES.getValue(c.id))) "No es compatible" else c.name + if (c.id in app.updates) " • hay novedades" else "", size = 12.sp, c = l.mut) }
+                    Column(Modifier.weight(1f)) { T(c.emulator, size = 14.sp, w = FontWeight.Bold); T(if (!available(CORES.getValue(c.id))) "No es compatible" else if (c.id in app.lacking) "Falta la BIOS" else c.name + if (c.id in app.updates) " • hay novedades" else "", size = 12.sp, c = l.mut) }
                     Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(if (on) Color(0xFF4CC26B) else l.mut.copy(alpha = .35f)))
                 }
             }

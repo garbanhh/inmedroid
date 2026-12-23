@@ -42,6 +42,10 @@ internal fun biosFor(console: String, file: String): String? {
         "nes" -> n.takeIf { it == "disksys.rom" }
         "gb", "gbc" -> n.takeIf { it == "gb_bios.bin" || it == "gbc_bios.bin" }
         "gba" -> n.takeIf { it == "gba_bios.bin" }
+        // Este núcleo distingue las mayúsculas.
+        "md" -> "bios_MD.bin".takeIf { it.equals(n, true) }
+        "sms" -> listOf("bios_E.sms", "bios_U.sms", "bios_J.sms").find { it.equals(n, true) }
+        "gg" -> n.takeIf { it == "bios.gg" }
         "ps1" -> n.takeIf { it.endsWith(".bin") && it.startsWith("scph") || it == "psxonpsp660.bin" }
         "nds" -> n.takeIf { it == "bios7.bin" || it == "bios9.bin" || it == "firmware.bin" }
         "dc" -> n.takeIf { it == "dc_boot.bin" || it == "dc_flash.bin" }?.let { "dc/$it" }
@@ -66,8 +70,8 @@ class Loader(private val ctx: Context, private val console: Console, private val
         }
         if (ext == "zip") return Loaded(unzip().path)
         if (ext == "7z") return Loaded(un7z().path)
-        if (console.id == "ps2" && File(PlayActivity.system(ctx), "pcsx2/bios").list().isNullOrEmpty())
-            throw Problem("PlayStation 2 necesita la BIOS de tu consola. Crea una carpeta llamada BIOS junto a las de tus juegos y copia ahí el archivo: suele llamarse «scph» y cinco números.")
+        if (BIOS[console.id]?.must == true && biosFiles(PlayActivity.system(ctx), console.id).isEmpty())
+            throw NoBios("${console.name} necesita la BIOS de tu consola: un archivo que suele llamarse «scph» y cinco números. Elígelo y se coloca solo en su sitio. Solo hay que hacerlo una vez.")
         if (console.id == "3ds" && open(uri).use { sealed(it.head()) })
             throw Problem("Este juego está cifrado: conserva la protección original de Nintendo, y ${console.emulator} solo abre los que no la llevan. No tiene que ver con que viniera comprimido.")
         if (!core.stream && !core.link) return Loaded(copy(uri, name).path)

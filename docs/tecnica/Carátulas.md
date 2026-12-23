@@ -19,7 +19,7 @@ Salen del [archivo de Libretro](https://github.com/libretro-thumbnails), que no 
 ## Cómo se guardan
 En la zona privada de la app, nunca en la carpeta de juegos. Se reducen a 600 píxeles de lado y se guardan en WEBP. Una colección de 7.000 juegos ocupa unos 450 MB. Siempre se dejan 300 MB libres.
 
-El nombre del archivo es un resumen (SHA-1) de la consola y el nombre del juego: así un juego renombrado busca la suya otra vez, y dos carpetas distintas comparten la misma.
+El nombre del archivo es un resumen (SHA-1) de la consola y el nombre del juego, que en uno descargado es el que tenía en la nube ([[D35 El juego se llama como en la nube]]): así un juego renombrado busca la suya otra vez, y dos carpetas distintas comparten la misma.
 
 ## Cuando algo falla
 - Un fallo suelto no para a las demás. Se reintenta a los 2, 4, 8… segundos.

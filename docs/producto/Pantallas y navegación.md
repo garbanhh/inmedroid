@@ -16,7 +16,7 @@ Arriba hay cinco pestañas: **Inicio, Consolas, Favoritos, Apps y Ajustes**, má
 | Cruceta | Mueve lo marcado |
 | A | Entrar, jugar o descargar |
 | B | Volver |
-| X | En Inicio y Favoritos, buscar. En una consola, cambia entre carátulas y lista. En Consolas, juego al azar |
+| X | En Inicio y Favoritos, buscar. En una consola, cambia entre carátulas y lista. En la lista de marcas, juego al azar. Sobre una consola, sus ajustes |
 | Y | Favorito. En Consolas, cambia entre todos los juegos, los instalados y los de la nube |
 | L1 / R1 | Pestaña o consola anterior y siguiente |
 | L2 / R2 | Salta a la letra anterior o siguiente en listas largas. En las versiones de un juego, de apartado en apartado |
@@ -33,12 +33,12 @@ Dentro de un juego los botones son del juego: ver [[Partida]].
 - **Favoritos**, con un filtro por consola.
 - **Apps.** Las de Android, por nombre o por uso. Con Y se ocultan.
 - **Ajustes.** Secciones a la izquierda y sus opciones a la derecha: Consola, Juegos, Nube, Carátulas, Aspecto, Apps e Información.
-- **Ajustes de un emulador.** En Ajustes → Juegos → Emuladores, con Y o con su botón «Ajustes». Pestañas que se cambian con L1 y R1, las mismas que jugando. → [[Ajustes de los emuladores]]
+- **Ajustes de un emulador.** En Consolas, con X sobre la consola; o en Ajustes → Juegos → Emuladores, con Y o con su botón «Ajustes». Ahí está también «Instalar BIOS»: [[D36 Instalar la BIOS con un botón]]. Pestañas que se cambian con L1 y R1, las mismas que jugando. → [[Ajustes de los emuladores]]
 - **Buscar.** Un teclado en pantalla, siempre entero, y los resultados al lado, de todas las consolas a la vez.
 
 ## Los dos temas
 En Ajustes → Aspecto → «Tema» se elige cómo se dibujan los menús: **Clásico**, el de fábrica, o **Con detalle**. Las pantallas y los botones son los mismos. Lo que cambia en «Con detalle»:
-- Inicio no lleva «Al azar» ni el contador de partidas. El juego al azar está en Consolas, con X.
+- Inicio no lleva «Al azar» ni el contador de partidas. El juego al azar está en la lista de marcas de Consolas, con X.
 - En Consolas se ve el año de cada una, en qué venían sus juegos, cuántos están aquí y cuántos en la nube.
 - Abajo, junto a la hora, sale cómo va la descarga.
 

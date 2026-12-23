@@ -22,7 +22,7 @@ private val RESET = Opt("app_reset", Tab.SYSTEM, "Volver a lo de fábrica", "Qui
  * Los ajustes de un emulador, repartidos en pantallas que se pasan con L1 y R1. Aquí está lo que hace cada botón; se dibuja con [BoardTabs] y [BoardPage].
  * Lo usan el menú del juego y el launcher. La pantalla [Tab.GAME], si la hay, la lleva el juego.
  */
-class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolean, private val say: (String) -> Unit = {}, private val changed: (Opt) -> Unit = {}) {
+class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolean, private val say: (String) -> Unit = {}, private val install: () -> Unit = {}, private val changed: (Opt) -> Unit = {}) {
     private var options by mutableStateOf(options + RESET)
     val tabs get() = Tab.entries.filter { t -> if (t == Tab.GAME) inGame else options.any { it.tab == t } }
     var tab by mutableStateOf(if (inGame) Tab.GAME else Tab.PICTURE); private set
@@ -31,6 +31,8 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
     var pick by mutableIntStateOf(-1); private set
     /** Los juegos de Wii tienen ajustes que los de GameCube no. */
     var wii by mutableStateOf(!inGame)
+    /** La BIOS de esta consola está puesta. */
+    var bios by mutableStateOf(false)
     /** Cambia con cada ajuste, para volver a leer los valores. */
     private var tick by mutableIntStateOf(0)
     /** Se ha cambiado algo desde que se abrió. */
@@ -70,9 +72,11 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
         options.forEachIndexed { i, o -> if (choices.value(o) != old[i]) changed(o) }
     }
     private fun set(o: Opt, v: String) { if (o !== RESET) edit { choices.set(o, v) } else if (v == "yes") { edit(choices::clear); say("Todo está como venía") } }
-    private fun step(o: Opt, d: Int) { if (o !== RESET) { val i = o.values.indexOfFirst { it.first == value(o) }; set(o, o.values[(i + d + o.values.size) % o.values.size].first) } }
+    private fun step(o: Opt, d: Int) { if (o !== RESET && o.key != BIOS_KEY) { val i = o.values.indexOfFirst { it.first == value(o) }; set(o, o.values[(i + d + o.values.size) % o.values.size].first) } }
     /** Con dos valores se cambia directamente; con más, se abre la lista. */
-    private fun choose(o: Opt) { if (o.values.size == 2 && o !== RESET) step(o, 1) else pick = o.values.indexOfFirst { it.first == value(o) }.coerceAtLeast(0) }
+    private fun choose(o: Opt) { if (o.key == BIOS_KEY) install() else if (o.values.size == 2 && o !== RESET) step(o, 1) else pick = o.values.indexOfFirst { it.first == value(o) }.coerceAtLeast(0) }
+    /** Cambia un ajuste desde fuera. */
+    fun put(o: Opt, v: String) = edit { choices.set(o, v) }
     fun tap(i: Int) { sel = i; rows.getOrNull(i)?.let(::choose) }
     fun tapValue(i: Int) { current?.let { set(it, it.values[i].first) }; pick = -1 }
     /** Pasa a los siguientes de la misma pantalla. */
@@ -163,7 +167,8 @@ private fun lines(space: Dp, n: Int): Pair<Int, Dp> { val fit = (space / LOW).to
         val i = page * fit + n; val on = i == sel; val v = b.value(o); val ink = if (on) l.bg else l.fg
         Row(Modifier.fillMaxWidth().height(size).clip(RoundedCornerShape(11.dp)).background(if (on) l.fg else Color.Transparent).press { b.tap(i) }.padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             T(o.name, size = 15.sp, w = FontWeight.Bold, c = ink)
-            if (o !== RESET) Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
+            if (o.key == BIOS_KEY) T(if (b.bios) "Puesta" else "Sin poner", Modifier.weight(1f), 14.sp, if (on) FontWeight.Bold else FontWeight.Normal, if (on) ink else l.mut, align = androidx.compose.ui.text.style.TextAlign.End)
+            else if (o !== RESET) Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
                 // Un punto marca lo que se ha cambiado.
                 if (v != o.def) Box(Modifier.padding(end = 7.dp).size(6.dp).clip(RoundedCornerShape(3.dp)).background(if (on) ink else l.accent))
                 T(if (on) "◀  ${o.label(v)}  ▶" else o.label(v), size = 14.sp, w = if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) ink else l.mut)

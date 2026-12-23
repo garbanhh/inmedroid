@@ -33,7 +33,7 @@ El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se
 Todas las listas van en el orden de `Library.ORDER`.
 
 ## Lo que se guarda
-La lista ya preparada va a `biblioteca.tsv`: consola, dirección, archivo, título y clave de orden. La de la nube va aparte: [[D32 La lista de la nube se guarda preparada]].
+La lista ya preparada va a `biblioteca.tsv`: consola, dirección, archivo, título, clave de orden y, si es distinto del archivo, el nombre que tenía en la nube ([[D35 El juego se llama como en la nube]]). La de la nube va aparte: [[D32 La lista de la nube se guarda preparada]].
 
 Si se aprende una marca nueva, o cambia la forma de poner los títulos (`LIST`, en `App.kt`), se ponen todos otra vez.
 

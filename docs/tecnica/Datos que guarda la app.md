@@ -15,7 +15,7 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Ajustes de cada emulador y de cada juego | `files/ajustes/` | Sí |
 | Emulador y disco elegidos en cada juego | `shared_prefs/partida.xml` | Sí |
 | Lista de juegos ya preparada | `files/biblioteca.tsv` | Sí |
-| Archivos que piden algunos emuladores, y BIOS copiadas | `files/system/` | Sí |
+| Archivos que piden algunos emuladores, y las BIOS instaladas | `files/system/` | Sí |
 | Cómo acabó la última partida, y si hay que reabrirla | `files/partida.txt` | Sí |
 | Partidas guardadas | `files/saves/` | Sí |
 | Emuladores | `files/cores/` | Sí |
@@ -24,7 +24,7 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Sesión de Telegram | `no_backup/telegram/sesion/` | No |
 | Lista de archivos del grupo | `no_backup/telegram/lista.tsv` | No |
 | Los juegos que salen de esa lista, ya preparados, con el número que une sus versiones y el orden de cada una | `no_backup/telegram/preparada.tsv` | No |
-| Juegos bajados de la nube | `no_backup/telegram/bajados.tsv` | No |
+| Juegos bajados de la nube: cuál es cada uno, qué archivos se crearon y cómo se llamaba allí | `no_backup/telegram/bajados.tsv` | No |
 | La pieza de Telegram | `no_backup/telegram/tdlib-1.8.71.so` | No |
 | Versión nueva a medio instalar | `cache/cartucho-nueva.apk` y `.dm` | No |
 | Juego que se está abriendo | `cache/juego/` | No |

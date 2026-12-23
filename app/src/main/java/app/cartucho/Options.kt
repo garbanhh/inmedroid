@@ -91,6 +91,7 @@ private fun Sheet.common(c: Console, k: Core, shakes: Boolean) {
  * Solo se prepara el que se va a usar.
  */
 fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean): List<Opt> = Sheet(PREFIXES[k.lib].orEmpty()).apply {
+    BIOS[c.id]?.let { system { pick(BIOS_KEY, "Instalar BIOS", it.about, "", "=") } }
     when (k.lib) {
         "nestopia" -> nes(); "gambatte" -> gameBoy(c.id == "gbc"); "mgba" -> advance(); "snes9x" -> superNintendo(); "genesis_plus_gx" -> sega(c.id)
         "fbneo" -> fbneo(); "mame2003_plus" -> mame(); "mednafen_vb" -> virtualBoy(); "mupen64plus_next_gles3" -> nintendo64(); "pcsx_rearmed" -> playStation()
@@ -100,6 +101,9 @@ fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean): List<Opt> = 
 }.all.sortedBy { it.tab } // Las propias del emulador quedan delante de las de la app, que son las mismas en todas.
 
 fun optionsOf(c: Console, k: Core, ctx: android.content.Context) = optionsOf(c, k, ctx.resources.displayMetrics.run { widthPixels > heightPixels * 1.5f }, ctx.getSystemService(android.os.Vibrator::class.java)?.hasVibrator() == true)
+
+/** No es un ajuste, sino un botón: abre el selector de archivos. */
+internal const val BIOS_KEY = "app_bios"
 
 /** Cómo empiezan los ajustes de cada emulador. */
 internal val PREFIXES = mapOf("nestopia" to "nestopia_", "gambatte" to "gambatte_", "mgba" to "mgba_", "snes9x" to "snes9x_", "genesis_plus_gx" to "genesis_plus_gx_", "fbneo" to "fbneo-",
@@ -176,7 +180,7 @@ private fun Sheet.advance() {
         flag("force_gbp", "Vibrar siempre", "Activa la vibración que algunos juegos tenían con el Game Boy Player.", false, yes = "ON", no = "OFF", reopen = true)
     }
     system {
-        flag("use_bios", "Usar la BIOS", "Si la has copiado en la carpeta BIOS, los juegos se comportan igual que en la consola.", true, yes = "ON", no = "OFF", fresh = true)
+        flag("use_bios", "Usar la BIOS", "Si la has instalado, los juegos se comportan igual que en la consola.", true, yes = "ON", no = "OFF", fresh = true)
         flag("skip_bios", "Saltar el logo", "Entra directo al juego.", false, yes = "ON", no = "OFF", fresh = true)
     }
 }
@@ -231,7 +235,7 @@ private fun Sheet.sega(id: String) {
     system {
         pick("region_detect", REGIONS, "Cámbiala si el juego dice que no es de tu zona. A veces también cambia el idioma.", "auto", "auto=Automática", "ntsc-u=América", "pal=Europa", "ntsc-j=Japón", fresh = true)
         pick("vdp_mode", "Velocidad de la tele", "Los juegos europeos iban más lentos. Con 60 Hz van como en América.", "auto", "auto=Automática", "60hz=60 Hz", "50hz=50 Hz", reopen = true)
-        flag("bios", "Logo al encender", "Enseña el arranque de la consola, si tienes su archivo en la carpeta BIOS.", false, fresh = true)
+        flag("bios", "Logo al encender", "Enseña el arranque de la consola, si has instalado su BIOS.", false, fresh = true)
         if (id == "md") pick("lock_on", "Cartucho encima", "Pone otro cartucho debajo del juego. Hace falta su archivo.", "disabled", "disabled=Ninguno", "sonic & knuckles=Sonic & Knuckles", "game genie=Game Genie", "action replay (pro)=Action Replay", fresh = true)
     }
 }

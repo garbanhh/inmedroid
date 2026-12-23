@@ -34,12 +34,22 @@ Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
 - **El Clásico no debe cambiar** al tocar el otro. Se comprueba con las mismas pantallas capturadas en la versión publicada y en la nueva, comparadas punto por punto: solo puede cambiar el reloj.
 - **Botones al azar.** Unos cientos de pulsaciones seguidas, sin A (para no descargar ni abrir nada) ni Start (el panel rápido puede abrir los ajustes de Android). Al acabar, el proceso tiene que ser el mismo.
 
+## Cambiar el tamaño de letra con la app abierta
+`settings put system font_scale 1.3`, y después `1.0`. La app tiene que seguir delante.
+
 ## Juegos de varios discos
 Que el menú diga «2 de 2» no basta: hay que mirar qué archivo tiene abierto el emulador. Se cambia de disco, se sale, se vuelve, y otra vez se mira:
 
     adb shell 'ls -l /proc/$(pidof app.cartucho:game)/fd'
 
 Probado así en PlayStation, Dreamcast y GameCube.
+
+## La BIOS
+No se usa ninguna de verdad. `BiosTest.kt` fabrica archivos con el tamaño y las marcas que se buscan, y en la consola virtual se hace igual: 8 KB para los discos de Famicom y 4 MB con `RESET` y `ROMVER` para PlayStation 2. Hay que probar también uno que no valga y uno comprimido.
+
+También hay que elegir el archivo con la app cerrada por Android a mitad (`am kill app.cartucho` con el selector abierto): al volver tiene que instalarse igual. Lleva apuntado para qué consola era.
+
+Las pantallas de PlayStation 2 se ven en la consola virtual haciendo que `available`, en `Emulators.kt`, diga siempre que sí. Solo en una copia de prueba: se deja como estaba antes de seguir.
 
 ## Medir el arranque
 «Juegos a la vista en…» cuenta desde que empezó el proceso, y al actualizar Android lo empieza antes de que se abra la app: sale un número enorme que no es verdad. Se cierra, se abre y se mide otra vez, o se mira `Displayed` en `logcat`.

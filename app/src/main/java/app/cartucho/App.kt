@@ -76,7 +76,7 @@ val SECTIONS = listOf(
  * la cruceta mueve la selección ([sel]) por esas filas, sin depender del foco de Android.
  */
 class App(private val ctx: Context, private val scope: CoroutineScope, private val host: Host) {
-    interface Host { fun pickFolder(); fun open(i: Intent); fun askHome(i: Intent); fun play(i: Intent): Boolean }
+    interface Host { fun pickFolder(); fun pickBios(); fun open(i: Intent); fun askHome(i: Intent); fun play(i: Intent): Boolean }
     /** Descarga o instalación en marcha. */
     class Work(val console: String, val text: String, val progress: Float)
 
@@ -311,16 +311,16 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     private fun load() = if (folder == null) emptyList() else runCatching {
         // Con el título ya puesto, si lo puso esta versión.
-        cache.useLines { s -> s.mapNotNull { l -> l.split('\t').let { if (it.size == 5 && fresh) Game(it[0], it[3], it[1], it[2], it[4]) else if (it.size == 5 || it.size == 3) Game(it[0], Classifier.title(it[2], it[0]), it[1], it[2]) else null } }.toList() }.sortedWith(Library.ORDER)
+        cache.useLines { s -> s.mapNotNull { l -> l.split('\t').let { val name = it.getOrElse(5) { _ -> it.getOrElse(2) { "" } }; if (it.size in 5..6 && fresh) Game(it[0], it[3], it[1], it[2], it[4], name) else if (it.size in 5..6 || it.size == 3) Game(it[0], Classifier.title(name, it[0]), it[1], it[2], name = name) else null } }.toList() }.sortedWith(Library.ORDER)
     }.getOrDefault(emptyList())
 
     private fun save(l: List<Game>) = runCatching {
-        prefs.edit { putInt("lista", LIST) }; cache.bufferedWriter().use { w -> l.forEach { if ('\t' !in it.file && '\n' !in it.file) w.append(it.console).append('\t').append(it.uri).append('\t').append(it.file).append('\t').append(it.title).append('\t').append(it.key).append('\n') } }
+        prefs.edit { putInt("lista", LIST) }; cache.bufferedWriter().use { w -> l.forEach { if ('\t' !in it.file && '\n' !in it.file) w.append(it.console).append('\t').append(it.uri).append('\t').append(it.file).append('\t').append(it.title).append('\t').append(it.key).apply { if (it.name != it.file) append('\t').append(it.name) }.append('\n') } }
     }
 
     /** Al volver de otra app: con bibliotecas grandes, solo si ha pasado un rato en proporción a lo que cuesta mirarla. */
     fun refreshIfOld() { if (System.currentTimeMillis() - lastScan > scanTime * 20) refresh() else checkInstalled() }
-    private fun checkInstalled() { installed = CONSOLES.filter { cores.has(CORES.getValue(it.id)) }.map { it.id }.toSet(); updates = updates intersect installed }
+    private fun checkInstalled() { installed = CONSOLES.filter { cores.has(CORES.getValue(it.id)) }.map { it.id }.toSet(); lacking = installed.filter { BIOS[it]?.must == true && biosFiles(PlayActivity.system(ctx), it).isEmpty() }.toSet(); updates = updates intersect installed }
 
     // ---- Emuladores ----
 
@@ -408,10 +408,31 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     /** Los del emulador de [console], mientras se están viendo. */
     var board by mutableStateOf<Board?>(null); private set
     private var optionsFrom = Screen.EMU
+    /** Emuladores instalados que no abren nada hasta que se pone la BIOS de la consola. */
+    var lacking by mutableStateOf<Set<String>>(emptySet()); private set
+    private var emuFrom = Screen.EMUS
+
+    /** Los ajustes de la consola elegida; si aún no tiene emulador, la pantalla para instalarlo. */
+    private fun openCore(c: Int = ci) { ci = c; if (console.id in installed) openOptions() else { emuFrom = screen; go(Screen.EMU) } }
 
     private fun openOptions() {
         val k = CORES.getValue(console.id); optionsFrom = screen
-        board = Board(Choices(Choices.dir(ctx), console.id, k.lib), optionsOf(console, k, ctx), false, ::say); go(Screen.OPTIONS)
+        board = Board(Choices(Choices.dir(ctx), console.id, k.lib), optionsOf(console, k, ctx), false, ::say, install = ::pickBios).also { showBios(it); if (console.id in lacking) it.show(Tab.SYSTEM) }; go(Screen.OPTIONS)
+    }
+    private fun showBios(b: Board) { b.bios = biosFiles(PlayActivity.system(ctx), console.id).isNotEmpty() }
+
+    /** Se apunta para qué consola es, por si Android cierra la app mientras se elige el archivo. */
+    private fun pickBios() { prefs.edit { putString("bios", console.id) }; host.pickBios() }
+    fun biosChosen(l: List<Uri>) {
+        val c = CONSOLES.find { it.id == prefs.getString("bios", "") } ?: return; if (l.isEmpty()) return
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { installBios(ctx, c, l) } }
+            r.onSuccess { t ->
+                val k = CORES.getValue(c.id); biosTurn(c.id, optionsOf(c, k, ctx))?.let { (o, v) -> board?.takeIf { screen == Screen.OPTIONS && console == c }?.put(o, v) ?: Choices(Choices.dir(ctx), c.id, k.lib).set(o, v) }
+                checkInstalled(); say(t)
+            }.onFailure { say(it.message.takeIf { _ -> it is Problem } ?: "No se ha podido instalar", 5000) }
+            if (console == c) board?.let(::showBios)
+        }
     }
 
     private fun gameProcess() = (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).runningAppProcesses.orEmpty().find { it.processName.endsWith(":game") }?.pid
@@ -478,16 +499,26 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     private suspend fun rebuild() = building.withLock {
         while (true) {
             if (Marks.known !== titled) { retitle(); continue }
+            if (rename()) continue
             val l = local; val r = cloud.remotes; val g = cloud.got; val p = picks
             if (madeOf.isNotEmpty() && madeOf[0] === l && madeOf[1] === r && madeOf[2] === g && madeOf[3] === p) break
             val n = withContext(Dispatchers.Default) { Index(l, blend(l, r.values, g), HashMap<String, Game>().apply { for ((from, to) in g) r[from]?.let { put(to, it.game) } }, p) }
             if (l === local) { madeOf = listOf(l, r, g, p); lib = n; settle() }
         }
     }
+    /** Los juegos descargados se llaman como en la nube, aunque dentro de su .zip viniera otro nombre. Devuelve si ha cambiado alguno. */
+    private suspend fun rename(): Boolean {
+        val n = cloud.names; val l = local; if (n.isEmpty()) return false
+        val new = l.mapNotNull { g -> n[g.uri]?.takeIf { it.isNotEmpty() && it != g.name }?.let { g to g.named(it) } }; if (new.isEmpty()) return false
+        val by = new.associate { it.first.uri to it.second }; for ((a, b) in new) covers.hand(a, b)
+        val all = withContext(Dispatchers.Default) { l.map { by[it.uri] ?: it }.sortedWith(Library.ORDER) }
+        if (l === local) { local = all; withContext(Dispatchers.IO) { save(all) } }
+        return true
+    }
     /** Se ha aprendido una marca nueva: los títulos guardados aún la llevan. */
     private suspend fun retitle() {
         val m = Marks.known; val l = local; var n = 0
-        val new = withContext(Dispatchers.Default) { l.map { g -> val t = Classifier.title(g.file, g.console); if (t == g.title) g else { n++; Game(g.console, t, g.uri, g.file) } }.sortedWith(Library.ORDER) }
+        val new = withContext(Dispatchers.Default) { l.map { g -> val t = Classifier.title(g.name, g.console); if (t == g.title) g else { n++; Game(g.console, t, g.uri, g.file, name = g.name) } }.sortedWith(Library.ORDER) }
         if (l !== local) return
         titled = m; if (n > 0) { local = new; withContext(Dispatchers.IO) { save(new) } }
         // Con el nombre limpio pueden salir carátulas que antes no se encontraban.
@@ -526,7 +557,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         val v = (lib[from] ?: lib[to])?.takeIf { lib.files(it).size > 1 }?.let { g -> lib.versions(g).firstOrNull { g in it.games } }
         say("${r.title}: " + if (v != null && v.games.any { it.remote && it.uri != from }) "ya está el disco ${v.games.indexOfFirst { it.uri == from || it.uri == to } + 1} de ${v.games.size}" else "listo para jugar", 4000)
         swapFav(from, to); scope.launch {
-            put(if (local.any { it.uri == to }) local else (local + Game(c, Classifier.title(file, c), to, file)).sortedWith(Library.ORDER))
+            put(if (local.any { it.uri == to }) local else (local + Game(c, r.title, to, file, name = r.file)).sortedWith(Library.ORDER))
             // Si ya se tenía otra versión, se juega a la que se acaba de pedir. La lista guardada aún no lo lleva.
             lib[to]?.let { pick(discsOf(it)[0]) }; fresh = false; refresh()
         }
@@ -704,7 +735,9 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Screen.PASS -> secretKeys.map { r -> r.map { "p:$it" } } + listOf(listOf("p:case", "p: ", "p:del", "p:ok"))
             Screen.TOPICS -> shownTopics().map { "tp:${it.id}" }.chunked(emuColumns).ifEmpty { listOf(listOf("back")) }
             Screen.TOPIC -> (CONSOLES.indices.map { "tc:$it" } + "tc:none").chunked(3)
-            Screen.EMU -> listOf(if (work?.console == console.id) listOf("back") else listOfNotNull("options".takeIf { console.id in installed }, "install", "back"))
+            // Con el botón de la BIOS no cabe el de volver, que para eso está la B.
+            Screen.EMU -> { val on = console.id in installed; val bios = on && console.id in BIOS
+                listOf(if (work?.console == console.id) listOf("back") else listOfNotNull("options".takeIf { on }, "bios".takeIf { bios }, "install", "back".takeIf { !bios })) }
             Screen.OPTIONS -> listOf(listOf("board"))
             Screen.CREDITS -> listOf(listOf("back"))
             Screen.UPDATE -> listOf(if (updating == null && release != null) listOf("doupdate", "back") else listOf("back"))
@@ -919,7 +952,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             id.startsWith("g:") -> gameOf(id)?.let(::openGame)
             id.startsWith("v:") -> versionOf(id)?.let(::choose)
             id.startsWith("c:") -> { select(id); openConsole() }
-            id.startsWith("e:") -> { ci = id.drop(2).toInt(); go(Screen.EMU) }
+            id.startsWith("e:") -> { ci = id.drop(2).toInt(); emuFrom = Screen.EMUS; go(Screen.EMU) }
             id.startsWith("s:") -> cycle(id.drop(2), 1)
             id == "k:del" -> write(query.dropLast(1))
             id.startsWith("k:") -> if (query.length < 24) write(query + id.drop(2))
@@ -949,6 +982,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 "quick" -> openQuick()
                 "emus" -> go(Screen.EMUS)
                 "options" -> openOptions()
+                "bios" -> pickBios()
                 "sethome" -> askHome()
                 "sys" -> host.open(Intent(AndroidSettings.ACTION_SETTINGS))
                 "q:wifi" -> host.open(device.wifiIntent())
@@ -987,8 +1021,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Screen.GAME -> go(from)
             Screen.VERSIONS -> { val f = versionsFrom; leaveVersions(); if (f == Screen.GAME && game?.let(::choosy) == true) select("versions") }
             Screen.COVER -> { lookJob?.cancel(); go(Screen.GAME); select("cover") }
-            Screen.EMU -> if (next != null) { next = null; go(Screen.GAME); select("play") } else { val i = ci; go(Screen.EMUS); select("e:$i") }
-            Screen.OPTIONS -> { val i = ci; go(optionsFrom); select(if (optionsFrom == Screen.EMU) "options" else "e:$i") }
+            Screen.EMU -> if (next != null) { next = null; go(Screen.GAME); select("play") } else { val i = ci; go(emuFrom); if (emuFrom == Screen.EMUS) select("e:$i") }
+            Screen.OPTIONS -> { val i = ci; go(optionsFrom); if (optionsFrom != Screen.CONSOLES) select(if (optionsFrom == Screen.EMU) "options" else "e:$i") }
             Screen.LIBRARY, Screen.EMPTY -> list(true)
             Screen.CONSOLES -> if (inside) list(false) else go(Screen.HOME)
             Screen.CREDITS, Screen.EMUS, Screen.CLOUD -> go(Screen.SETTINGS)
@@ -1034,9 +1068,9 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Key.A -> activate(sel)
             Key.B -> back()
             Key.L -> side(-1); Key.R -> side(1)
-            Key.X -> if (screen == Screen.VERSIONS) drop() else if (screen == Screen.LIBRARY) cycle("games", 1) else if (screen == Screen.APPS) { cycle("apps", 1); say("Apps " + SETTINGS.first { it.id == "apps" }.options[option("apps")].lowercase()) } else if (screen == Screen.HOME || screen == Screen.FAVS) openSearch() else if (screen == Screen.CONSOLES) random((if (inside) hereOf(console) else shownConsoles().flatMap { hereOf(CONSOLES[it]) }).ifEmpty { titles })
+            Key.X -> if (screen == Screen.VERSIONS) drop() else if (screen == Screen.LIBRARY) cycle("games", 1) else if (screen == Screen.APPS) { cycle("apps", 1); say("Apps " + SETTINGS.first { it.id == "apps" }.options[option("apps")].lowercase()) } else if (screen == Screen.HOME || screen == Screen.FAVS) openSearch() else if (screen == Screen.CONSOLES) { if (inside) openCore() else random(shownConsoles().flatMap { hereOf(CONSOLES[it]) }.ifEmpty { titles }) }
             Key.L2 -> letter(-1); Key.R2 -> letter(1)
-            Key.Y -> if (screen == Screen.EMUS) { if (sel.startsWith("e:")) { ci = sel.drop(2).toInt(); if (console.id in installed) openOptions() else go(Screen.EMU) } } else if (screen == Screen.CONSOLES) { if (cloudy) cycle("cloud", 1) } else appOf(sel)?.let(::appMenu) ?: (gameOf(sel) ?: game.takeIf { screen == Screen.GAME || screen == Screen.LIBRARY || screen == Screen.VERSIONS })?.let(::favourite)
+            Key.Y -> if (screen == Screen.EMUS) { if (sel.startsWith("e:")) openCore(sel.drop(2).toInt()) } else if (screen == Screen.CONSOLES) { if (cloudy) cycle("cloud", 1) } else appOf(sel)?.let(::appMenu) ?: (gameOf(sel) ?: game.takeIf { screen == Screen.GAME || screen == Screen.LIBRARY || screen == Screen.VERSIONS })?.let(::favourite)
             Key.START -> if (screen == Screen.QUICK) closeQuick() else if (screen != Screen.WELCOME && screen != Screen.ASKHOME) openQuick()
             Key.SELECT -> goHome()
         }

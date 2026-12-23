@@ -35,5 +35,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.15 Miles de juegos bien puestos]] | 23-12-2026 | Títulos limpios y menos memoria con 110.000 archivos |
 | [[v0.16 Un tema con más detalle]] | 23-12-2026 | Tema «Con detalle» en Aspecto |
 | [[v0.17 Un juego, todas sus versiones]] | 23-12-2026 | Cada juego sale una vez y se elige versión |
+| [[v0.18 La BIOS con un botón]] | 23-12-2026 | La BIOS se instala eligiéndola, y los juegos conservan su nombre |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

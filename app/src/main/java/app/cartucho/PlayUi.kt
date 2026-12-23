@@ -28,7 +28,10 @@ import java.util.Locale
                 p.error.isNotEmpty() -> Column(Modifier.fillMaxSize().background(Color(0xFF0F0F10)).padding(40.dp, 20.dp), Arrangement.Center) {
                     T("No se puede abrir ${p.title}", size = 28.sp, w = FontWeight.Black, lines = 2)
                     T(p.error, Modifier.padding(top = 10.dp, bottom = 16.dp).widthIn(max = 560.dp), 16.sp, lines = 8)
-                    Row(Modifier.clip(RoundedCornerShape(21.dp)).background(Color.White).clickable { p.choose(0) }.padding(18.dp, 9.dp)) { T("Volver", w = FontWeight.Bold, c = Color.Black) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { p.items.forEachIndexed { i, id ->
+                        val on = i == p.sel
+                        Box(Modifier.clip(RoundedCornerShape(21.dp)).background(if (on) Color.White else Color(0xFF232326)).clickable { p.choose(i) }.padding(18.dp, 9.dp)) { T(if (id == "bios") "Instalar BIOS" else "Volver", w = FontWeight.Bold, c = if (on) Color.Black else Color.White) }
+                    } }
                 }
                 p.progress != null -> Column(Modifier.fillMaxSize().background(Color(c.dark)), Arrangement.Center, Alignment.CenterHorizontally) {
                     ConsolePhoto(c.id, Modifier.height(120.dp))
@@ -39,7 +42,7 @@ import java.util.Locale
                 p.info.isNotEmpty() -> T(p.info, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(7.dp)).background(Color(0x99000000)).padding(7.dp, 2.dp), 12.sp, FontWeight.Bold)
             }
             // Con el menú abierto sale abajo, para no tapar las pestañas.
-            if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(if (p.menu) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp, if (p.menu) 5.dp else 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
+            if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(if (p.menu || p.error.isNotEmpty()) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp, if (p.menu) 5.dp else 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
         }
     }
 }

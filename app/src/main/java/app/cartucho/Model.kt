@@ -12,7 +12,10 @@ class Console(
 )
 
 /** [key] es el título en mayúsculas y sin acentos: sirve para ordenar y buscar rápido entre miles de juegos. */
-data class Game(val console: String, val title: String, val uri: String, val file: String, val key: String = plain(title)) {
+data class Game(val console: String, val title: String, val uri: String, val file: String, val key: String = plain(title),
+    /** Con qué nombre se conoce: de él salen el título, la carátula y la versión. Suele ser el del archivo; uno sacado de un .zip de la nube conserva el que tenía allí. */
+    val name: String = file) {
+    fun named(n: String) = if (n == name) this else Game(console, Classifier.title(n, console), uri, file, name = n)
     /** De qué juego es una versión: ver [bond]. Se calcula la primera vez que hace falta, o viene de la lista preparada. */
     @Volatile var bond = 0L
         get() { if (field == 0L) field = bond(console, key); return field }

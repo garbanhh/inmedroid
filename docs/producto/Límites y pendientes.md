@@ -22,6 +22,10 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Los juegos de GameCube, Wii y PlayStation 2 partidos en `.rar` | Ocupan más de 4 GB y no caben en la consola virtual. Se ha probado con archivos pequeños hechos igual: [[Descargas de la nube]] |
 | La velocidad y la memoria con más de 100.000 archivos en la nube | Solo hay medidas de la consola virtual, aunque ya con un grupo de verdad: [[Rendimiento]] |
 
+## Las BIOS
+- Probado con archivos inventados, que tienen el tamaño y las marcas de los de verdad. En la consola virtual se ha visto entera la de los discos de Famicom; de la de PlayStation 2, hasta que queda en su sitio. Falta abrir un juego de PlayStation 2 en la consola real.
+- La de Master System se pone para las tres zonas si su nombre no dice de cuál es.
+
 ## Lo que no hacen los ajustes
 - Desde el launcher solo salen los del emulador principal. Los de MAME 2003-Plus y Citra, jugando.
 - Saltar imágenes «solo cuando haga falta» existe en PSP y Dreamcast. En las demás haría falta ampliar LibretroDroid: [[Ajustes de los emuladores]].
@@ -33,12 +37,16 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 ## Lo que no hace el tema «Con detalle»
 - No hace caso al tamaño de letra de Android: [[D33 Un tema con más detalle]].
 
+## Con la letra de Android grande
+- En el tema Clásico, en 640×480 y con la letra al 130 %, la pestaña «Ajustes» y algún texto de Inicio salen cortados. Con la letra normal cabe todo.
+
 ## Por decidir
 - **Qué tema viene de fábrica.** Por ahora, el Clásico.
 
 ## Lo que no hacen las versiones
 - El idioma sale del nombre del archivo. «(Europe)» no dice si trae español, y muchos juegos de Wii y de Arcade no dicen nada.
 - Un mismo juego con dos nombres («Mega Man» y «Rockman») sale dos veces: [[D34 Un juego, todas sus versiones]].
+- Un juego que no vino de la nube y se llama como su código («SLUS-20265») sale con el código: [[D35 El juego se llama como en la nube]].
 - En PlayStation 2 los discos se pasan juntos al emulador, que dice aceptarlo, pero no se ha podido probar.
 
 ## Ideas apuntadas

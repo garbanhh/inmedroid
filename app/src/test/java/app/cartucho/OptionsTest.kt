@@ -31,6 +31,7 @@ class OptionsTest {
             l.groupBy { it.key }.filter { it.value.size > 1 }.forEach { bad += "$at: repetido ${it.key}" }
             l.groupBy { it.tab to it.name }.filter { it.value.size > 1 }.forEach { bad += "$at: dos se llaman ${it.key}" }
             l.forEachIndexed { i, o ->
+                if (o.key == BIOS_KEY) return@forEachIndexed // Es un botón.
                 if (o.values.size < 2 || o.def !in o.values.map { it.first }) bad += "$at: ${o.key} sin el valor de fábrica"
                 if (o.values.map { it.second }.toSet().size != o.values.size) bad += "$at: ${o.key} tiene dos valores con el mismo nombre"
                 // El que manda va antes y en la misma pantalla; si no, no se entendería por qué aparece.

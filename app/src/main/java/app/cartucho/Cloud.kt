@@ -94,7 +94,7 @@ internal fun unline(s: String): Remote {
     return Remote(Game(f[0], f[1], "$CLOUD$topic/${posts[0].id}", file, f[2]).also { it.bond = f[6].toLong(36); it.rank = f[7].toInt() }, f[4].toLong(), posts)
 }
 
-private fun stem(g: Game) = g.console + "/" + g.file.substringBeforeLast('.').lowercase()
+private fun stem(g: Game) = g.console + "/" + g.name.substringBeforeLast('.').lowercase()
 
 /** Junta los juegos de la consola con los del grupo que aún no están en ella. [got]: los ya descargados y dónde quedó cada uno. */
 internal fun blend(local: List<Game>, cloud: Collection<Remote>, got: Map<String, String>): List<Game> {
@@ -117,6 +117,13 @@ internal suspend fun nested(c: Console, i: InputStream, peek: Boolean, use: susp
     // Quien lee uno de los archivos lo cierra al acabar, y eso no puede cerrar el .zip entero.
     val z = java.util.zip.ZipInputStream(i)
     while (true) { val e = z.nextEntry ?: return; if (e.isDirectory) continue; use(e.name) { object : java.io.FilterInputStream(z) { override fun close() {} } }; if (peek && Classifier.file(baseName(e.name), c) == c) return }
+}
+
+/** Recorre lo que hay dentro de un archivo comprimido; si va en varias partes, son todas las de [l]. [kind]: zip, 7z o rar. */
+internal suspend fun unpacked(l: List<java.io.File>, kind: String, use: suspend (String, () -> InputStream) -> Unit) = when (kind) {
+    "rar" -> Rar.each(l, use)
+    "zip" -> java.util.zip.ZipFile(l[0]).use { z -> for (e in z.entries()) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
+    else -> org.apache.commons.compress.archivers.sevenz.SevenZFile.builder().setFile(l[0]).get().use { z -> while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) use(e.name) { object : InputStream() { override fun read() = z.read(); override fun read(b: ByteArray, i: Int, n: Int) = z.read(b, i, n) } } } }
 }
 
 internal fun wanted(c: Console, name: String) = baseName(name).let { n -> !n.startsWith(".") && (Classifier.file(n, c) == c || ext(n) in TRACKS) }

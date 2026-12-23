@@ -56,6 +56,17 @@ class CloudTest {
         assertSame(here, blend(here, emptyList(), emptyMap()))
     }
 
+    /** El que por dentro del .zip se llamaba con un código sigue llamándose como en la nube, con su misma carátula. */
+    @Test fun conservaElNombre() {
+        val r = remotes(listOf(p(2, "Agente Secreto (Europe).7z")), mapOf(2 to c("ps2"))).single().game
+        val raw = Game("ps2", "SLUS-20265", "content://9", "SLUS-20265.iso"); val g = raw.named(r.file)
+        assertEquals("Agente Secreto", g.title); assertEquals("SLUS-20265.iso", g.file); assertEquals(r.key, g.key)
+        assertEquals(coverKey(r.console, r.name), coverKey(g.console, g.name)); assertEquals(Edition.of(r).name, Edition.of(g).name)
+        assertSame(g, g.named(r.file)); assertEquals(raw.file, raw.name)
+        // Sin saber de dónde salió, por el nombre se ve que ya está en la consola.
+        assertEquals(listOf(g), blend(listOf(g), remotes(listOf(p(2, "Agente Secreto (Europe).7z")), mapOf(2 to c("ps2"))), emptyMap()))
+    }
+
     @Test fun comprimidos() {
         assertTrue(packed(c("ps1"), "a.7z")); assertFalse(packed(c("snes"), "a.7z")); assertFalse(packed(c("ps1"), "a.chd"))
         assertEquals(listOf(true, true, false, false, false), listOf("Juego/juego.cue", "Juego/pista 1.bin", "leeme.txt", "foto.jpg", ".oculto.cue").map { wanted(c("ps1"), it) })

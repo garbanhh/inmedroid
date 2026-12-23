@@ -1,0 +1,134 @@
+package app.cartucho
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.InputStream
+import java.util.zip.ZipInputStream
+
+/**
+ * El programa de arranque de una consola de verdad. No viene con la app ni se busca en internet: lo pone quien la usa.
+ * Aquí solo están las consolas en las que ponerlo cambia algo. [must]: sin él no se abre ningún juego. [turn]: el ajuste que hay que activar para que se note.
+ */
+class Bios(val must: Boolean, val about: String, val turn: Pair<String, String>? = null)
+
+internal val BIOS = mapOf(
+    "ps2" to Bios(true, "Sin ella no se abre ningún juego. El archivo de tu consola suele llamarse «scph» y cinco números."),
+    "nes" to Bios(false, "Solo la piden los juegos de disco de Famicom, los .fds. El archivo se llama «disksys.rom»."),
+    "arcade" to Bios(false, "La piden los juegos de Neo Geo y de alguna placa más. Es un .zip, como «neogeo.zip»."),
+    "ps1" to Bios(false, "No hace falta, pero con ella va bien algún juego más. Suele llamarse «scph» y cuatro números."),
+    "dc" to Bios(false, "No hace falta. Son dos archivos, «dc_boot.bin» y «dc_flash.bin», y puedes elegir los dos a la vez."),
+    "gba" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «gba_bios.bin»."),
+    "gb" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «gb_bios.bin»."),
+    "gbc" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «gbc_bios.bin»."),
+    "md" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «bios_MD.bin».", "bios" to "enabled"),
+    "sms" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo suele llamarse «bios_E.sms».", "bios" to "enabled"),
+    "gg" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «bios.gg».", "bios" to "enabled"),
+)
+
+/** El ajuste que hay que activar después de ponerla, para que se note, y su valor. */
+internal fun biosTurn(console: String, l: List<Opt>): Pair<Opt, String>? = BIOS[console]?.turn?.let { (k, v) -> l.find { it.key != BIOS_KEY && it.key.endsWith("_$k") }?.let { it to v } }
+
+/** El juego no se puede abrir porque falta la BIOS: se ofrece ponerla ahí mismo. */
+class NoBios(message: String) : Problem(message)
+
+/** Carpeta donde cada núcleo busca las suyas, dentro de la de archivos del sistema. */
+private fun folderOf(console: String) = when (console) { "ps2" -> "pcsx2/bios"; "dc" -> "dc"; "arcade" -> "fbneo"; else -> "." }
+
+private const val MB = 1 shl 20
+/** Ninguna BIOS suelta ocupa más. */
+private const val MOST = 8 * MB
+/** Lo más que se copia de lo que elija el usuario: puede ser un archivo comprimido con varias. */
+private const val LIMIT = 200L * MB
+
+/** Las que ya están puestas. Las de PS2 llevan al lado archivos pequeños, que solos no sirven. */
+internal fun biosFiles(system: File, console: String): List<File> =
+    File(system, folderOf(console)).listFiles().orEmpty().filter { it.isFile && biosFor(console, it.name) != null && (console != "ps2" || it.length() >= 4 * MB) }
+
+private fun ByteArray.starts(vararg x: Int) = size >= x.size && x.indices.all { this[it].toInt() and 255 == x[it] }
+/** Si [t] aparece en los primeros [until] bytes, en una posición múltiplo de [step]. */
+private fun ByteArray.has(t: String, until: Int = size, step: Int = 1): Boolean {
+    val x = t.toByteArray(Charsets.ISO_8859_1); var i = 0; val end = minOf(until, size) - x.size
+    while (i <= end) { var k = 0; while (k < x.size && this[i + k] == x[k]) k++; if (k == x.size) return true; i += step }
+    return false
+}
+private val ByteArray.packed get() = when { starts(0x50, 0x4B, 3, 4) -> "zip"; starts(0x37, 0x7A, 0xBC, 0xAF) -> "7z"; starts(0x52, 0x61, 0x72, 0x21) -> "rar"; else -> "" }
+
+/** Una BIOS de PS2 lleva dentro un índice que empieza por RESET y nombra su versión. Es lo mismo que comprueba el emulador. */
+private fun ps2(b: ByteArray) = b.size in 4 * MB..8 * MB && b.has("RESET\u0000", MB / 2, 16) && b.has("ROMVER\u0000", MB / 2, 16)
+private fun ps1(b: ByteArray) = b.size == MB / 2 && (b.has("Sony Computer Entertainment") || b.has("Realtime Kernel"))
+
+/** Un nombre corto y sin nada raro, para los archivos que no se llaman como de costumbre. */
+private fun plainName(n: String) = n.substringBeforeLast('.').filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(20)
+
+/**
+ * Dónde hay que guardar un archivo que ha elegido el usuario; en ningún sitio si no es una BIOS de esa consola.
+ * Se mira lo que lleva dentro, porque el nombre puede ser cualquiera.
+ */
+internal fun biosFrom(console: String, file: String, b: ByteArray): List<String> {
+    val n = baseName(file).lowercase()
+    // Cada zona tenía la suya, y no se sabe de cuál es por dentro: si el nombre no lo dice, vale para las tres.
+    if (console == "sms") return if (b.size !in 8192..MB / 2 || b.size.countOneBits() != 1) emptyList() else biosFor(console, n)?.let(::listOf) ?: listOf("bios_E.sms", "bios_U.sms", "bios_J.sms")
+    return listOfNotNull(when (console) {
+        "nes" -> "disksys.rom".takeIf { b.size == 8192 && !b.starts(0x4E, 0x45, 0x53) }
+        "gb", "gbc" -> if (!b.starts(0x31, 0xFE, 0xFF)) null else if (b.size == 256) "gb_bios.bin" else if (b.size == 2304) "gbc_bios.bin" else null
+        "gba" -> "gba_bios.bin".takeIf { b.size == 16384 && b.starts(0x18, 0, 0, 0xEA) }
+        "md" -> "bios_MD.bin".takeIf { b.size == 2048 && b.has("SEGA") }
+        "gg" -> "bios.gg".takeIf { b.size == 1024 }
+        "ps1" -> if (!ps1(b)) null else biosFor(console, n) ?: "scph${plainName(n)}.bin"
+        "dc" -> if (b.size == 2 * MB) "dc/dc_boot.bin" else if (b.size == MB / 8) "dc/dc_flash.bin" else null
+        "ps2" -> if (ps2(b)) biosFor(console, n) ?: "pcsx2/bios/ps2-${plainName(n)}.bin" else biosFor(console, n)?.takeIf { b.size < 4 * MB && n.substringAfterLast('.') !in setOf("bin", "rom") }
+        "arcade" -> if (b.packed != "zip") null else {
+            // El navegador le pone un número si ya se había descargado antes: «neogeo (1).zip».
+            val own = n.removeSuffix(".zip").replace(Regex("\\s*\\(\\d+\\)$"), "").takeIf { it in BOARDS }
+            (own ?: inside(b).let { l -> if ("sfix.sfix" in l || "000-lo.lo" in l) "neogeo" else if (l.any { it.startsWith("pgm_") }) "pgm" else null })?.let { "fbneo/$it.zip" }
+        }
+        else -> null
+    })
+}
+private fun inside(zip: ByteArray) = runCatching { ZipInputStream(ByteArrayInputStream(zip)).use { z -> generateSequence { z.nextEntry }.map { baseName(it.name).lowercase() }.toSet() } }.getOrDefault(emptySet())
+
+/** Lee [i] entero si no pasa de lo que ocupa una BIOS. */
+private fun small(i: InputStream): ByteArray? {
+    val o = java.io.ByteArrayOutputStream(); val b = ByteArray(1 shl 16)
+    while (true) { val n = i.read(b); if (n < 0) return o.toByteArray(); if (o.size() + n > MOST) return null; o.write(b, 0, n) }
+}
+
+/**
+ * Pone la BIOS que ha elegido el usuario donde la busca el núcleo; si viene comprimida, la saca. Los archivos elegidos no se tocan.
+ * Devuelve lo que hay que contarle, y falla con un [Problem] si ninguno sirve.
+ */
+internal suspend fun installBios(ctx: Context, console: Console, picked: List<Uri>): String {
+    val system = PlayActivity.system(ctx); val cr = ctx.contentResolver; val id = console.id; val put = LinkedHashSet<String>(); var other = false; var full = false
+    fun keep(name: String, b: ByteArray) {
+        if (id == "ps2" && ps1(b)) other = true
+        for (to in biosFrom(id, name, b)) {
+            val f = File(system, to); f.parentFile!!.mkdirs(); val part = File(f.path + ".parte")
+            // Hasta que está entera lleva otro nombre: un núcleo no puede encontrarse media.
+            try { part.writeBytes(b); if (!part.renameTo(f)) throw java.io.IOException("renombrar") } finally { part.delete() }
+            put += to
+        }
+    }
+    for (u in picked) {
+        val name = runCatching { cr.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull() ?: u.lastPathSegment.orEmpty()
+        val tmp = File(ctx.cacheDir, "bios.tmp")
+        try {
+            val whole = (cr.openInputStream(u) ?: throw Problem("No se puede leer ese archivo")).use { i -> tmp.outputStream().use { o ->
+                val b = ByteArray(1 shl 17); var n = 0L; while (n <= LIMIT) { val r = i.read(b); if (r < 0) break; o.write(b, 0, r); n += r }; n <= LIMIT
+            } }
+            if (!whole) { full = true; continue }
+            val head = tmp.inputStream().use { val b = ByteArray(8); it.read(b); b }; val had = put.size
+            if (tmp.length() <= MOST) keep(name, tmp.readBytes())
+            // Un .zip de Arcade es la propia BIOS: solo se abre si no lo era.
+            if (put.size == had && head.packed.isNotEmpty()) unpacked(listOf(tmp), head.packed) { n, i -> small(i())?.let { keep(n, it) } }
+        } catch (e: Problem) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "bios", e); throw Problem("No se puede leer ese archivo. Puede estar dañado") } finally { tmp.delete() }
+    }
+    if (biosFiles(system, id).isNotEmpty() && put.isNotEmpty()) return "BIOS de ${console.name} instalada"
+    throw Problem(when {
+        other -> "Esa BIOS es de la primera PlayStation. Hace falta la de PlayStation 2"
+        full -> "Ese archivo es demasiado grande para ser una BIOS"
+        else -> "Ese archivo no es una BIOS de ${console.name}"
+    })
+}

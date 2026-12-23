@@ -10,7 +10,7 @@ import java.net.URL
 import java.util.zip.ZipInputStream
 
 /** Error que se puede enseñar tal cual a quien usa la app. */
-class Problem(message: String) : Exception(message)
+open class Problem(message: String) : Exception(message)
 
 /** Suma SHA-256 de un archivo: dice si ha llegado entero y es el que tiene que ser. */
 internal fun sum(f: File): String {

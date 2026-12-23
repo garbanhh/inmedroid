@@ -141,7 +141,7 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
     /** Por qué está parado, para contarlo en Ajustes. */
     var trouble by mutableStateOf(""); private set
 
-    fun key(g: Game) = coverKey(g.console, g.file)
+    fun key(g: Game) = coverKey(g.console, g.name)
     private fun file(k: String) = File(dir, "$k.webp")
     /** Número de la imagen guardada, o null si no tiene. */
     fun version(k: String) = have[k]
@@ -331,7 +331,7 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
         // Los juegos de disquete de Famicom y los de Wii comparten consola con otros, pero tienen su propio estante.
         if (g.file.endsWith(".fds", true) || g.uri.contains("fds%2F", true) || g.file.endsWith(".wbfs", true)) l.reversed() else l
     }
-    private fun namesOf(g: Game) = if (g.console == "arcade") Arcade.names(g.file).ifEmpty { listOf(g.title) } else listOf(labelOf(g.file, g.console).let { n -> if (n.substringAfterLast('.', "").lowercase() in EXTENSIONS) n.substringBeforeLast('.') else n })
+    private fun namesOf(g: Game) = if (g.console == "arcade") Arcade.names(g.file).ifEmpty { listOf(g.title) } else listOf(labelOf(g.name, g.console).let { n -> if (n.substringAfterLast('.', "").lowercase() in EXTENSIONS) n.substringBeforeLast('.') else n })
 
     /** La carátula de un juego: primero la del mismo nombre, luego una casi igual y, si no, su pantalla de título. */
     private suspend fun find(g: Game): Choice? {
@@ -393,6 +393,11 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
     suspend fun choose(g: Game, c: Choice) {
         val a = preview(c) ?: throw IOException("sin imagen"); val k = key(g)
         withContext(Dispatchers.IO) { store(k, a, !g.remote); if (synchronized(this@Covers) { none.remove(k) } != null) saveNone() }
+    }
+    /** Un juego pasa a conocerse por otro nombre: si [to] aún no tiene carátula, se queda con la que tenía. */
+    suspend fun hand(from: Game, to: Game) {
+        val a = key(from); val b = key(to); if (a == b || a !in have || b in have) return
+        if (withContext(Dispatchers.IO) { file(b).parentFile!!.mkdirs(); file(a).renameTo(file(b)) }) { have.remove(a); have[b] = 0 }
     }
     suspend fun remove(g: Game) { val k = key(g); if (have.remove(k) != null && !g.remote) got--; val less = withContext(Dispatchers.IO) { val f = file(k); f.length().also { f.delete(); mark(k, 0) } }; if (bytes >= 0) bytes -= less }
 

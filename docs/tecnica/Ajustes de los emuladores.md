@@ -11,7 +11,7 @@ Cada emulador tiene los suyos, repartidos en pestañas. Por qué son así: [[D28
 
 ## Dónde se ven
 - **Jugando:** en el menú de la partida, a la derecha de «Partida». Se cambian para todos los juegos de la consola o solo para ese, con Y.
-- **Sin jugar:** Ajustes → Juegos → Emuladores → Y, o el botón «Ajustes» de cada uno. Ahí son siempre para todos los juegos.
+- **Sin jugar:** en Consolas, con X sobre una consola. También en Ajustes → Juegos → Emuladores, con Y o con el botón «Ajustes» de cada uno. Ahí son siempre para todos los juegos.
 
 | Pestaña | Qué lleva |
 |---|---|
@@ -20,7 +20,7 @@ Cada emulador tiene los suyos, repartidos en pestañas. Por qué son así: [[D28
 | Velocidad | Saltar imágenes, potencia, cargas rápidas |
 | Sonido | Calidad, canales, micrófono, sonido del juego y retraso |
 | Mando | Joysticks, zona muerta, vibración, botones cambiados y botón automático |
-| Consola | Idioma, región, modelo, BIOS, datos en pantalla y volver a lo de fábrica |
+| Consola | «Instalar BIOS» en las consolas que la usan, idioma, región, modelo, datos en pantalla y volver a lo de fábrica |
 
 Una pestaña sin nada que elegir no sale: en NES no hay «Velocidad».
 
@@ -56,6 +56,11 @@ Una función por emulador, con una línea por ajuste: clave, nombre, explicació
 2. Añadir la línea en la función de su emulador, con una explicación que quepa en dos líneas de 640×480.
 3. **Comprobar que hace algo dentro de nuestra app** (ver abajo).
 4. Pasar las pruebas: `OptionsTest` avisa si no existe, si el valor de fábrica no es ese o si no cabe.
+
+## «Instalar BIOS» no es un ajuste
+Es un botón dentro del tablero (`BIOS_KEY`): no guarda ningún valor, abre el selector de archivos y a su lado dice si está puesta. «Volver a lo de fábrica» no la quita. → [[D36 Instalar la BIOS con un botón]]
+
+Hasta la 0.17, «Logo al encender» de las consolas de Sega no hacía nada: pedía un archivo que no había manera de poner. Ahora la BIOS se puede instalar, y al hacerlo se activa.
 
 ## Los que no se han puesto porque no harían nada
 LibretroDroid no le da al emulador todo lo que da RetroArch. Un ajuste que dependa de eso saldría en el menú y no cambiaría nada:

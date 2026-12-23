@@ -1,0 +1,63 @@
+package app.cartucho
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/** Con archivos inventados: tienen el tamaño y las marcas de los de verdad, y nada más. */
+class BiosTest {
+    private fun biosFrom(console: String, file: String, b: ByteArray) = app.cartucho.biosFrom(console, file, b).singleOrNull()
+    private val mb = 1 shl 20
+    private fun made(size: Int, vararg at: Pair<Int, String>) = ByteArray(size).also { b -> for ((i, t) in at) t.toByteArray(Charsets.ISO_8859_1).copyInto(b, i) }
+    private fun bytes(size: Int, vararg x: Int) = ByteArray(size).also { b -> x.forEachIndexed { i, v -> b[i] = v.toByte() } }
+    private fun zip(vararg n: String) = ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { z -> n.forEach { z.putNextEntry(ZipEntry(it)); z.write(1) } } }.toByteArray()
+    private val two = made(4 * mb, 0x2700 to "RESET\u0000", 0x2720 to "ROMVER\u0000")
+    private val one = made(mb / 2, 0x108 to "Sony Computer Entertainment Inc.")
+
+    @Test fun play2() {
+        assertEquals("pcsx2/bios/scph-70004_bios_v12_eur_200.bin", biosFrom("ps2", "SCPH-70004_BIOS_V12_EUR_200.BIN", two))
+        // Con cualquier otro nombre también vale, y se guarda con uno que luego se reconoce.
+        val to = biosFrom("ps2", "Mi BIOS (Europa).rom0", two)!!
+        assertEquals("pcsx2/bios/ps2-mibioseuropa.bin", to); assertEquals(to, biosFor("ps2", baseName(to)))
+        assertNull(biosFrom("ps2", "scph1001.bin", one)); assertNull(biosFrom("ps2", "scph-70004.bin", ByteArray(4 * mb)))
+        assertNull(biosFrom("ps2", "SCPH-70004.bin", ByteArray(100)))
+        assertEquals("pcsx2/bios/scph-70004.nvm", biosFrom("ps2", "SCPH-70004.nvm", ByteArray(1024)))
+    }
+
+    @Test fun lasDemas() {
+        assertEquals("scph5501.bin", biosFrom("ps1", "SCPH5501.BIN", one)); assertEquals("scphplay.bin", biosFrom("ps1", "Play.bin", one)); assertNull(biosFrom("ps1", "scph5501.bin", two))
+        assertEquals("scphplay.bin", biosFor("ps1", "scphplay.bin"))
+        assertEquals("disksys.rom", biosFrom("nes", "FDS bios.bin", ByteArray(8192))); assertNull(biosFrom("nes", "disksys.rom", ByteArray(40976)))
+        assertEquals("gba_bios.bin", biosFrom("gba", "x.bin", bytes(16384, 0x18, 0, 0, 0xEA))); assertNull(biosFrom("gba", "gba_bios.bin", ByteArray(16384)))
+        assertEquals("gb_bios.bin", biosFrom("gb", "dmg.bin", bytes(256, 0x31, 0xFE, 0xFF))); assertEquals("gbc_bios.bin", biosFrom("gb", "cgb.bin", bytes(2304, 0x31, 0xFE, 0xFF)))
+        assertEquals("dc/dc_boot.bin", biosFrom("dc", "boot.bin", ByteArray(2 * mb))); assertEquals("dc/dc_flash.bin", biosFrom("dc", "flash.bin", ByteArray(131072)))
+        assertEquals("bios_MD.bin", biosFrom("md", "tmss.md", made(2048, 0x100 to "SEGA"))); assertEquals("bios.gg", biosFrom("gg", "gg.bin", ByteArray(1024)))
+        assertEquals("bios_U.sms", biosFrom("sms", "BIOS_U.sms", ByteArray(8192))); assertEquals(3, app.cartucho.biosFrom("sms", "sms.bin", ByteArray(131072)).size); assertNull(biosFrom("sms", "a.sms", ByteArray(9000)))
+        assertNull(biosFrom("snes", "bios.bin", ByteArray(8192)))
+    }
+
+    @Test fun recreativas() {
+        assertEquals("fbneo/neogeo.zip", biosFrom("arcade", "neogeo (1).zip", zip("a"))); assertEquals("fbneo/neogeo.zip", biosFrom("arcade", "bios.zip", zip("sp-s2.sp1", "sfix.sfix")))
+        assertEquals("fbneo/pgm.zip", biosFrom("arcade", "placa.zip", zip("pgm_m01s.rom"))); assertNull(biosFrom("arcade", "sf2.zip", zip("sf2.03"))); assertNull(biosFrom("arcade", "neogeo.zip", ByteArray(50)))
+    }
+
+    @Test fun lasQueYaEstan() {
+        val d = kotlin.io.path.createTempDirectory().toFile(); val p = File(d, "pcsx2/bios").apply { mkdirs() }
+        File(p, "scph-70004.nvm").writeBytes(ByteArray(1024)); File(d, "scph5501.bin").writeBytes(one)
+        // Lo que deja el emulador al lado no es una BIOS.
+        assertTrue(biosFiles(d, "ps2").isEmpty()); assertEquals(1, biosFiles(d, "ps1").size); assertTrue(biosFiles(d, "nes").isEmpty())
+        File(p, "scph-70004.bin").writeBytes(two); assertEquals(1, biosFiles(d, "ps2").size); d.deleteRecursively()
+    }
+
+    @Test fun ajuste() {
+        for ((id, b) in BIOS) {
+            val c = CONSOLES.first { it.id == id }; val l = optionsOf(c, CORES.getValue(id), false, false)
+            assertEquals(id, BIOS_KEY, l.first { it.tab == Tab.SYSTEM }.key); assertTrue("$id: ${b.about.length}", b.about.length <= 110)
+            if (b.turn != null) { val (o, v) = biosTurn(id, l)!!; assertTrue(o.key != BIOS_KEY && o.values.any { it.first == v }) }
+        }
+        assertTrue(optionsOf(CONSOLES.first { it.id == "snes" }, CORES.getValue("snes"), false, false).none { it.key == BIOS_KEY })
+    }
+}
