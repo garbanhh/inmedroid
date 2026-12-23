@@ -18,7 +18,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Segunda optimización, para bibliotecas de 41.000 juegos. → [[Rendimiento]]
 - Se descubre que la lista de lo que Android prepara estaba caducada. → [[D27 Preparar la app al instalarla]]
 - Todo junto es la [[v0.13 Ligera y con joystick derecho]]. Se dio el visto bueno para publicarla con las notas, y se comprobó la actualización desde la 0.12.
-- Ajustes de cada emulador, en pestañas. → [[D28 Ajustes por pestañas]] y [[D29 Un ajuste nunca deja un juego sin abrir]]. Es la [[v0.14 Ajustes de cada emulador]].
+- Ajustes de cada emulador, en pestañas. → [[D28 Ajustes por pestañas]] y [[D29 Un ajuste nunca deja un juego sin abrir]]. Es la [[v0.14 Ajustes de cada emulador]], publicada y comprobada la actualización desde la 0.13.
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]
