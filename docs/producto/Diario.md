@@ -36,6 +36,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Al usarla se vio que los ajustes pasaban de un juego a otro. Ahora empiezan siendo solo de cada juego. → [[D40 Cada juego con sus ajustes]], para la [[v0.20 Cada juego con sus ajustes]]
 - Un botón que busca los mejores ajustes de cada juego midiéndolo en la propia consola. → [[D41 Optimizar midiendo en la propia consola]], [[Optimizar un juego]]
 - Al probarlo salieron tres fallos que ya estaban y no eran suyos: dos de Nintendo 64 y uno al cerrarse un juego. → [[Problemas y soluciones]]
+- Publicada la 0.20 y comprobada la actualización desde la 0.19.
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]
