@@ -195,6 +195,7 @@ class PlayActivity : ComponentActivity() {
         val v = game ?: return
         if (frames == 5 && intent.hasExtra("ajustes")) { v.getVariables().forEach { android.util.Log.i("Ajustes", "${it.key} = ${it.value} | ${it.description}") }; v.getControllers().forEachIndexed { p, l -> android.util.Log.i("Ajustes", "mando $p: " + l.joinToString { "${it.id} ${it.description}" }) } }
         if (frames == 1 && console.id == "gc") wii = v.getControllers().any { l -> l.any { it.description?.contains("wiimote", true) == true } }
+        if (frames == 1) { plugged.clear(); plug(0) }
         if (frames == 1 && core.pad.isNotEmpty()) runCatching {
             v.getControllers().forEachIndexed { port, l -> l.find { it.description?.contains(core.pad, true) == true }?.let { v.setControllerType(port, it.id) } }
         }
@@ -274,7 +275,7 @@ class PlayActivity : ComponentActivity() {
 
     private fun openMenu() {
         val v = game; if (v == null || frames < WARM || menu) { if (v == null) exit(); return }
-        held.toList().forEach { key(it, false, 0) }; capture()
+        release(); capture()
         val w = 480; val small = Bitmap.createBitmap(w, (w * v.height / v.width).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         sel = 0; disc = inserted; menu = true
         runCatching { PixelCopy.request(v, small, { r -> if (r == PixelCopy.SUCCESS) shot = small; run() }, Handler(Looper.getMainLooper())) }.onFailure { run() }
@@ -317,16 +318,33 @@ class PlayActivity : ComponentActivity() {
 
     // ---- Botones ----
 
-    private val held = LinkedHashSet<Int>()
+    /** Botones apretados en cada jugador. */
+    private val held = LinkedHashSet<Pair<Int, Int>>()
+    private val pads by lazy { Pads(console.id in Pads.ALONE) }
 
     private fun key(code: Int, down: Boolean, port: Int) {
-        if (down) held += code else held -= code
+        if (down) { held += port to code; plug(port) } else held -= port to code
         var k = code
         if (swap) k = SWAP[k] ?: k
         game?.sendKeyEvent(if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, core.map[k] ?: k, port)
     }
 
-    private fun port(e: android.view.InputEvent) = ((e.device?.controllerNumber ?: 0) - 1).coerceIn(0, 3)
+    /** Los teclados y botones sueltos (número 0) son siempre del jugador 1; los mandos, según [Pads]. */
+    private fun port(e: android.view.InputEvent, press: Boolean) = e.device.let { d ->
+        if (d == null || d.controllerNumber == 0) 0 else pads.port(if (android.os.Build.VERSION.SDK_INT >= 29 && !d.isExternal) Pads.BUILT_IN else d.descriptor, press)
+    }
+
+    private val plugged = HashSet<Int>()
+
+    /** Conecta el mando de un jugador en los emuladores que lo piden. El tipo 1 es el mando normal; el de Wii lo decide el ajuste del menú. */
+    private fun plug(port: Int) { val v = game ?: return; if (core.plug && frames > 0 && plugged.add(port)) v.queueEvent { v.setControllerType(port, 1) } }
+
+    /** Suelta todo antes de abrir el menú: lo que se suelte con él abierto ya no llega al juego. */
+    private fun release() {
+        held.toList().forEach { (p, k) -> key(k, false, p) }
+        val v = game ?: return
+        for (p in 0 until Pads.MAX) for (s in listOf(GLRetroView.MOTION_SOURCE_DPAD, GLRetroView.MOTION_SOURCE_ANALOG_LEFT, GLRetroView.MOTION_SOURCE_ANALOG_RIGHT)) v.sendMotionEvent(s, 0f, 0f, p)
+    }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
@@ -334,9 +352,10 @@ class PlayActivity : ComponentActivity() {
         val k = KEYS[e.keyCode] ?: return super.dispatchKeyEvent(e)
         if (menu || error.isNotEmpty()) { if (down) menuKey(k, e.repeatCount > 0); return true }
         if (e.repeatCount > 0) return true
-        key(k, down, port(e))
+        val p = port(e, down) ?: return true
+        key(k, down, p)
         // Select y Start a la vez: el menú, por si la consola no tiene botón Atrás.
-        if (down && KeyEvent.KEYCODE_BUTTON_SELECT in held && KeyEvent.KEYCODE_BUTTON_START in held) openMenu()
+        if (down && p to KeyEvent.KEYCODE_BUTTON_SELECT in held && p to KeyEvent.KEYCODE_BUTTON_START in held) openMenu()
         return true
     }
 
@@ -367,12 +386,16 @@ class PlayActivity : ComponentActivity() {
             stick = dx to dy; return true
         }
         stick = dx to dy
-        val v = game ?: return true; val p = port(e)
+        val left = maxOf(ax(MotionEvent.AXIS_LTRIGGER), ax(MotionEvent.AXIS_BRAKE)); val right = maxOf(ax(MotionEvent.AXIS_RTRIGGER), ax(MotionEvent.AXIS_GAS))
+        // Una palanca que tiembla sin que nadie la toque no cuenta como apretar algo.
+        val press = dx != 0 || dy != 0 || left > .5f || right > .5f || listOf(lx, ly, ax(MotionEvent.AXIS_Z), ax(MotionEvent.AXIS_RZ)).any { abs(it) > .5f }
+        val v = game ?: return true; val p = port(e, press) ?: return true
+        if (press) plug(p)
         v.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, dx.toFloat(), dy.toFloat(), p)
         if (core.analog) v.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, lx, ly, p)
         v.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, ax(MotionEvent.AXIS_Z), ax(MotionEvent.AXIS_RZ), p)
-        for ((k, t) in listOf(KeyEvent.KEYCODE_BUTTON_L2 to maxOf(ax(MotionEvent.AXIS_LTRIGGER), ax(MotionEvent.AXIS_BRAKE)), KeyEvent.KEYCODE_BUTTON_R2 to maxOf(ax(MotionEvent.AXIS_RTRIGGER), ax(MotionEvent.AXIS_GAS))))
-            if ((t > .5f) != (k in held)) key(k, t > .5f, p)
+        for ((k, t) in listOf(KeyEvent.KEYCODE_BUTTON_L2 to left, KeyEvent.KEYCODE_BUTTON_R2 to right))
+            if ((t > .5f) != (p to k in held)) key(k, t > .5f, p)
         return true
     }
 

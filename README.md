@@ -5,6 +5,8 @@
 Una pantalla de inicio para consolas portátiles con Android que hace fácil jugar a lo retro: eliges tu carpeta de juegos y ella sola los ordena por consola, prepara el emulador de cada una y busca las carátulas.
 
 - Todo se maneja con los botones de la consola, sin desplazar la pantalla.
+- Las consolas van por marcas: eliges Nintendo, Sega, Sony o Arcade en la lista de la izquierda, y a la derecha ves sus consolas y sus juegos.
+- Si guardas juegos en la nube, eliges si se ven todos, solo los instalados o solo los de la nube.
 - Los emuladores funcionan dentro de la app. Se descargan solos la primera vez que hacen falta.
 - La partida se guarda al salir y sigue donde estaba.
 - Puede traer los juegos que guardas en un grupo de Telegram, de uno en uno y cuando los eliges.
@@ -28,7 +30,7 @@ Si tienes una copia de tus juegos en un grupo de Telegram, con un tema por conso
 
 1. En [my.telegram.org](https://my.telegram.org), entra con tu número y abre «API development tools». Rellena el nombre con `Inmedroid` y elige Android.
 2. Copia los dos datos que salen, `api_id` y `api_hash`, en un archivo llamado `telegram.txt` dentro de tu carpeta de juegos. Son como una contraseña: no los compartas.
-3. En la app, abre Ajustes → Telegram → Juegos de Telegram y lee el código con el móvil (en Telegram, Ajustes → Dispositivos).
+3. En la app, abre Ajustes → Nube → Telegram y lee el código con el móvil (en Telegram, Ajustes → Dispositivos).
 
 - **Solo lee.** La app no puede escribir, cambiar ni borrar nada en Telegram: lo que puede pedir está en una lista cerrada, en [Td.kt](app/src/main/java/app/cartucho/Td.kt).
 - **Solo grupos tuyos o pequeños y privados.** Aparecen los grupos y canales que has creado o administras, y los grupos privados de hasta 100 personas en los que estás, como uno de amigos. Los grupos públicos, los canales de otros y los grupos grandes no aparecen.

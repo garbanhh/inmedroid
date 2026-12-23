@@ -112,7 +112,7 @@ private fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"),
     val shown = app.shownTopics()
     Cells(app, shown.map { "tp:${it.id}" }, app.topicLines) { i ->
         val c = app.cloud.consoleOf(shown[i])
-        if (c != null) ConsolePhoto(c.id, Modifier.size(26.dp), icon = true)
+        if (c != null) ConsolePhoto(c.id, Modifier.size(26.dp), cut = 8)
         Column(Modifier.weight(1f)) { T(shown[i].name, size = 14.sp, w = FontWeight.Bold, c = if (c == null) l.mut else l.fg); T(c?.name ?: "Sin consola", size = 12.sp, c = l.mut) }
     }
 }
@@ -122,7 +122,7 @@ private fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"),
     T("¿De qué consola es «${app.topic?.name}»?", Modifier.padding(start = 6.dp), 17.sp, FontWeight.Bold)
     val ids = CONSOLES.indices.map { "tc:$it" } + "tc:none"
     Cells(app, ids, (ids.size + 2) / 3, 3) { i ->
-        val c = CONSOLES.getOrNull(i); if (c != null) ConsolePhoto(c.id, Modifier.size(26.dp), icon = true)
+        val c = CONSOLES.getOrNull(i); if (c != null) ConsolePhoto(c.id, Modifier.size(26.dp), cut = 8)
         T(if (c == null) "Ninguna" else if (app.emuColumns < 3) c.short else c.name, Modifier.weight(1f), 14.sp, FontWeight.Bold)
         if (c == now) Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(l.accent))
     }

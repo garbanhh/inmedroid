@@ -61,6 +61,8 @@ class Core(val lib: String, val ratio: Float, val options: Map<String, String> =
     val name: String = "", val alt: Core? = null,
     /** Juegos de varios gigas: el núcleo los lee donde están, a través de [Puente]. */
     val link: Boolean = false,
+    /** No asigna los botones hasta que se le dice qué mandos hay conectados. */
+    val plug: Boolean = false,
     /** Archivos propios del emulador, que se descargan con él. */
     val extra: Extra? = null,
     /** Ajuste de la definición de la imagen, con sus valores para normal, doble y triple. */
@@ -101,7 +103,7 @@ val CORES: Map<String, Core> = run {
         // "vblank_pacing": sin él, los juegos de 30 imágenes por segundo van al doble de velocidad y el sonido llega a golpes.
         "dc" to Core("flycast", 4 / 3f, mapOf("reicast_vblank_pacing" to "enabled", "reicast_per_content_vmus" to "VMU A1"), analog = true, link = true, map = mapOf(a to b, b to a, x to y, y to x),
             sharp = "reicast_internal_resolution" to listOf("640x480", "1280x960", "1920x1440")),
-        "gc" to Core("dolphin", 4 / 3f, analog = true, link = true, extra = Extra(zip = "Dolphin"),
+        "gc" to Core("dolphin", 4 / 3f, analog = true, link = true, plug = true, extra = Extra(zip = "Dolphin"),
             sharp = "dolphin_efb_scale" to listOf("1", "2", "3"),
             layout = "dolphin_wiimote_default_device" to listOf("Wiimote y Nunchuk" to "nunchuk", "Wiimote de lado" to "sideways", "Wiimote" to "upright", "Mando clásico" to "classic_pro", "Mando de GameCube" to "gamecube")),
         // LibretroDroid pinta con OpenGL; sin este ajuste usaría Vulkan.

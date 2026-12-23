@@ -81,6 +81,18 @@ val CONSOLES = listOf(
         setOf("3ds", "cci", "cxi", "3dsx", "zcci", "zcxi", "z3dsx"), emptySet(), setOf("3ds", "n3ds", "nintendo3ds")),
 )
 
+/** Una marca y sus consolas (posiciones en [CONSOLES]), de la más antigua a la más nueva. */
+class Brand(val name: String, val color: Long, val dark: Long, vararg ids: String) {
+    val consoles = ids.map { id -> CONSOLES.indexOfFirst { it.id == id } }
+}
+
+val BRANDS = listOf(
+    Brand("Nintendo", 0xFFD92A32, 0xFF6B1418, "nes", "gb", "snes", "vb", "n64", "gbc", "gba", "gc", "nds", "3ds"),
+    Brand("Sega", 0xFF1B6FD0, 0xFF0D3768, "sms", "md", "gg", "dc"),
+    Brand("Sony", 0xFF666B7A, 0xFF2F323A, "ps1", "ps2", "psp"),
+    Brand("Arcade", 0xFFD08A12, 0xFF75490A, "arcade"),
+)
+
 object Classifier {
     private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 

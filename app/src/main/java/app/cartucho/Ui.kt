@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -56,25 +57,27 @@ private val Ink = Color(0xFF1D1A16)
 ) = BasicText(s, m, TextStyle(color = c, fontSize = size, fontWeight = w, textAlign = align, lineHeight = size * 1.2f, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, shadow = if (shade) Shadow(Color(0x99000000), Offset(0f, 2f), 8f) else null), maxLines = lines, overflow = TextOverflow.Ellipsis)
 
 /** Marco de selección + toque + desplazamiento automático hasta el elemento elegido. */
-@Composable internal fun Modifier.item(app: App, id: String, r: Dp = 12.dp, scroll: Boolean = true, ring: Boolean = true): Modifier {
+@Composable internal fun Modifier.item(app: App, id: String, r: Dp = 12.dp, scroll: Boolean = true, ring: Boolean = true, mark: Color = LocalLook.current.fg): Modifier {
     // Al moverse solo se vuelven a dibujar el que deja de estar marcado y el nuevo, no la pantalla entera.
     val on by remember(id) { derivedStateOf { app.sel == id } }; val req = remember { BringIntoViewRequester() }
     if (scroll) LaunchedEffect(on) { if (on) req.bringIntoView() }
     return this.bringIntoViewRequester(req)
-        .then(if (ring) Modifier.border(2.5.dp, if (on) LocalLook.current.fg else Color.Transparent, RoundedCornerShape(r + 4.dp)).padding(5.dp) else Modifier.padding(2.dp))
+        .then(if (ring) Modifier.border(2.5.dp, if (on) mark else Color.Transparent, RoundedCornerShape(r + 4.dp)).padding(5.dp) else Modifier.padding(2.dp))
         .clip(RoundedCornerShape(r))
         .clickable(remember { MutableInteractionSource() }, null) { app.select(id); app.activate(id) }
 }
 
 @Composable fun Ui(app: App) {
     val c = app.console
-    val accent = when (app.option("accent")) { 1 -> Color(0xFF7A4BD1); 2 -> Color(0xFF2F6FD6); 3 -> Color(0xFF23855A); 4 -> Color(0xFFC2611A); 5 -> Color(0xFFC03445); else -> Color(c.color) }; val dark = Color(c.dark)
+    val accent = when (app.option("accent")) { 1 -> Color(0xFF7A4BD1); 2 -> Color(0xFF2F6FD6); 3 -> Color(0xFF23855A); 4 -> Color(0xFFC2611A); 5 -> Color(0xFFC03445); else -> Color(if (app.shown == Screen.CONSOLES && !app.inside) BRANDS[app.brand].color else c.color) }; val dark = Color(if (app.shown == Screen.CONSOLES && !app.inside) BRANDS[app.brand].dark else c.dark)
     val style = app.option("look")
     val look = remember(style, accent, dark) { when (style) {
         1 -> Look(Color(0xFFF4F2EC), Ink, Color.White, Color(0xFF5F5A52), accent, dark)
         2 -> Look(dark, Color.White, Color(0x44000000), Color(0xCCFFFFFF), accent, dark)
         else -> Look(Color(0xFF0F0F10), Color.White, Color(0xFF232326), Color(0xFFA9A9AE), accent, dark)
     } }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(app.loaded) { if (app.loaded) { delay(600); warmBrand(app, app.brand, ctx) } }
     CompositionLocalProvider(LocalLook provides look) {
         BoxWithConstraints(Modifier.fillMaxSize().background(look.bg).displayCutoutPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
             val wide = maxWidth > 560.dp
@@ -86,7 +89,7 @@ private val Ink = Color(0xFF1D1A16)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (app.shown) {
                         Screen.HOME -> Home(app)
-                        Screen.CONSOLES -> Consoles(app)
+                        Screen.CONSOLES, Screen.LIBRARY -> if (app.shown == Screen.LIBRARY && app.option("games") == 1) GameList(app) else Browse(app)
                         Screen.FAVS -> if (app.favourites().isEmpty()) Message("Aún no tienes favoritos", "Pulsa Y sobre cualquier juego y aparecerá aquí.") else Favourites(app)
                         Screen.APPS -> Apps(app)
                         Screen.APP -> AppMenu(app)
@@ -97,7 +100,6 @@ private val Ink = Color(0xFF1D1A16)
                         Screen.EMUS -> Emulators(app)
                         Screen.SETTINGS -> Settings(app)
                         Screen.SEARCH -> Search(app)
-                        Screen.LIBRARY -> if (app.option("view") == 1) Grid(app, app.libGames(), false) else GameList(app)
                         Screen.GAME -> GameDetail(app)
                         Screen.COVER -> CoverPicker(app)
                         Screen.CLOUD -> CloudScreen(app)
@@ -132,7 +134,8 @@ private val Ink = Color(0xFF1D1A16)
 @Composable private fun Top(app: App, wide: Boolean) {
     val l = LocalLook.current; val d = app.device
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val s = app.shown
+        // Con las carátulas al lado de la lista de consolas, se sigue dentro de «Consolas».
+        val s = if (app.shown == Screen.LIBRARY && app.option("games") == 0) Screen.CONSOLES else app.shown
         BoxWithConstraints(Modifier.weight(1f)) {
         // En pantallas estrechas la letra encoge lo justo para que se vean siempre todas las pestañas.
         val fit = (maxWidth.value / (415 * androidx.compose.ui.platform.LocalDensity.current.fontScale)).coerceIn(.65f, 1f)
@@ -151,7 +154,7 @@ private val Ink = Color(0xFF1D1A16)
                 Screen.COVER -> if (wide) "Carátula de " + app.game?.title.orEmpty() else "Carátula"
                 Screen.EMUS -> "Emuladores"
                 Screen.APP -> "Apps"
-                else -> app.console.name + if (s != Screen.LIBRARY) "" else when (app.filter) { "rec" -> " • Recientes"; "fav" -> " • Favoritos"; "here" -> " • En la consola"; else -> "" }
+                else -> app.console.name + if (s != Screen.LIBRARY) "" else listOf("", " • Instalados", " • En la nube")[app.show]
             }, Modifier.padding(10.dp, 6.dp), 18.sp, FontWeight.Bold)
         } }
         if (s.tab != null) Box(Modifier.item(app, "search", 8.dp).padding(4.dp, 2.dp)) { Icon("search", l.fg) }
@@ -165,15 +168,24 @@ private val Ink = Color(0xFF1D1A16)
     }
 }
 
+private val SHOWS = SETTINGS.first { it.id == "cloud" }.options
+
 /** Panel rápido: se abre con Start o tocando el wifi y la batería. */
 @Composable private fun Quick(app: App, m: Modifier) {
     val l = LocalLook.current; val d = app.device
+    // En las pantallas bajas, el título y el espacio libre dejan sitio a los botones: todo tiene que verse sin desplazarse.
+    val tight = app.cloudy && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 380
     Box(Modifier.fillMaxSize().background(l.bg.copy(alpha = .72f)).clickable(remember { MutableInteractionSource() }, null) { app.closeQuick() })
-    Column(m.widthIn(max = 380.dp).clip(RoundedCornerShape(20.dp)).background(l.card).border(1.dp, l.mut.copy(alpha = .3f), RoundedCornerShape(20.dp))
+    Column(m.widthIn(max = 380.dp).clip(RoundedCornerShape(20.dp)).background(l.bg).background(l.card).border(1.dp, l.mut.copy(alpha = .3f), RoundedCornerShape(20.dp))
         .clickable(remember { MutableInteractionSource() }, null) {}.verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Row(Modifier.padding(8.dp, 2.dp, 8.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (!tight) Row(Modifier.padding(8.dp, 2.dp, 8.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             T("Ajustes rápidos", Modifier.weight(1f), 18.sp, FontWeight.Bold)
             BatteryIcon(d.battery, d.charging, l.fg); T("${d.battery}%" + if (d.charging) " • cargando" else "", size = 14.sp)
+        }
+        // Qué juegos se ven: así se puede cambiar desde cualquier lista.
+        if (app.cloudy) Row(Modifier.item(app, "show", 14.dp).fillMaxWidth().background(if (app.show != 0) l.accent else l.mut.copy(alpha = .16f)).padding(12.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            val c = if (app.show != 0) Color.White else l.fg
+            Icon("cloud", c, 22.dp); T("Mostrar juegos", Modifier.weight(1f), w = FontWeight.Bold, c = c); T(SHOWS[app.show], Modifier.padding(vertical = 2.dp), size = 14.sp, c = c)
         }
         Row {
             Tile(app, "q:wifi", "Wifi", d.netText, d.net == Net.WIFI, Modifier.weight(1f)) { WifiIcon(d.net, d.bars, d.online, it, 22.dp) }
@@ -185,7 +197,7 @@ private val Ink = Color(0xFF1D1A16)
             Tile(app, "q:air", "Modo avión", if (d.airplane) "Encendido" else "Apagado", d.airplane, Modifier.weight(1f)) { Icon("plane", it, 22.dp) }
             Tile(app, "sys", "Android", "Todos los ajustes", false, Modifier.weight(1f)) { Icon("tune", it, 22.dp) }
         }
-        T(d.free, Modifier.padding(8.dp, 6.dp, 8.dp, 0.dp), 13.sp, c = l.mut)
+        if (!tight) T(d.free, Modifier.padding(8.dp, 6.dp, 8.dp, 0.dp), 13.sp, c = l.mut)
     }
 }
 
@@ -222,6 +234,7 @@ private val Ink = Color(0xFF1D1A16)
     val g = app.gameOf(app.sel)
     val where = when {
         app.appOf(app.sel) != null -> app.appOf(app.sel)!!.name
+        app.screen == Screen.CONSOLES && !app.inside -> BRANDS[app.brand].name
         app.screen == Screen.CONSOLES -> app.shownConsoles().let { "${app.console.short}, ${it.indexOf(app.ci) + 1} de ${it.size}" }
         app.screen == Screen.LIBRARY && g != null -> app.libGames().let { "${app.console.short}, ${it.indexOf(g) + 1} de ${it.size}" }
         app.screen == Screen.QUICK || app.screen == Screen.APP || app.screen == Screen.EMUS || app.screen == Screen.SEARCH || app.screen == Screen.CREDITS || app.screen == Screen.UPDATE -> "Inmedroid"
@@ -240,8 +253,8 @@ private val Ink = Color(0xFF1D1A16)
         Screen.APPS -> listOf("X" to "ORDENAR", "Y" to "OPCIONES", "A" to "ABRIR")
         Screen.QUICK -> listOf("◀ ▶" to "CAMBIAR", "A" to "ABRIR", "B" to "CERRAR")
         Screen.ASKHOME -> listOf("A" to "ACEPTAR")
-        Screen.CONSOLES -> listOf("X" to "AL AZAR", "A" to "ENTRAR")
-        Screen.LIBRARY -> listOf("X" to if (app.option("view") == 1) "LISTA" else "CARÁTULAS", "Y" to "FAVORITO", "A" to "ABRIR", "B" to "VOLVER")
+        Screen.CONSOLES -> listOfNotNull("X" to "AL AZAR", ("Y" to "NUBE").takeIf { app.cloudy }, "A" to if (app.inside) "JUEGOS" else "ENTRAR")
+        Screen.LIBRARY -> listOf("X" to if (app.option("games") == 0) "LISTA" else "CARÁTULAS", "Y" to "FAVORITO", "A" to "ABRIR", "B" to "VOLVER")
         Screen.SETTINGS -> listOfNotNull(if (wide) "START" to "PANEL RÁPIDO" else null, "A" to if (app.sel.startsWith("s:")) "CAMBIAR" else "ELEGIR", "B" to "VOLVER")
         Screen.EMUS -> listOf("A" to if (app.sel.startsWith("e:")) "VER" else "ACEPTAR", "B" to "VOLVER")
         Screen.SEARCH -> listOf("A" to "ELEGIR", "B" to "BORRAR")
@@ -331,29 +344,124 @@ private fun ago(p: Played?): String {
     return "Jugado $t • ${p.times} ${if (p.times == 1) "vez" else "veces"}"
 }
 
-@Composable private fun Consoles(app: App) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    val c = app.console; val l = LocalLook.current
-    val n = app.gamesOf(c).size; val here = app.hereOf(c).size; val f = app.favHere(); val ctx = androidx.compose.ui.platform.LocalContext.current
-    // Las fotos de las consolas de al lado, para que ya estén al llegar.
-    LaunchedEffect(app.ci) { kotlinx.coroutines.delay(200); app.shownConsoles().let { s -> val i = s.indexOf(app.ci); listOf(i + 1, i - 1, i + 2, i - 2).mapNotNull(s::getOrNull).forEach { Photos.load(ctx, CONSOLES[it].id) } } }
-    Box(Modifier.weight(1f)) {
-        Panel(app, c.name, "${if (n == 0) "Sin juegos todavía" else if (n > here) "$here en la consola y ${n - here} en Telegram" else count(n)} • consola ${app.shownConsoles().let { "${it.indexOf(app.ci) + 1} de ${it.size}" }}") {
-            if (n > 0) { Pill(app, "open", if (app.mixed(c)) "Ver todos" else "Ver juegos", icon = "play"); if (app.mixed(c)) Pill(app, "hereHere", if (here == 1) "1 en la consola" else "$here en la consola", true); Pill(app, "randomHere", "Al azar", true, icon = "dice") }
-            Pill(app, "add", if (n > 0 && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 500) "Añadir" else "Añadir juegos", n > 0, icon = "plus")
-            val rec = app.recentHere()
-            if (rec > 0) Pill(app, "recHere", if (rec == 1) "1 reciente" else "$rec recientes", color = lerp(vivid(c.color), Color.Black, .3f), icon = "clock")
-            if (f > 0) Pill(app, "favHere", if (f == 1) "1 favorito" else "$f favoritos", color = lerp(vivid(c.color), Color.Black, .3f), icon = "heart")
-        }
+/** Una lista a la izquierda (las marcas o las consolas de una marca) y, a la derecha, lo que hay dentro. */
+@Composable private fun Browse(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(app.brand, app.inside) { if (!app.inside) { delay(150); app.shownBrands().filter { kotlin.math.abs(it - app.brand) == 1 }.forEach { warmBrand(app, it, ctx) } } }
+    val side = maxWidth * if (maxWidth < 440.dp) .4f else if (maxWidth < 560.dp) .36f else .3f
+    Row(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp)) {
+        Side(app, Modifier.width(side).fillMaxHeight())
+        Box(Modifier.weight(1f).fillMaxHeight()) { if (app.inside) Shelf(app) else BrandPhotos(app, BRANDS[app.brand]) }
     }
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        app.shownConsoles().forEach { i ->
-            val x = CONSOLES[i]; val on = i == app.ci; val has = app.ready(x)
-            val req = remember { BringIntoViewRequester() }; LaunchedEffect(on) { if (on) req.bringIntoView() }
-            Column(Modifier.bringIntoViewRequester(req).item(app, "c:$i", 6.dp, ring = false).width(IntrinsicSize.Max).padding(8.dp, 4.dp)) {
-                T(x.short, size = 14.sp, w = FontWeight.Bold, c = if (on) l.fg else l.mut.copy(alpha = if (has) 1f else .55f), italic = true)
-                Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (app.sel == "c:$i") l.fg else if (on) l.accent else Color.Transparent))
+}
+
+@Composable private fun Side(app: App, m: Modifier) = Column(m) {
+    val l = LocalLook.current; val inside = app.inside; val brand = app.brand
+    val ids = if (inside) app.shownConsoles() else app.shownBrands(); val cur = ids.indexOf(if (inside) app.ci else brand)
+    Row(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        T(if (inside) BRANDS[brand].name else "Marcas", Modifier.weight(1f), 16.sp, FontWeight.Bold, italic = true)
+        T("${cur + 1} de ${ids.size}", size = 13.sp, c = l.mut)
+    }
+    BoxWithConstraints(Modifier.weight(1f)) {
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        // Las filas llenan justo la altura, y la letra encoge lo necesario para que quepa «Game Boy Advance».
+        val n = (maxHeight / 32.dp).toInt().coerceIn(3, 10); val h = minOf(maxHeight / n, 42.dp); val icons = inside && maxWidth > 140.dp
+        val font = ((maxWidth.value - if (icons) 50 else 24) / 8.7f / scale).coerceIn(11f, 17f).sp
+        key(inside, brand.takeIf { inside }) {
+            val st = rememberLazyListState((cur - n / 2).coerceAtLeast(0))
+            LaunchedEffect(cur, n) { st.scrollToItem((cur - n / 2).coerceAtLeast(0)) }
+            val first by remember { derivedStateOf { st.firstVisibleItemIndex } }
+            LazyColumn(Modifier.fillMaxSize(), st) {
+                items(ids.size, key = { ids[it] }) { i ->
+                    val x = ids[i]; val id = if (inside) "c:$x" else "b:$x"; val on = i == cur
+                    val focus by remember(id) { derivedStateOf { app.sel == id } }
+                    val c = if (on && focus) l.bg else if (on || !inside || app.ready(CONSOLES[x])) l.fg else l.mut
+                    // La primera y la última se apagan un poco si hay más detrás.
+                    val more = !on && (i == first && first > 0 || i == first + n - 1 && i < ids.lastIndex)
+                    Row(Modifier.height(h).alpha(if (more) .5f else 1f).item(app, id, 9.dp, false, false).fillMaxSize().background(if (!on) Color.Transparent else if (focus) l.fg else l.mut.copy(alpha = .3f)).padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        if (!inside) Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(BRANDS[x].color)))
+                        else if (icons) ConsolePhoto(CONSOLES[x].id, Modifier.size(24.dp), cut = 8)
+                        T(if (inside) CONSOLES[x].name else BRANDS[x].name, Modifier.weight(1f), if (inside) font else 16.sp, if (on) FontWeight.Bold else FontWeight.Medium, c)
+                        if (!inside) T("${app.shownConsoles(x).size}", size = 14.sp, c = c.copy(alpha = .7f))
+                    }
+                }
             }
         }
+    }
+}
+
+/** El fondo de color de la parte derecha. */
+@Composable private fun Pane(c: Color, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(0f to lerp(c, Color.White, .1f), .45f to c, 1f to lerp(c, Color.Black, .5f))).padding(10.dp), content = content)
+
+/** Con muchas consolas las fotos salen pequeñas: se leen a la mitad. */
+private fun brandCut(l: List<Int>) = if (l.size > 4) 2 else 1
+/** Deja leídas las fotos de una marca, para que salgan de golpe. */
+private suspend fun warmBrand(app: App, b: Int, ctx: android.content.Context) = app.shownConsoles(b).let { l -> l.forEach { Photos.load(ctx, CONSOLES[it].id, brandCut(l)) } }
+
+/** Las fotos de las consolas de una marca. */
+@Composable private fun BrandPhotos(app: App, b: Brand) = Pane(Color(b.color)) { BoxWithConstraints(Modifier.fillMaxSize()) { val tiny = maxWidth < 190.dp; Column {
+    val l = app.shownConsoles(BRANDS.indexOf(b)); val here = l.sumOf { app.hereOf(CONSOLES[it]).size }; val cloud = l.sumOf { app.cloudOf(CONSOLES[it]) }
+    T(b.name, Modifier.padding(horizontal = 4.dp), 26.sp, FontWeight.Bold, Color.White, italic = true, shade = true)
+    T("${l.size} ${if (l.size == 1) "consola" else "consolas"} • " + when (app.show) { 1 -> "$here ${if (here == 1) "instalado" else "instalados"}"; 2 -> "$cloud en la nube"; else -> count(here + cloud) }, Modifier.padding(horizontal = 4.dp), if (tiny) 12.sp else 14.sp, FontWeight.Medium, Color.White, shade = true)
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
+        // Las columnas con las que las fotos salen más grandes.
+        val n = (1..l.size).filter { it == 1 || maxWidth / it >= 50.dp }.maxByOrNull { q -> val r = (l.size + q - 1) / q; minOf(maxWidth / q, (maxHeight / r - 20.dp) * 1.35f) } ?: 1
+        val label = if (maxWidth / n < 66.dp) 10.sp else 13.sp
+        Column(Modifier.fillMaxSize()) { l.chunked(n).forEach { row -> Row(Modifier.weight(1f)) {
+            row.forEach { i -> Column(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { app.activate("c:$i") }, horizontalAlignment = Alignment.CenterHorizontally) {
+                ConsolePhoto(CONSOLES[i].id, Modifier.weight(1f).fillMaxWidth(), cut = brandCut(l))
+                T(CONSOLES[i].run { if (short.length < 5) short else folder }, Modifier.wrapContentWidth(unbounded = true), label, FontWeight.Bold, Color.White, shade = true)
+            } }
+            repeat(n - row.size) { Box(Modifier.weight(1f)) }
+        } } }
+    }
+} } }
+
+/** Una consola: su foto, cuántos juegos tiene y las carátulas. */
+@Composable private fun Shelf(app: App) {
+    val c = app.console; val l = app.gamesOf(c); val here = app.hereOf(c).size; val cloud = app.cloudOf(c); val ctx = androidx.compose.ui.platform.LocalContext.current
+    // Las fotos de las consolas de al lado, para que ya estén al llegar.
+    LaunchedEffect(app.ci) { delay(200); app.shownConsoles().let { s -> val i = s.indexOf(app.ci); listOf(i + 1, i - 1).mapNotNull(s::getOrNull).forEach { Photos.load(ctx, CONSOLES[it].id) } } }
+    Pane(vivid(c.color)) { BoxWithConstraints { val high = maxHeight; val narrow = maxWidth < 260.dp; val photo = if (!narrow) 96.dp else if (maxWidth < 190.dp) 52.dp else 64.dp
+        // El nombre de la consola encoge lo justo para caber en una línea.
+        val name = ((maxWidth - photo).value / (c.name.length * .56f) / androidx.compose.ui.platform.LocalDensity.current.fontScale).coerceIn(12f, 24f).sp
+        Column(Modifier.fillMaxSize()) {
+        val g = app.gameOf(app.sel)?.takeIf { it.console == c.id }
+        Row(Modifier.fillMaxWidth().height((high * .27f).coerceIn(50.dp, 84.dp)), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                if (g == null) T(c.name, size = name, w = FontWeight.Bold, c = Color.White, italic = true, shade = true)
+                else T(g.title, size = if (narrow) 16.sp else 19.sp, w = FontWeight.Bold, c = Color.White, lines = 2, italic = true, shade = true)
+                T(if (g != null) "${l.indexOf(g) + 1} de ${l.size} • ${state(app, g)}" else when {
+                    here + cloud == 0 -> "Sin juegos todavía"
+                    app.show == 1 -> "Solo instalados: $here"
+                    app.show == 2 -> "Solo la nube: $cloud"
+                    cloud == 0 -> count(here)
+                    else -> "$here ${if (here == 1) "instalado" else "instalados"} y $cloud en la nube"
+                }, Modifier.padding(top = 1.dp), 13.sp, FontWeight.Medium, Color.White, if (g == null) 2 else 1, shade = true)
+            }
+            if (g == null || !narrow) ConsolePhoto(c.id, Modifier.fillMaxHeight().width(photo))
+        }
+        if (l.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            T(if (here + cloud == 0) "Pulsa A para añadir juegos." else if (app.show == 1) "No tienes ninguno instalado.\nPulsa Y para ver los de la nube." else "No queda ninguno en la nube.\nPulsa Y para ver los instalados.", w = FontWeight.Medium, c = Color.White, lines = 4, align = TextAlign.Center, shade = true)
+        } else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
+            // Filas enteras: las columnas salen de la forma de las carátulas de esta consola.
+            val rows = (maxHeight / 92.dp).roundToInt().coerceIn(1, 8); val h = maxHeight / rows
+            val n = (maxWidth / (h * c.ratio)).roundToInt().coerceIn(2, 8); app.shelfColumns = n
+            val small = constraints.maxWidth / n <= 340
+            key(c.id) { Covers(app, l, n, h, small) }
+        }
+    } } }
+}
+
+@Composable private fun Covers(app: App, l: List<Game>, n: Int, h: Dp, small: Boolean) {
+    val i by remember(l) { derivedStateOf { val u = app.sel.removePrefix("g:"); l.indexOfFirst { it.uri == u } } }
+    val top = (i.coerceAtLeast(0) / n - 1).coerceAtLeast(0) * n
+    val st = rememberLazyGridState(top); LaunchedEffect(top, n) { st.scrollToItem(top) }
+    val row = i.coerceAtLeast(0) / n
+    Ahead(app, remember(l, row, n) { ((row + 2) * n until (row + 4) * n).plus((row - 2) * n until (row - 1) * n).mapNotNull(l::getOrNull) }, small)
+    LazyVerticalGrid(GridCells.Fixed(n), Modifier.fillMaxSize(), st) {
+        items(l, key = { it.uri }) { g -> Box(Modifier.height(h).item(app, "g:" + g.uri, 6.dp, false, mark = Color.White)) { Cover(app, g, Modifier.fillMaxSize(), 11.sp, art(app, g, small), true) } }
     }
 }
 
@@ -389,14 +497,14 @@ private fun state(app: App, g: Game): String {
 }
 
 /** Carátula de un juego; mientras no la tenga, una de color con el título. */
-@Composable private fun Cover(app: App, g: Game, m: Modifier, size: TextUnit = 14.sp, a: Art? = art(app, g, app.smallCovers)) {
+@Composable private fun Cover(app: App, g: Game, m: Modifier, size: TextUnit = 14.sp, a: Art? = art(app, g, app.smallCovers), tiny: Boolean = false) {
     val c = CONSOLES.first { it.id == g.console }
     Box(m.clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(c.color), Color(c.dark))))) {
         if (a != null) Picture(a, Modifier.fillMaxSize()) else {
             Wall(CONSOLES.indexOf(c), Modifier.fillMaxSize())
-            T(g.title, Modifier.align(Alignment.Center).padding(8.dp), size, FontWeight.Black, Color.White, 4, TextAlign.Center)
+            T(g.title, Modifier.align(Alignment.Center).padding(if (tiny) 3.dp else 8.dp), size, FontWeight.Black, Color.White, 4, TextAlign.Center)
         }
-        if (g.remote) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xB0000000)).padding(5.dp, 3.dp)) { Waiting(app, g, Color.White, 16.dp) }
+        if (g.remote) Box(Modifier.align(Alignment.TopEnd).padding(if (tiny) 3.dp else 6.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xB0000000)).padding(if (tiny) 4.dp else 5.dp, if (tiny) 2.dp else 3.dp)) { Waiting(app, g, Color.White, if (tiny) 12.dp else 16.dp) }
         if (g.uri in app.favs) T("♥", Modifier.align(Alignment.BottomEnd).padding(5.dp).clip(RoundedCornerShape(9.dp)).background(if (a != null) Color(0xB3000000) else Color.Transparent).padding(6.dp, 1.dp), 16.sp, c = Color(0xFFFF6B84))
     }
 }
@@ -566,10 +674,10 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
             Box(Modifier.item(app, "f:$id", 16.dp).background(if (on) l.fg else l.card).padding(14.dp, 5.dp)) { T(t, size = 14.sp, w = FontWeight.Bold, c = if (on) l.bg else l.fg, italic = true) }
         }
     }
-    Grid(app, app.favShown(), true)
+    Grid(app, app.favShown())
 }
 
-@Composable private fun Grid(app: App, l: List<Game>, names: Boolean) {
+@Composable private fun Grid(app: App, l: List<Game>) {
     val st = rememberLazyGridState(); val i by remember(l) { derivedStateOf { val u = app.sel.removePrefix("g:"); l.indexOfFirst { it.uri == u } } }
     val top = if (i < 0) -1 else (i - app.columns).coerceAtLeast(0) / app.columns * app.columns
     LaunchedEffect(top) { if (top >= 0) st.scrollToItem(top) }
@@ -580,9 +688,9 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
         items(l, key = { it.uri }) { g ->
             val c = CONSOLES.first { it.id == g.console }
             Column(Modifier.item(app, "g:" + g.uri)) {
-                Cover(app, g, Modifier.fillMaxWidth().aspectRatio(if (names) 1.12f else c.ratio))
+                Cover(app, g, Modifier.fillMaxWidth().aspectRatio(1.12f))
                 T(g.title, Modifier.padding(4.dp, 5.dp), 14.sp, FontWeight.Medium)
-                if (names) T(c.name, Modifier.padding(horizontal = 4.dp), 13.sp, c = LocalLook.current.mut)
+                T(c.name, Modifier.padding(horizontal = 4.dp), 13.sp, c = LocalLook.current.mut)
             }
         }
     }
@@ -678,7 +786,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
             row.forEach { i ->
                 val c = CONSOLES[i]; val on = c.id in app.installed
                 Row(Modifier.weight(1f).item(app, "e:$i").then(if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).background(l.card).padding(12.dp, if (fits) 0.dp else 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    ConsolePhoto(c.id, Modifier.size(34.dp), icon = true)
+                    ConsolePhoto(c.id, Modifier.size(34.dp), cut = 8)
                     Column(Modifier.weight(1f)) { T(c.emulator, size = 14.sp, w = FontWeight.Bold); T(if (!available(CORES.getValue(c.id))) "No es compatible" else c.name + if (c.id in app.updates) " • hay novedades" else "", size = 12.sp, c = l.mut) }
                     Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(if (on) Color(0xFF4CC26B) else l.mut.copy(alpha = .35f)))
                 }
@@ -688,15 +796,17 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     }
 }
 
-private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "view" to "list", "empty" to "eye", "accent" to "sun", "sound" to "volume", "apps" to "games", "hidden" to "eye", "cloud" to "cloud")
+private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "games" to "list", "empty" to "eye", "accent" to "sun", "sound" to "volume", "apps" to "games", "hidden" to "eye", "cloud" to "cloud")
 
 /** Secciones a la izquierda y sus ajustes a la derecha, para no tener que bajar por una lista larga. */
 @Composable private fun Settings(app: App) = BoxWithConstraints { val slim = maxWidth < 560.dp; Row(Modifier.fillMaxSize(), Arrangement.spacedBy(if (slim) 4.dp else 12.dp)) {
     val home = app.device.isHome; val l = LocalLook.current
+    // Las secciones se reparten la altura: tienen que verse todas.
+    val h = minOf(this@BoxWithConstraints.maxHeight / SECTIONS.size, 42.dp)
     Column(Modifier.weight(if (slim) .58f else .36f)) {
         SECTIONS.forEachIndexed { n, (title, _) ->
-            val on = n == app.section
-            Box(Modifier.item(app, "n:$n", 10.dp).fillMaxWidth().background(if (on) l.accent else Color.Transparent).padding(if (slim) 8.dp else 12.dp, 7.dp)) { T(title, size = if (slim) 15.sp else 16.sp, w = if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) Color.White else l.mut) }
+            val on = n == app.section; val focus = app.sel == "n:$n"
+            Box(Modifier.height(h).item(app, "n:$n", 9.dp, false, false).fillMaxSize().background(if (focus) l.fg else if (on) l.accent else Color.Transparent).padding(horizontal = if (slim) 8.dp else 12.dp), Alignment.CenterStart) { T(title, size = if (slim) 15.sp else 16.sp, w = if (on) FontWeight.Bold else FontWeight.Normal, c = if (focus) l.bg else if (on) Color.White else l.mut) }
         }
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -707,7 +817,7 @@ private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "vi
             "folder" -> Line(app, id, "Carpeta de juegos", app.folder?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "Toda la memoria" } } ?: "Sin elegir", "Cambiar", "folder")
             "rescan" -> Line(app, id, "Buscar juegos nuevos", "También lo hacemos al abrir la app", count(app.games.size), "refresh")
             "covers" -> Line(app, id, "Buscar las que faltan", app.covers.trouble.ifEmpty { if (app.covers.left > 0) "Descargando, quedan ${app.covers.left}" else "Juegos que ya tienen carátula" }, if (app.covers.trouble.isEmpty()) "${app.covers.got} de ${app.games.size}" else "", "refresh")
-            "cloud" -> Line(app, id, "Juegos de Telegram", app.cloud.group?.name ?: "Trae los que guardas en un grupo", if (app.cloud.group == null) "Conectar" else "Ver", "cloud")
+            "cloud" -> Line(app, id, "Telegram", app.cloud.group?.name ?: "Trae los juegos que guardas en un grupo", if (app.cloud.group == null) "Conectar" else "Ver", "cloud")
             "emus" -> Line(app, id, "Emuladores", "El recomendado para cada consola", "Ver", "pad")
             "update" -> Line(app, id, "Versión de Inmedroid", app.release?.let { "Hay una nueva: la ${it.name}" } ?: "Pulsa para buscar una más nueva", if (app.release != null) "Actualizar" else app.version, "down")
             "credits" -> Line(app, id, "Créditos", "Autores y licencias de las imágenes", "Ver", "info")

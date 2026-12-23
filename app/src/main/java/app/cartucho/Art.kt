@@ -48,19 +48,19 @@ const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons.\n\n
 /** Las fotos ya preparadas para la tarjeta gráfica. Leerlas mientras se dibuja daba un tirón cada vez que se cambiaba de pantalla. */
 internal object Photos {
     private val memory = object : LruCache<String, ImageBitmap>(28_000_000) { override fun sizeOf(k: String, b: ImageBitmap) = b.width * b.height * 4 }
-    /** Las de los iconos ([icon]) se leen a la octava parte. */
-    fun cached(id: String, icon: Boolean = false): ImageBitmap? = memory.get(if (icon) "$id#i" else id)
-    suspend fun load(ctx: Context, id: String, icon: Boolean = false): ImageBitmap = cached(id, icon) ?: withContext(Dispatchers.IO) {
+    /** [cut] es cuánto se encoge al leerla: 2, a la mitad; 8, para los iconos. */
+    fun cached(id: String, cut: Int = 1): ImageBitmap? = memory.get("$id#$cut")
+    suspend fun load(ctx: Context, id: String, cut: Int = 1): ImageBitmap = cached(id, cut) ?: withContext(Dispatchers.IO) {
         val wide = ctx.resources.displayMetrics.run { maxOf(widthPixels, heightPixels) }
-        val o = BitmapFactory.Options().apply { inScaled = false; inSampleSize = if (icon) 8 else if (wide <= 720) 2 else 1; inPreferredConfig = Bitmap.Config.HARDWARE }
+        val o = BitmapFactory.Options().apply { inScaled = false; inSampleSize = if (cut == 8) 8 else if (wide <= 720) cut * 2 else cut; inPreferredConfig = Bitmap.Config.HARDWARE }
         BitmapFactory.decodeResource(ctx.resources, PHOTOS.getValue(id), o).asImageBitmap()
-    }.also { memory.put(if (icon) "$id#i" else id, it) }
+    }.also { memory.put("$id#$cut", it) }
 }
 
-@Composable fun ConsolePhoto(id: String, m: Modifier, align: Alignment = Alignment.Center, icon: Boolean = false) {
+@Composable fun ConsolePhoto(id: String, m: Modifier, align: Alignment = Alignment.Center, cut: Int = 1) {
     val ctx = LocalContext.current
-    var p by remember(id, icon) { mutableStateOf(Photos.cached(id, icon)) }
-    LaunchedEffect(id, icon) { if (p == null) p = Photos.load(ctx, id, icon) }
+    var p by remember(id, cut) { mutableStateOf(Photos.cached(id, cut)) }
+    LaunchedEffect(id, cut) { if (p == null) p = Photos.load(ctx, id, cut) }
     val x = p
     if (x == null) Box(m) else Image(x, null, m, align, ContentScale.Fit, filterQuality = FilterQuality.Medium)
 }
