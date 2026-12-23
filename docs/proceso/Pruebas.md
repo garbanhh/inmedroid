@@ -75,9 +75,18 @@ Sirve también para lo que no cabe o no conviene bajar: un `.rar` en partes con 
 
 Con `cortes.tsv` (nombre y cuántas veces, separados por un tabulador) una descarga se corta a la mitad las veces que se diga.
 
+Para los archivos difíciles se fabrican `.zip` pequeños: con la ficha ZIP64 al final, cortado a la mitad, con contraseña o con 4 GB de ceros, que comprimidos son 20 MB.
+
 Si la consola virtual tiene una sesión de verdad, se aparta antes `no_backup/telegram/` y se devuelve después.
 
 Contesta de cien en cien, con retraso, y una vez pide esperar, como hace Telegram. No va en la versión publicada, y se comprueba antes de publicar.
+
+## Que no quede nada a medias
+- **Sin sitio:** `fallocate -l 3000M /data/local/tmp/relleno` llena la memoria sin tardar. Se borra al acabar. El tamaño del archivo engaña: hay que mirar lo que ocupa, con `ls -s`.
+- **Cerrada a la fuerza:** se mata la app en cuanto aparece algo en `descargas/documents`, se abre y se mira que se limpie.
+
+## Lo que se mueve
+Un fallo de movimiento no sale en una foto. Se graba con `screenrecord` y se miran las imágenes una a una. Hay que pasar por todas las pantallas con lista, no solo por la que se ha tocado.
 
 ## Dos mandos
 Para reproducir el fallo de la 0.11 se crean dos mandos virtuales con `uinput`; el primero se queda quieto y ocupa el número 1. Ver [[Mandos]].

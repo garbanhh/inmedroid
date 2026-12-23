@@ -2,6 +2,10 @@ package app.cartucho
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import android.provider.DocumentsContract as DC
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -146,7 +150,7 @@ class Telegram private constructor(private val ctx: Context) {
         own(g); if (!prepared()) sort()
         // Hasta la 0.17 no se apuntaba el nombre: se saca de la lista del grupo.
         if (g.values.any { it.name.isEmpty() }) { own(g.mapValues { (k, v) -> remotes[k]?.takeIf { v.name.isEmpty() }?.let { Got(v.at, v.made, it.game.file) } ?: v }); saveGot() }
-        queue = queue.filter { it in remotes }; pump()
+        queue = queue.filter { it in remotes }; gate.withLock { sweep() }; pump()
     }
 
     private fun save() {
@@ -160,7 +164,7 @@ class Telegram private constructor(private val ctx: Context) {
         group?.let { o.put("group", JSONObject().put("id", it.id).put("name", it.name).put("forum", it.forum)) }
         dir.mkdirs(); val part = File(dir, "conexion.parte"); part.writeText(o.toString()); part.renameTo(stateFile)
     }
-    private fun saveGot() { val m = gotten; write { dir.mkdirs(); gotFile.writeText(m.entries.joinToString("") { (k, v) -> "$k\t${v.at}\t${v.made.joinToString(" ")}\t${v.name}\n" }) } }
+    private fun saveGot() { val m = gotten; write { dir.mkdirs(); val part = File(dir, "bajados.parte"); part.writeText(m.entries.joinToString("") { (k, v) -> "$k\t${v.at}\t${v.made.joinToString(" ")}\t${v.name}\n" }); part.renameTo(gotFile) } }
 
     /** Busca la clave en el archivo telegram.txt de la carpeta de juegos. */
     suspend fun findKey() {
@@ -226,6 +230,7 @@ class Telegram private constructor(private val ctx: Context) {
 
     private fun explain(e: Throwable) = when {
         e is Problem -> e.message!!
+        full(e) -> NO_ROOM
         e !is TdError -> if (e is IOException) "Se ha cortado. Prueba otra vez." else "Algo ha fallado. Prueba otra vez."
         "API_ID" in e.text || "api_id" in e.text || "api_hash" in e.text -> "Telegram no acepta la clave. Repasa los dos datos de telegram.txt."
         "PASSWORD_HASH_INVALID" in e.text -> "Esa no es la contraseña."
@@ -246,10 +251,25 @@ class Telegram private constructor(private val ctx: Context) {
         return t
     }
 
+    /** Cuándo se cortó la última descarga. */
+    private var cut = 0L
+    /**
+     * Quita lo que hayan dejado las descargas que no acabaron: pueden ser gigas, y no salen en ningún sitio.
+     * Solo con TDLib cerrada y la cola vacía. Lo de una descarga cortada se guarda una hora, por si se vuelve a pedir.
+     */
+    private suspend fun sweep() {
+        if (td != null || queue.isNotEmpty() || cut != 0L && SystemClock.elapsedRealtime() - cut < HOUR) return
+        withContext(Dispatchers.IO) {
+            val l = File(dir, "descargas").walk().filter { it.isFile && it.name != ".nomedia" }.toList() + listOf(File(dir, "montar")).filter { it.exists() }
+            if (l.isNotEmpty()) { android.util.Log.i("Cartucho", "restos de descargas: ${l.size} archivos, ${l.sumOf { it.length() } / 1_000_000} MB"); l.forEach { it.delete() } }
+        }
+    }
+
     private suspend fun shut() = gate.withLock {
         val t = td ?: return@withLock
         runCatching { t.ask("close") }; withTimeoutOrNull(8000) { while (td === t) delay(50) }
         if (td === t) { td = null; set(Link.NONE) }
+        sweep()
         // TDLib suelta lo suyo al cerrarse, pero Android lo deja apartado para la app si no se le dice que ya no hace falta.
         scope.launch(Dispatchers.Default) { delay(1500); runCatching { Puente.trim() } }
     }
@@ -475,7 +495,10 @@ class Telegram private constructor(private val ctx: Context) {
             val g = session { t -> phase = "Descargando"; bring(t, r) }
             own(gotten + (u to g)); queue = queue - u; save(); saveGot()
             arrived(u, g.at)
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "descargar ${r.game.file}", e); tell("${r.game.title}: ${explain(e)}") }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            android.util.Log.w("Cartucho", "descargar ${r.game.file}", e); tell("${r.game.title}: ${explain(e)}")
+            if (cut != 0L) scope.launch { delay(HOUR + 60_000); gate.withLock { sweep() } }
+        }
     }
 
     /** Descarga un juego y lo deja en la carpeta de su consola. */
@@ -483,7 +506,7 @@ class Telegram private constructor(private val ctx: Context) {
         val folder = prefs.getString("folder", null) ?: throw Problem("Falta elegir la carpeta de juegos.")
         val c = CONSOLES.first { it.id == r.game.console }; val lib = Library(cr, Uri.parse(folder)); val name = r.game.file
         val near = posts.filter { it.topic == r.posts[0].topic }.associateBy { it.name.lowercase() }
-        val out = Out(cr, lib.place(c), lib)
+        val out = Out(cr, lib.place(c), lib) { Device(ctx).space(folder)?.let { if (it.card) it.free else it.inner }.let { it == null || it < 0 || it > 100_000_000L } }
         know(t, group!!.id)
         // Una recreativa necesita a veces la BIOS de su placa o el juego del que sale: se traen también si están en el grupo.
         val all = if (c.id != "arcade") emptyMap() else (posts.filter { it.topic in boards }.associateBy { it.name.lowercase() } + near)
@@ -527,15 +550,16 @@ class Telegram private constructor(private val ctx: Context) {
         try {
             advance(f.getJSONObject("local").optLong("downloaded_size"))
             val done = fetch(t, id)
-            if (!done.optBoolean("is_downloading_completed")) throw IOException("descarga a medias")
+            if (!done.optBoolean("is_downloading_completed")) throw Cut()
             fileId = 0; before += p.size; advance(0)
             return use(File(done.getString("path"))).also { runCatching { t.ask("deleteFile", "file_id" to id) } }
         } catch (e: CancellationException) {
             // La ha parado el usuario: se quita lo que se llevaba. Si solo se ha cerrado la app, sigue ahí para la próxima vez.
             withContext(NonCancellable) { runCatching { t.ask("cancelDownloadFile", "file_id" to id, "only_if_pending" to false); t.ask("deleteFile", "file_id" to id) } }; throw e
-        } catch (e: Problem) {
-            // Lo de dentro no sirve: volver a probar daría lo mismo, así que no se deja ocupando sitio.
-            withContext(NonCancellable) { runCatching { t.ask("deleteFile", "file_id" to id) } }; throw e
+        } catch (e: Exception) {
+            // Si la descarga se ha cortado, lo que ya ha llegado sirve para seguir. Si lo que falla es el archivo, no se deja ocupando sitio.
+            if (e is TdError || e is Cut) cut = SystemClock.elapsedRealtime() else withContext(NonCancellable) { runCatching { t.ask("deleteFile", "file_id" to id) } }
+            throw e
         } finally { fileId = 0 }
     }
     private suspend fun pour(t: Td, p: Post, o: OutputStream) = file(t, p) { f -> f.inputStream().use { flow(it, o) } }
@@ -570,7 +594,10 @@ class Telegram private constructor(private val ctx: Context) {
                 val main = at.keys.filter { Classifier.file(it, c) == c }.sortedBy { listOf("m3u", "cue", "gdi").indexOf(it.substringAfterLast('.').lowercase()).let { i -> if (i < 0) 9 else i } }[0]
                 usable(c, out, at.getValue(main))
                 return Got(at.getValue(main).toString(), out.made.map { it.toString() }, r.game.file)
-            } catch (e: org.apache.commons.compress.PasswordRequiredException) { throw Problem("Está protegido con contraseña.") } finally { phase = "Descargando" }
+            } catch (e: org.apache.commons.compress.PasswordRequiredException) { throw Problem("Está protegido con contraseña.") }
+            catch (e: org.apache.commons.compress.archivers.zip.UnsupportedZipFeatureException) { throw Problem(if (e.feature == org.apache.commons.compress.archivers.zip.UnsupportedZipFeatureException.Feature.ENCRYPTION) "Está protegido con contraseña." else "Está comprimido de una forma que no se puede abrir.") }
+            catch (e: IOException) { android.util.Log.w("Cartucho", "abrir ${r.game.file}", e); throw Problem(if (full(e)) NO_ROOM else "El archivo está dañado y no se puede abrir. No se ha guardado.") }
+            finally { phase = "Descargando" }
         }
         if (r.posts.size == 1 || volume(r.posts[0].name)) return files(t, r.posts) { open(it) }
         val whole = File(dir, "montar"); try { whole.outputStream().use { o -> r.posts.forEach { pour(t, it, o) } }; return open(listOf(whole)) } finally { whole.delete() }
@@ -589,22 +616,31 @@ class Telegram private constructor(private val ctx: Context) {
     companion object {
         /** Cuántas páginas de cien archivos se leen antes de cerrar TDLib y abrirla otra vez: son unos 55 MB. */
         private const val LEG = 150
+        private const val HOUR = 3_600_000L
         @Volatile private var one: Telegram? = null
         fun of(ctx: Context) = one ?: synchronized(this) { one ?: Telegram(ctx.applicationContext).also { one = it } }
     }
 }
 
+private const val NO_ROOM = "No queda sitio para este juego."
+
+/** La descarga no ha llegado entera. */
+private class Cut : IOException("descarga a medias")
+
+/** Se ha acabado el sitio mientras se escribía. */
+internal fun full(e: Throwable): Boolean = generateSequence(e) { it.cause }.take(8).any { (it as? ErrnoException)?.errno == OsConstants.ENOSPC || "ENOSPC" in it.message.orEmpty() }
+
 /** Lo que no puede ir en el nombre de un archivo, o descuadraría la lista guardada. */
 private val ODD = Regex("[\\t\\r\\n/\\\\]")
 
 /** Una carpeta donde se dejan archivos. Apunta los que crea, para poder deshacerlo. */
-private class Out(private val cr: android.content.ContentResolver, private val dir: Uri, private val lib: Library, val made: MutableList<Uri> = ArrayList()) {
+private class Out(private val cr: android.content.ContentResolver, private val dir: Uri, private val lib: Library, val made: MutableList<Uri> = ArrayList(), private val room: () -> Boolean) {
     val had = HashMap(lib.inside(dir))
 
     fun folder(name: String): Out {
-        had[name.lowercase()]?.let { return Out(cr, it, lib, made) }
+        had[name.lowercase()]?.let { return Out(cr, it, lib, made, room) }
         val d = DC.createDocument(cr, dir, DC.Document.MIME_TYPE_DIR, name) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")
-        made += d; return Out(cr, d, lib, made)
+        made += d; return Out(cr, d, lib, made, room)
     }
 
     /** Mientras se escribe lleva otro nombre, para que nadie lo tome por un juego entero. Lo que ya estaba no se toca. */
@@ -613,7 +649,14 @@ private class Out(private val cr: android.content.ContentResolver, private val d
         had.remove((name + PARTE).lowercase())?.let { runCatching { DC.deleteDocument(cr, it) } }
         val t = DC.createDocument(cr, dir, "application/octet-stream", name + PARTE) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")
         try {
-            (cr.openOutputStream(t) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")).use { write(it) }
+            (cr.openFileDescriptor(t, "w") ?: throw Problem("No se puede escribir en tu carpeta de juegos.")).use { p ->
+                write(Watched(java.io.FileOutputStream(p.fileDescriptor), room))
+                // Con la memoria llena, Android dice que sí a todo y tira lo que no cabe. La verdad solo se sabe obligándole a guardarlo.
+                try { Os.fsync(p.fileDescriptor) } catch (e: ErrnoException) {
+                    if (e.errno == OsConstants.ENOSPC || e.errno == OsConstants.EDQUOT) throw Problem(NO_ROOM)
+                    if (e.errno == OsConstants.EIO) throw Problem("No se ha podido guardar en tu carpeta de juegos. Prueba otra vez.")
+                }
+            }
             val u = DC.renameDocument(cr, t, name) ?: t; made += u; had[name.lowercase()] = u; return u
         } catch (e: Throwable) { runCatching { DC.deleteDocument(cr, t) }; throw e }
     }
@@ -621,6 +664,14 @@ private class Out(private val cr: android.content.ContentResolver, private val d
     fun head(u: Uri) = cr.openInputStream(u)!!.use { it.head() }
     fun undo() = made.reversed().forEach { runCatching { DC.deleteDocument(cr, it) } }
     private companion object { const val PARTE = ".descargando" }
+}
+
+/** Mira cada poco si queda sitio, para no llenar la consola del todo: entonces fallaría cualquier otra cosa. */
+private class Watched(private val o: OutputStream, private val room: () -> Boolean) : OutputStream() {
+    private var next = 0L
+    private fun count(n: Int) { next -= n; if (next < 0) { next = 32L shl 20; if (!room()) throw Problem(NO_ROOM) } }
+    override fun write(b: ByteArray, off: Int, len: Int) { count(len); o.write(b, off, len) }
+    override fun write(b: Int) { count(1); o.write(b) }
 }
 
 /** Copia sin acaparar: se puede parar a mitad. */

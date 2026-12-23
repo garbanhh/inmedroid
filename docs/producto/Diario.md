@@ -30,6 +30,8 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Un vídeo de la consola real enseña que un juego descargado perdía el nombre y la carátula. → [[D35 El juego se llama como en la nube]]
 - «Instalar BIOS», en los ajustes de cada consola y al abrir un juego que la pide; y los ajustes, a un botón desde Consolas. → [[D36 Instalar la BIOS con un botón]]
 - Con las dos cosas sale la [[v0.18 La BIOS con un botón]]. Comprobada la actualización desde la 0.17.
+- Tres vídeos más de la consola real: juegos de PlayStation 2 que no se abrían, sitio que se perdía y el marco del tema «Con detalle». De ahí salen la [[v0.19 Los juegos grandes se abren]], [[D37 Las marcas con su logotipo]] y [[D38 El marco se queda arriba]].
+- El buscador no encontraba «Pokemon Esmeralda». → [[D39 Se busca por palabras]]
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]

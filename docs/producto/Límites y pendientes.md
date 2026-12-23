@@ -12,7 +12,8 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 
 | Qué | Por qué falta |
 |---|---|
-| PlayStation 2 | Su emulador no existe para el procesador del ordenador |
+| PlayStation 2 | Su emulador no existe para el procesador del ordenador. Falta también ver uno en `.bin`, que se admite desde la [[v0.19 Los juegos grandes se abren]] |
+| Un juego real de más de 1,8 GB, bajado entero | Tarda mucho y casi no cabe. Se ha probado con uno inventado de 4,6 GB: [[Descargas de la nube]] |
 | Nintendo 3DS | La consola virtual no tiene OpenGL ES 3.2. Solo se vio con una versión adaptada y programas propios |
 | GameCube y Wii con juegos reales | Solo se han probado con un programa propio |
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
@@ -36,6 +37,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 
 ## Lo que no hace el tema «Con detalle»
 - No hace caso al tamaño de letra de Android: [[D33 Un tema con más detalle]].
+- Al cambiar de pestaña no entra en la lista, y el Clásico sí. Es a propósito: [[D38 El marco se queda arriba]].
 
 ## Con la letra de Android grande
 - En el tema Clásico, en 640×480 y con la letra al 130 %, la pestaña «Ajustes» y algún texto de Inicio salen cortados. Con la letra normal cabe todo.

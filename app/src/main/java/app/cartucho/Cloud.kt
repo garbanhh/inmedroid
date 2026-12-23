@@ -122,11 +122,12 @@ internal suspend fun nested(c: Console, i: InputStream, peek: Boolean, use: susp
 /** Recorre lo que hay dentro de un archivo comprimido; si va en varias partes, son todas las de [l]. [kind]: zip, 7z o rar. */
 internal suspend fun unpacked(l: List<java.io.File>, kind: String, use: suspend (String, () -> InputStream) -> Unit) = when (kind) {
     "rar" -> Rar.each(l, use)
-    "zip" -> java.util.zip.ZipFile(l[0]).use { z -> for (e in z.entries()) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
+    // El de Android da por rotos los que llevan al final la ficha para archivos grandes sin necesitarla. Así vienen casi todos los de más de 1,8 GB.
+    "zip" -> org.apache.commons.compress.archivers.zip.ZipFile.builder().setFile(l[0]).setIgnoreLocalFileHeader(true).get().use { z -> for (e in z.entries) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
     else -> org.apache.commons.compress.archivers.sevenz.SevenZFile.builder().setFile(l[0]).get().use { z -> while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) use(e.name) { object : InputStream() { override fun read() = z.read(); override fun read(b: ByteArray, i: Int, n: Int) = z.read(b, i, n) } } } }
 }
 
-internal fun wanted(c: Console, name: String) = baseName(name).let { n -> !n.startsWith(".") && (Classifier.file(n, c) == c || ext(n) in TRACKS) }
+internal fun wanted(c: Console, name: String) = baseName(name).let { n -> !n.startsWith(".") && (Classifier.file(n, c) == c || c.id != "ps2" && ext(n) in TRACKS) }
 private val TRACKS = setOf("bin", "img", "raw", "wav", "ogg", "iso", "sub", "ccd", "sbi", "mds", "mdf")
 
 /** Cuántas personas puede tener como mucho un grupo que no es suyo para que salga: cabe el de los amigos, no los grandes. */

@@ -130,6 +130,28 @@ class CloudTest {
         assertEquals(listOf("a.bin", "b.bin", "a.cue"), pass("ps1", true, "a.bin", "b.bin", "a.cue", "nota.txt").map { it.first })
     }
 
+    /** Un .zip con la ficha de archivos grandes al final, aunque no le haga falta: así los hace el programa con que se subieron, y el abridor de Android los da por rotos. */
+    @Test fun zipConFichaDeGrande() = kotlinx.coroutines.runBlocking {
+        val f = java.io.File.createTempFile("grande", ".zip"); val o = java.util.zip.CRC32().let { crc ->
+            val name = "Juego (EU).iso".toByteArray(); val data = "contenido del disco".toByteArray(); crc.update(data)
+            val b = java.nio.ByteBuffer.allocate(1000).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            fun head() { b.putShort(20).putShort(0).putShort(0).putInt(0).putInt(crc.value.toInt()).putInt(data.size).putInt(data.size).putShort(name.size.toShort()).putShort(0) }
+            b.putInt(0x04034b50); head(); b.put(name).put(data); val cen = b.position()
+            b.putInt(0x02014b50).putShort(45); head(); b.putShort(0).putShort(0).putShort(0).putInt(0).putInt(0).put(name); val end = b.position()
+            b.putInt(0x06064b50).putLong(44).putShort(45).putShort(45).putInt(0).putInt(0).putLong(1).putLong(1).putLong((end - cen).toLong()).putLong(cen.toLong())
+            b.putInt(0x07064b50).putInt(0).putLong(end.toLong()).putInt(1)
+            b.putInt(0x06054b50).putShort(0).putShort(0).putShort(1).putShort(1).putInt(end - cen).putInt(cen).putShort(0)
+            b.array().copyOf(b.position())
+        }
+        f.writeBytes(o); val r = ArrayList<Pair<String, String>>()
+        unpacked(listOf(f), "zip") { n, i -> r += n to i().use { it.readBytes().decodeToString() } }; f.delete()
+        assertEquals(listOf("Juego (EU).iso" to "contenido del disco"), r)
+    }
+
+    @Test fun sinSitio() {
+        assertTrue(full(java.io.IOException("copiar", java.io.IOException("write failed: ENOSPC (No space left on device)")))); assertFalse(full(java.io.IOException("otra cosa")))
+    }
+
     @Test fun partesConLaMarcaDeLaPagina() = try {
         Marks.known = setOf("pagina")
         val t = mapOf(1 to c("gc"))

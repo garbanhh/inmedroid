@@ -51,6 +51,9 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D19 Los 3DS cifrados no se abren]]
 - [[D34 Un juego, todas sus versiones]]
 - [[D35 El juego se llama como en la nube]]
+- [[D37 Las marcas con su logotipo]]
+- [[D38 El marco se queda arriba]]
+- [[D39 Se busca por palabras]]
 
 ## Rendimiento
 - [[D26 La biblioteca repartida de antemano]]

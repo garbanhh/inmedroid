@@ -39,6 +39,8 @@ Trabajo del hilo que dibuja por cada pulsación, en milésimas. Media de tres ro
 | Cambiar de consola con R1 | 14,0 | 9,1 | 4,4 |
 | Buscar, por letra | 16,4 | 11,1 | 5,1 |
 
+Desde la [[v0.19 Los juegos grandes se abren]] se busca de otra manera y se miran todos los nombres con cada letra. Se hace aparte, sin parar el teclado: de 4 a 8 ms en el ordenador con 62.000 juegos. Falta medirlo en la consola real. → [[D39 Se busca por palabras]]
+
 «Ya preparada» es como queda al actualizar desde la 0.13, o al cabo de una noche cargando. → [[D27 Preparar la app al instalarla]]
 
 | Con la consola virtual tranquila | 0.12 | 0.13 |

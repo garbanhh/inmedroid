@@ -30,13 +30,34 @@ class IndexTest {
     @Test fun buscar() {
         val l = many(3000); val x = index(l)
         for (q in listOf("M", "SUPER", "ZELDA 3", "ANGEL", "THE", "Z", "NOHAY", "X")) {
-            val slow = l.filter { q in it.key }.sortedBy { !it.key.startsWith(q) }.map(x::head).distinct(); assertEquals(q, slow.take(30), x.search(q, 30))
+            val s = Sought(q); assertTrue(q, l.all { q !in it.key || s.rank(it.key) >= 0 })
+            val slow = l.filter { s.rank(it.key) >= 0 }.sortedWith(compareBy({ s.rank(it.key) }, { if (s.rank(it.key) % 2 == 1) it.key.length else 0 })).map(x::head).distinct(); assertEquals(q, slow.take(30), x.search(q, 30))
             assertEquals(q, slow.filter { !it.remote }.take(30), x.search(q, 30) { !it.remote })
         }
         assertEquals(emptyList<Game>(), x.search("", 30))
         // Con miles que lo llevan por el medio, el que empieza así sale igual.
         val big = (List(2000) { Game("nes", "Gran Zorro $it", "tg:$it", "") } + Game("nes", "Zorro", "tg:z", "")).sortedWith(Library.ORDER)
         assertEquals("Zorro", index(big).search("ZORRO", 30)[0].title)
+    }
+
+    /** Los nombres son de los que se usan en las listas públicas de cada consola. */
+    @Test fun buscarSinElNombreExacto() {
+        fun r(q: String, n: String) = Sought(q).rank(plain(n))
+        assertEquals(1, r("Pokemon Esmeralda", "Pokémon - Edicion Esmeralda")); assertEquals(3, r("esmeralda pokemon", "Pokemon - Edicion Esmeralda"))
+        assertEquals(1, r("POKEMON VERSION ESMERALDA", "Pokemon - Edicion Esmeralda")); assertEquals(1, r("POKE ESM", "Pokemon - Edicion Esmeralda"))
+        assertEquals(0, r("POKEMON - ED", "Pokemon - Edicion Esmeralda")); assertEquals(2, r("EDICION ESMERALDA", "Pokemon - Edicion Esmeralda"))
+        assertEquals(-1, r("POKEMON ESMERALDA", "Pokemon - Edicion Rubi")); assertEquals(-1, r("POKEMON ESMERALDA", "Pokemon - Emerald Version"))
+        assertEquals(3, r("ZELDA OCARINA OF TIME", "Legend of Zelda, The - Ocarina of Time")); assertEquals(1, r("THE LEGEND OF ZELDA", "Legend of Zelda, The - Ocarina of Time"))
+        // Juntas o separadas, y con guiones o apóstrofos por medio.
+        for ((q, n) in listOf("MEGAMAN 2" to "Mega Man 2", "MEGA MAN 2" to "Megaman 2", "SPIDERMAN" to "Spider-Man 2", "SPIDER MAN 2" to "Spiderman 2", "ASSASSINS CREED" to "Assassin's Creed - Bloodlines", "FIFA 98" to "FIFA98", "FIFA98" to "FIFA 98 - Road to World Cup", "CRASH 3" to "Crash Bandicoot 3 - Warped")) assertTrue("$q en $n", r(q, n) in 0..4)
+        // Los números, en cifras o romanos. Los cortos no valen por el medio de otra palabra.
+        assertEquals(1, r("FINAL FANTASY 7", "Final Fantasy VII")); assertEquals(1, r("FINAL FANTASY VII", "Final Fantasy 7")); assertEquals(-1, r("FINAL FANTASY 7", "Final Fantasy VIII")); assertEquals(-1, r("FINAL FANTASY 9", "Final Fantasy XII"))
+        assertEquals(-1, r("SONIC 3", "Sonic Jam 1993")); assertEquals(-1, r("", "Sonic")); assertEquals(-1, r("-", "Sonic")); assertEquals(0, r("ALPHA", "Alpha")); assertEquals(4, r("ONIC", "Sonic"))
+        val l = listOf("Pokemon - Edicion Esmeralda", "Pokemon - Edicion Rubi", "Esmeralda", "Mapa de Pokemon Esmeralda").mapIndexed { i, n -> Game("gba", n, "tg:$i", "$n.zip") }.sortedWith(Library.ORDER)
+        assertEquals(listOf("Pokemon - Edicion Esmeralda", "Mapa de Pokemon Esmeralda"), index(l).search("POKEMON ESMERALDA", 30).map { it.title })
+        // El que solo es eso, antes que los que llevan más cosas.
+        val f = listOf("Crisis Core - Final Fantasy 7", "Final Fantasy - Legend of the 7th King", "Final Fantasy VII", "Final Fantasy VIII").mapIndexed { i, n -> Game("ps1", n, "tg:$i", "$n.zip") }.sortedWith(Library.ORDER)
+        assertEquals("Final Fantasy VII", index(f).search("FINAL FANTASY 7", 30)[0].title); assertEquals(3, index(f).search("FINAL FANTASY 7", 30).size)
     }
 
     @Test fun versionesDeUnJuego() {

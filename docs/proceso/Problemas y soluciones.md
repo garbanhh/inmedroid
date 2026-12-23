@@ -47,6 +47,9 @@ Antes de investigar algo raro, mira si está aquí.
 | Al arreglar el teclado en una pantalla cuadrada se cortó en la de 640×480 | El límite de ancho contaba sin los márgenes | Mirar siempre los tres tamaños después de tocar uno: [[Pruebas]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
 | Se cerraba al abrir, muy de vez en cuando, hasta la 0.15 | Si la lista de juegos y la de carátulas acababan de leerse antes de tiempo, el arranque seguía con `App` a medio crear | Un `yield()` obliga a esperar a que esté entera. Se comprobó parando el arranque a propósito: sin él se cierra siempre, con él nunca |
+| En Apps, el marco del tema «Con detalle» quedaba encima de la hora | Iba al sitio de la app elegida antes de que la lista se moviera | Se para en el borde: [[D38 El marco se queda arriba]] |
+| La lista de Apps se quedaba a medias, con una fila cortada | Al salir de ella mientras se deslizaba se cortaba el movimiento | Termina de llegar (`Follow`) |
+| Al ver el emulador de PlayStation 2 antes de instalarlo, el título salía cortado por arriba | El texto no cabía en 640×480 | Si no cabe, se junta y se encoge |
 
 ## Carátulas
 | Qué pasaba | Causa | Solución |
@@ -65,6 +68,12 @@ Antes de investigar algo raro, mira si está aquí.
 | Un `.rar` incompleto parecía bueno | Si falta la última parte, los datos se acaban sin error | Se cuentan los bytes |
 | Un juego descargado cambiaba de nombre y perdía la carátula: «SLUS-20265» | La app usaba el nombre del archivo de dentro del `.zip` | Recuerda el de la nube, también en los ya bajados: [[D35 El juego se llama como en la nube]] |
 | Al cambiar el tamaño de letra o el idioma de Android, la app volvía al escritorio | Android rehace la pantalla, y la línea que cierra las copias sobrantes (`lastOne`, en `MainActivity`) cerraba la anterior, que para Android es la misma | Si la anterior ya no existe, no se cierra. Estaba en la 0.17 y salió al probar «Instalar BIOS» |
+| Casi todos los juegos de más de 1,8 GB acababan en «Se ha cortado. Prueba otra vez.» con la descarga entera | Su `.zip` lleva al final una ficha ZIP64, y el lector de Android contesta «invalid CEN header (bad signature)» | Se abre con Commons Compress. Comprobado con 40 archivos del grupo: fallan justo los que llevan esa ficha |
+| Un juego que fallaba dejaba menos sitio en la consola, y no se veía dónde | Lo descargado solo se borraba con los fallos previstos, no con ese | Se borra siempre, y se limpia lo que ya había: [[Descargas de la nube]] |
+| Un juego que no cabía salía como «listo para jugar», a medias | En la carpeta de juegos, Android acepta escribir aunque la memoria esté llena | Se mira el sitio al escribir y se confirma al acabar (`fsync`): [[Descargas de la nube]] |
+| Un juego descargado sin botón para quitarlo | La lista de descargados se vació al guardarla con la memoria llena | Se escribe aparte y se cambia por la buena |
+| «Dentro no hay ningún juego de PlayStation 2», y sí lo había | Era un `.bin`, y solo se aceptaban `.iso` y `.chd` | Los mismos que abre el emulador: [[Consolas y marcas]] |
+| Buscando «Pokemon Esmeralda» no salía nada, y el juego estaba | Se buscaba lo escrito todo seguido, y se llama «Pokemon - Edicion Esmeralda» | [[D39 Se busca por palabras]] |
 
 ## Al trabajar
 | Qué pasaba | Causa |

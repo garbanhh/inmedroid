@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,6 +45,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -194,6 +196,16 @@ private val BLUE = Color(0xFF4D9BF5); private val PINK = Color(0xFFF0719B); priv
 private suspend fun LazyListState.glide(to: Int, row: Float) { if (kotlin.math.abs(to - firstVisibleItemIndex) == 1 && firstVisibleItemScrollOffset == 0) animateScrollBy((to - firstVisibleItemIndex) * row, tween(140, easing = EASE)); scrollToItem(to) }
 private suspend fun LazyGridState.glide(to: Int, columns: Int, row: Float) { if (kotlin.math.abs(to - firstVisibleItemIndex) == columns && firstVisibleItemScrollOffset == 0) animateScrollBy((to - firstVisibleItemIndex) / columns * row, tween(140, easing = EASE)); scrollToItem(to) }
 
+/**
+ * Mueve la cuadrícula solo cuando la fila elegida, [at], no se ve entera: así el marco va de borde a borde y no da botes.
+ * Si es -1 se ha salido de ella: se queda donde iba, sin cortarla a medio camino. Caben [rows] filas de las [all] que hay, de alto [px].
+ */
+@Composable private fun Follow(at: Int, rows: Int, all: Int, st: LazyGridState, columns: Int, px: Float) {
+    val top = remember { intArrayOf(0) }; if (at >= 0) top[0] = follow(top[0], at, rows, all)
+    LaunchedEffect(top[0], columns) { st.glide(top[0] * columns, columns, px) }
+}
+internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at - rows + 1).coerceAtMost(at), at).coerceIn(0, (all - rows).coerceAtLeast(0))
+
 /** La lista de la izquierda: las marcas o las consolas de una marca. Lo marcado es una pieza que se desliza por detrás. */
 @Composable private fun Ladder(app: App, m: Modifier) = Column(m) {
     val l = LocalLook.current; val hue = LocalHue.current; val inside = app.inside
@@ -202,7 +214,8 @@ private suspend fun LazyGridState.glide(to: Int, columns: Int, row: Float) { if 
     val ids = if (inside && brand >= 0) app.shownConsoles(brand) else app.shownBrands()
     val cur = remember(ids, inside) { derivedStateOf { ids.indexOf(if (inside) app.ci else app.brand).coerceAtLeast(0) } }
     Row(Modifier.height(33.dp).padding(start = 13.dp, end = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        T(if (inside && brand >= 0) BRANDS[brand].name else "Marcas", Modifier.weight(1f), 20.sp, FontWeight.Bold, italic = true); Place(cur, ids.size)
+        val b = if (inside && brand >= 0) BRANDS[brand] else null
+        Box(Modifier.weight(1f)) { if (b != null && b.name in SIGNS) Logotype(b, 80.dp, 19.dp, l.fg) else T(b?.name ?: "Marcas", size = 20.sp, w = FontWeight.Bold, italic = true) }; Place(cur, ids.size)
     }
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val n = (maxHeight / 50.dp).toInt().coerceAtLeast(3); val h = maxHeight / n; val px = with(LocalDensity.current) { h.toPx() }
@@ -229,12 +242,8 @@ private suspend fun LazyGridState.glide(to: Int, columns: Int, row: Float) { if 
                                 T(if (games == 0) "Sin juegos" else count(games), size = 15.sp, c = if (lit) mix(l.fg, l.bg, .72f) else l.mut)
                             }
                         } else {
-                            val b = BRANDS[x]; val c = vivid(b.color)
-                            Tile(c, 36.dp, 10.dp) { Canvas(Modifier.size(26.dp)) { emblem(b.name, c, size.width) } }
-                            Column(Modifier.weight(1f)) {
-                                T(b.name, size = 20.sp, w = if (on) FontWeight.Bold else FontWeight.Medium, c = if (lit) l.bg else l.fg)
-                                T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, size = 15.sp, c = if (lit) mix(l.fg, l.bg, .72f) else l.mut)
-                            }
+                            BrandSign(BRANDS[x])
+                            T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, Modifier.weight(1f), 16.sp, if (on) FontWeight.Bold else FontWeight.Medium, if (lit) l.bg else if (on) l.fg else l.mut)
                         }
                     }
                 }
@@ -242,6 +251,19 @@ private suspend fun LazyGridState.glide(to: Int, columns: Int, row: Float) { if 
         }
         // Con pocas marcas sobra sitio: lo último que se jugó de la marcada.
         if (!inside && h * ids.size + 100.dp <= maxHeight) Before(app, Modifier.align(Alignment.BottomStart))
+    }
+}
+/** El logotipo de una marca, de una sola tinta, lo más grande que quepa en [w] × [h]. */
+@Composable private fun Logotype(b: Brand, w: Dp, h: Dp, c: Color, m: Modifier = Modifier) {
+    val s = SIGNS.getValue(b.name); val tall = minOf(h, w / s.ratio)
+    Image(painterResource(s.logo), b.name, m.size(tall * s.ratio, tall), colorFilter = ColorFilter.tint(c))
+}
+/** El rótulo de una marca en la lista: su logotipo sobre su color. */
+@Composable private fun BrandSign(b: Brand) {
+    val s = SIGNS[b.name]
+    Tile(s?.let { Color(it.color) } ?: vivid(b.color), 36.dp, 10.dp, width = 108.dp) {
+        if (s != null) Logotype(b, 82.dp, 22.dp, Color.White)
+        else Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Toy(CONSOLES[b.consoles[0]].id, Modifier.size(24.dp, 32.dp), 8); T(b.name, size = 18.sp, w = FontWeight.Black, c = Color.White, italic = true) }
     }
 }
 @Composable private fun Place(cur: State<Int>, n: Int) = T("${cur.value + 1} de $n", size = 17.sp, c = LocalLook.current.mut)
@@ -269,7 +291,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(l: Look, hue: 
 @Composable private fun BoxScope.Showcase(app: App, b: Brand, width: Dp) {
     val l = app.shownConsoles(BRANDS.indexOf(b)); val years = l.mapNotNull { FACTS[CONSOLES[it].id]?.year }
     Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 14.dp)) {
-        Fit(b.name, Modifier, 34.sp, 24.sp)
+        if (b.name in SIGNS) Box(Modifier.height(40.dp), Alignment.CenterStart) { Logotype(b, 150.dp, 36.dp, Color(0x59000000), Modifier.offset(y = 2.dp)); Logotype(b, 150.dp, 36.dp, Color.White) }
+        else Fit(b.name, Modifier, 34.sp, 24.sp)
         if (years.isNotEmpty()) T(if (years.size > 1) "De ${years.min()} a ${years.max()}" else "Desde ${years[0]}", Modifier.padding(top = 3.dp), 18.sp, FontWeight.Medium, Color.White, shade = true)
     }
     Entering(b.name, 14.dp, Modifier.align(Alignment.BottomCenter).padding(top = 85.dp, bottom = 11.dp).fillMaxSize()) { BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -350,7 +373,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
     val row by remember(l, n) { derivedStateOf { l.place(app.gameOf(app.sel)).coerceAtLeast(0) / n } }
     val seen = with(unit) { 226.dp.toPx() / px }.roundToInt().coerceAtLeast(2)
     // La fila siguiente y la anterior se dejan montadas en los ratos libres: al pulsar ya están.
-    val top = (row - 1).coerceIn(0, (all - 2).coerceAtLeast(0)) * n; val st = rememberLazyGridState(remember(w.height) { LazyLayoutCacheWindow(w.height, w.height) }, top)
+    // Al entrar se ve también la fila de antes; luego solo se mueve si hace falta, como en [Follow].
+    val keep = remember(l, n, seen) { intArrayOf((row - 1).coerceIn(0, (all - seen).coerceAtLeast(0))) }; keep[0] = follow(keep[0], row, seen, all)
+    val top = keep[0] * n; val st = rememberLazyGridState(remember(w.height) { LazyLayoutCacheWindow(w.height, w.height) }, top)
     // La cuadrícula es la misma para todas las consolas, porque hacerla de nuevo cuesta más; al cambiar de lista se coloca antes de dibujar.
     DisposableEffect(l, n) { st.requestScrollToItem(top); onDispose {} }
     LaunchedEffect(top, n) { st.glide(top, n, px) }
@@ -485,8 +510,7 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
         if (cs.size > 1) Filters(app, cs)
         val space = this@BoxWithConstraints.maxHeight - if (cs.size > 1) 50.dp else 0.dp; val rows = (space / 142.dp).roundToInt().coerceAtLeast(2); val h = space / rows; val px = with(unit) { h.toPx() }
         val st = rememberLazyGridState(); val at by remember(games, n) { derivedStateOf { games.place(app.gameOf(app.sel)).let { if (it < 0) -1 else it / n } } }
-        val top = if (at < 0) -1 else (at - 1).coerceIn(0, ((games.size + n - 1) / n - rows).coerceAtLeast(0)) * n
-        LaunchedEffect(top) { if (top >= 0) st.glide(top, n, px) }
+        Follow(at, rows, (games.size + n - 1) / n, st, n, px)
         val row = at.coerceAtLeast(0); Ahead(app, remember(games, row, n) { ((row + 2) * n until (row + 4) * n).plus((row - 2) * n until (row - 1) * n).mapNotNull(games::getOrNull) }, app.coverCut)
         LazyVerticalGrid(GridCells.Fixed(n), Modifier.fillMaxSize(), st) {
             items(games, key = { it.uri }) { g ->
@@ -546,8 +570,8 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
             }
         }
         val space = this@BoxWithConstraints.maxHeight - 50.dp; val rows = (space / 139.dp).roundToInt().coerceAtLeast(2); val h = space / rows; val px = with(unit) { h.toPx() }
-        val st = rememberLazyGridState(); val i = l.indexOfFirst { it.id == app.sel }; val top = if (i < 0) -1 else (i / n - 1).coerceIn(0, ((l.size + n - 1) / n - rows).coerceAtLeast(0)) * n
-        LaunchedEffect(top) { if (top >= 0) st.glide(top, n, px) }
+        val st = rememberLazyGridState(); val i = l.indexOfFirst { it.id == app.sel }
+        Follow(if (i < 0) -1 else i / n, rows, (l.size + n - 1) / n, st, n, px)
         LazyVerticalGrid(GridCells.Fixed(n), Modifier.padding(top = 4.dp).fillMaxSize(), st) {
             items(l, key = { it.id }) { a ->
                 val on by remember(a.id) { derivedStateOf { app.sel == a.id } }; val zoom by animateFloatAsState(if (on) 1.06f else 1f, tween(160, easing = EASE), label = "app")
@@ -668,12 +692,12 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
                 if (app.query.isBlank()) listOf("nes", "snes", "gba", "ps1", "md", "psp").chunked(3).forEach { row -> Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) { row.forEach { Toy(it, Modifier.weight(1f).height(62.dp).alpha(.75f), 2) } } }
             } else {
                 val at by remember(r) { derivedStateOf { app.gameOf(app.sel)?.let(r::indexOf) ?: -1 } }; val st = rememberLazyListState()
-                LaunchedEffect(r, at) { st.scrollToItem((at - 2).coerceAtLeast(0)) }
+                LaunchedEffect(r, at) { st.scrollToItem((at - 1).coerceAtLeast(0)) }
+                // El nombre, en dos líneas si hace falta: muchos solo cambian en la última palabra.
                 LazyColumn(Modifier.weight(1f).fillMaxHeight(), st) { items(r, key = { it.uri }) { g -> val c = consoleOf(g)
-                    Row(Modifier.fillMaxWidth().height(56.dp).spot(app, gid(g), 11.dp, 0.dp).padding(start = 6.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(66.dp).spot(app, gid(g), 11.dp, 0.dp).padding(start = 6.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                         Box(Modifier.width(44.dp), Alignment.Center) { Case(app, g, 46.dp, 44.dp, cut = 4) }
-                        Column(Modifier.weight(1f)) { T(g.title, size = 17.sp, w = FontWeight.Medium); Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(vivid(c.color))); T(c.name, size = 16.sp, c = l.mut) } }
-                        if (g.remote) Icon("cloud", l.mut, 18.dp)
+                        Column(Modifier.weight(1f)) { T(g.title, size = 16.sp, w = FontWeight.Medium, lines = 2); Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(vivid(c.color))); T(c.short, size = 15.sp, c = l.mut); if (g.remote) Icon("cloud", l.mut, 16.dp) } }
                     }
                 } }
             }

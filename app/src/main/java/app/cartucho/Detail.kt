@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -244,7 +245,9 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag
 @Composable private fun Foot(app: App) {
     val l = LocalLook.current; val hue = LocalHue.current
     val shy by animateFloatAsState(if (app.toast.isEmpty()) 1f else .1f, tween(160), label = "barra")
-    val hints = hints(app, false)
+    // Arriba no hay ningún juego ni app elegidos.
+    val up by remember { derivedStateOf { if (!onTop(app.sel) || app.screen.tab == null) "" else if (app.sel.startsWith("t:")) "ENTRAR" else "ABRIR" } }
+    val hints = hints(app, false).let { l -> if (up.isEmpty()) l else l.filter { it.first != "Y" || app.screen == Screen.CONSOLES }.map { if (it.first == "A") "A" to up else it } }
     Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(47.dp).graphicsLayer { alpha = shy }.drawBehind {
         drawRect(Brush.horizontalGradient(listOf(l.line, hue.value.copy(alpha = .75f), l.line)), Offset(0f, 3.dp.toPx()), Size(size.width, 1.5.dp.toPx()))
     }.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -312,12 +315,16 @@ internal class Ring {
     class Place(val id: String, val box: Rect, val r: Dp, val white: Boolean)
     val spots = HashMap<String, Spot>()
     var target by mutableStateOf<Place?>(null)
-    fun look(id: String, unit: Density) {
-        val s = spots[id]; if (s == null || !s.at.isAttached) { target = null; return }
+    /** Falso si lo que se busca no está puesto en la pantalla. */
+    fun look(id: String, unit: Density): Boolean {
+        val s = spots[id]; if (s == null || !s.at.isAttached) return false
         val z = s.zone; val inside = z?.inside; val outside = z?.outside
         val o = if (inside == null || outside == null || !inside.isAttached || !outside.isAttached) s.at.positionInRoot() else outside.positionInRoot() + inside.localPositionOf(s.at, Offset.Zero)
-        val g = with(unit) { s.gap.toPx() }
-        target = Place(id, Rect(o.x - g, o.y - g, o.x + s.at.size.width + g, o.y + s.at.size.height + g), s.r + s.gap, s.white)
+        // En una lista, lo elegido puede estar aún medio escondido o fuera: el marco se queda en el borde y es la lista la que se mueve.
+        val all = s.at.positionInRoot().let { Rect(it, Size(s.at.size.width.toFloat(), s.at.size.height.toFloat())) }; val seen = s.at.boundsInRoot()
+        if (target != null && (seen.width < 1 || seen.height < 1)) return true
+        val x = o.x + push(all.left, all.right, seen.left, seen.right); val y = o.y + push(all.top, all.bottom, seen.top, seen.bottom); val g = with(unit) { s.gap.toPx() }
+        target = Place(id, Rect(x - g, y - g, x + s.at.size.width + g, y + s.at.size.height + g), s.r + s.gap, s.white); return true
     }
 }
 internal val LocalRing = staticCompositionLocalOf<Ring> { error("sin marco") }
@@ -326,7 +333,7 @@ private fun App.ringed() = if (screen == Screen.QUICK) "q/$sel" else sel
 /** Algo que se puede elegir: con los botones, y entonces lleva el marco, o tocándolo. [gap] es lo que se separa el marco. */
 @Composable internal fun Modifier.spot(app: App, id: String, r: Dp = 12.dp, gap: Dp = 4.dp, white: Boolean = false, quick: Boolean = false, tap: Boolean = true): Modifier {
     val ring = LocalRing.current; val zone = LocalZone.current; val unit = LocalDensity.current; val me = remember { Any() }; val k = if (quick) "q/$id" else id
-    DisposableEffect(ring, k) { onDispose { if (ring.spots[k]?.owner === me) { ring.spots.remove(k); if (ring.target?.id == k) ring.target = null } } }
+    DisposableEffect(ring, k) { onDispose { if (ring.spots[k]?.owner === me) { ring.spots.remove(k); if (ring.target?.id == k && app.ringed() == k) ring.target = null } } }
     return onGloballyPositioned { ring.spots[k] = Ring.Spot(me, it, zone, r, gap, white); if (app.ringed() == k) ring.look(k, unit) }.then(if (tap) Modifier.tap(app, id) else Modifier)
 }
 @Composable internal fun Modifier.tap(app: App, id: String) = clickable(null, null) { app.select(id); app.activate(id) }
@@ -334,7 +341,12 @@ private fun App.ringed() = if (screen == Screen.QUICK) "q/$sel" else sel
 @Composable private fun RingLayer(app: App) {
     val ring = LocalRing.current; val l = LocalLook.current; val hue = LocalHue.current; val unit = LocalDensity.current
     val box = remember { Animatable(Rect.Zero, Rect.VectorConverter) }; val r = remember { mutableStateOf(0.dp) }; val white = remember { mutableStateOf(false) }; val on = remember { mutableStateOf(false) }
-    LaunchedEffect(app.ringed()) { ring.look(app.ringed(), unit) }
+    val from = remember { arrayOf<Screen?>(null) }
+    LaunchedEffect(app.ringed()) {
+        val here = from[0] == app.screen; from[0] = app.screen
+        // En la misma pantalla, lo que falta es que la lista llegue hasta ahí: mientras, el marco espera donde está.
+        if (!ring.look(app.ringed(), unit)) { if (here) delay(150); if (!here || !ring.look(app.ringed(), unit)) ring.target = null }
+    }
     LaunchedEffect(Unit) { var last = false; snapshotFlow { ring.target }.collectLatest { t ->
         if (t == null) { on.value = false; return@collectLatest }
         r.value = t.r; white.value = t.white
@@ -467,7 +479,7 @@ private fun DrawScope.strip(b: Band, name: String) {
 internal val HEART = Color(0xFFFF5C78)
 
 /** Un icono sobre una pieza de color. */
-@Composable internal fun Tile(c: Color, size: Dp, r: Dp, m: Modifier = Modifier, content: @Composable () -> Unit) = Box(m.size(size).drawBehind {
+@Composable internal fun Tile(c: Color, size: Dp, r: Dp, m: Modifier = Modifier, width: Dp = size, content: @Composable () -> Unit) = Box(m.size(width, size).drawBehind {
     val q = CornerRadius(r.toPx()); val k = 1.dp.toPx()
     drawRoundRect(Color(0x40000000), Offset(0f, 2 * k), this.size, q); drawRoundRect(Brush.verticalGradient(0f to edge(c, Color.White, .18f), .55f to c, 1f to edge(c, Color.Black, .22f)), Offset.Zero, this.size, q)
     drawRoundRect(Brush.verticalGradient(0f to Color(0x73FFFFFF), .4f to Color(0x00FFFFFF)), Offset(k / 2, k / 2), Size(this.size.width - k, this.size.height - k), q, style = Stroke(k))

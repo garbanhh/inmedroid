@@ -172,23 +172,12 @@ internal object Backdrop {
     }
 }
 
-private val EMBLEMS = mapOf(
-    "Nintendo" to listOf("M9 4H15V9H20V15H15V20H9V15H4V9H9Z" to true),
-    "Sega" to listOf("M12 3.5A8.5 8.5 0 1 0 12 20.5A8.5 8.5 0 1 0 12 3.5Z" to true, "M10.2 6.5H13.8V10.2H17.5V13.8H13.8V17.5H10.2V13.8H6.5V10.2H10.2Z" to false),
-    "Sony" to listOf("M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3Z" to true, "M12 9.4A2.6 2.6 0 1 0 12 14.6A2.6 2.6 0 1 0 12 9.4Z" to false),
-    "Arcade" to listOf("M12 2.5A4 4 0 1 0 12 10.5A4 4 0 1 0 12 2.5ZM11 10H13V16H11ZM4.500 16H19.500V20H4.500Z" to true),
+/** El rótulo de una marca: su color, su logotipo y lo ancho que es por cada parte de alto. Son dibujos de una sola tinta. */
+internal class Sign(val color: Long, val logo: Int, val ratio: Float)
+/** De dónde salen, en la nota «Licencias». Arcade no es una marca: lleva la foto de la máquina y su nombre, como cualquier otra que no esté aquí. */
+internal val SIGNS = mapOf(
+    "Nintendo" to Sign(0xFFE4000F, R.drawable.marca_nintendo, 4.06f), "Sega" to Sign(0xFF0060A8, R.drawable.marca_sega, 3f), "Sony" to Sign(0xFF141418, R.drawable.marca_sony, 5.68f),
 )
-private val EMBLEM_PATHS = HashMap<String, List<Pair<androidx.compose.ui.graphics.Path, Boolean>>>()
-internal fun hasEmblem(brand: String) = brand in EMBLEMS
-/** Una pieza que recuerda a la marca; no es su logotipo. [c] es el color de debajo. */
-internal fun DrawScope.emblem(brand: String, c: Color, size: Float) {
-    val l = EMBLEM_PATHS.getOrPut(brand) { (EMBLEMS[brand] ?: EMBLEMS.getValue("Arcade")).map { (d, on) -> path(d).asComposePath() to on } }
-    val k = size / 24
-    withTransform({ translate((this@emblem.size.width - size) / 2, (this@emblem.size.height - size) / 2); scale(k, k, Offset.Zero) }) {
-        l.forEach { (p, on) -> drawPath(p, if (on) Color.White else c) }
-        if (brand == "Sony") drawCircle(c.copy(alpha = .6f), 6f, Offset(12f, 12f), style = Stroke(1f))
-    }
-}
 
 private val DOTS = listOf(listOf(0 to 0), listOf(-1 to -1, 1 to 1), listOf(-1 to -1, 0 to 0, 1 to 1), listOf(-1 to -1, 1 to -1, -1 to 1, 1 to 1), listOf(-1 to -1, 1 to -1, 0 to 0, -1 to 1, 1 to 1), listOf(-1 to -1, -1 to 0, -1 to 1, 1 to -1, 1 to 0, 1 to 1))
 private val AROUND = listOf(2 to 3, 3 to 1, 1 to 2, 5 to 1, 1 to 4, 4 to 5)

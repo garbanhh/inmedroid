@@ -22,6 +22,7 @@ actualizada: 2026-12-23
 ## Imágenes
 - Fotos de consolas: Evan-Amos, casi todas de dominio público. Las de Super Nintendo y Dreamcast son CC BY-SA 3.0 y **hay que citar al autor**.
 - Arcade: publicdomainq, CC0.
+- Logotipos de Nintendo, Sega y Sony: de Wikimedia Commons, de dominio público por ser solo letras y formas sencillas. **Siguen siendo marcas registradas** de sus dueños. → [[D37 Las marcas con su logotipo]]
 - Las carátulas son de los dueños de cada juego. No van en la app.
 - No se usan los fondos ni el código de Daijishō: → [[D06 Fotos libres de las consolas]]
 

@@ -18,6 +18,11 @@ class ClassifierTest {
     @Test fun extensionDudosaNecesitaCarpeta() {
         assertNull(Classifier.file("algo.iso", null))
         assertEquals("ps2", Classifier.file("algo.iso", c("ps2"))?.id)
+        // Los de tipo CD vienen en .bin. Sus pistas de música y la BIOS también, y no son juegos.
+        for (n in listOf("SLUS-20091 (0.10).bin", "Juego (Japan) (Track 1).bin", "Juego (Track 01).bin", "a.cso", "a.mdf", "a.nrg", "a.img")) assertEquals(n, "ps2", Classifier.file(n, c("ps2"))?.id)
+        for (n in listOf("Juego (Japan) (Track 2).bin", "Juego (Track 12).bin", "SCPH-70004.bin", "scph39001.bin", "Juego.cue")) assertNull(n, Classifier.file(n, c("ps2")))
+        assertNull(Classifier.file("a.bin", null))
+        assertTrue(wanted(c("ps2"), "x/Juego (Track 1).bin")); assertFalse(wanted(c("ps2"), "x/Juego (Track 2).bin")); assertTrue(wanted(c("ps1"), "x/Juego (Track 2).bin"))
         assertEquals("psp", Classifier.file("algo.iso", c("psp"))?.id)
     }
     @Test fun ignoraLoQueNoEsJuego() {

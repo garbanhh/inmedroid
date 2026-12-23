@@ -97,7 +97,7 @@ val CONSOLES = listOf(
         setOf("rvz", "gcm", "wbfs", "wia", "dol"), setOf("iso", "ciso", "m3u"), setOf("gc", "gamecube", "ngc", "wii", "nintendogamecube", "nintendowii")),
     Console("ps2", "PlayStation 2", "PS2", "PS2", 0xFF2B4A9B, 0xFF14265A, .71f, "ARMSX2",
         "Es el que sigue en desarrollo. Necesita una consola potente y la BIOS de tu PS2.",
-        emptySet(), setOf("iso", "chd", "m3u"), setOf("ps2", "playstation2", "sonyplaystation2")),
+        emptySet(), setOf("iso", "chd", "m3u", "bin", "cso", "zso", "img", "mdf", "nrg"), setOf("ps2", "playstation2", "sonyplaystation2")),
     Console("nds", "Nintendo DS", "DS", "Nintendo DS", 0xFF187F80, 0xFF0C4E50, 1.12f, "melonDS DS",
         "Abierto y mantenido. DraStic ya no se desarrolla.",
         setOf("nds"), ZIP, setOf("nds", "ds", "nintendods")),
@@ -124,6 +124,7 @@ object Classifier {
     /** Consola a la que corresponde el nombre de una carpeta, si se reconoce. */
     fun folder(name: String): Console? = norm(name).let { n -> CONSOLES.find { n in it.aliases } }
 
+    private val TRACK = Regex("""\(track 0*([2-9]|[1-9]\d)\)""", RegexOption.IGNORE_CASE)
     private val SPLIT = Regex("""\s+[-–—]\s+|\s*[|:]\s*""")
     /** Consola de un tema de Telegram: «SNES - Super Nintendo Entertainment System». */
     fun topic(name: String): Console? = folder(name) ?: name.split(SPLIT).firstNotNullOfOrNull(::folder)
@@ -134,6 +135,8 @@ object Classifier {
         val ext = name.substringAfterLast('.', "").lowercase()
         // Las BIOS de las placas de Arcade van entre los juegos, pero no se juegan.
         if (inside?.id == "arcade" && name.substringBeforeLast('.').lowercase() in BOARDS) return null
+        // El emulador de PS2 abre el disco directamente. Las pistas de música van aparte y no son juegos, y la BIOS también acaba en «.bin».
+        if (inside?.id == "ps2" && ext == "bin" && (TRACK.containsMatchIn(name) || biosFor("ps2", name.lowercase()) != null)) return null
         if (inside != null && (ext in inside.own || ext in inside.shared)) return inside
         return CONSOLES.find { ext in it.own }
     }
@@ -158,6 +161,9 @@ internal fun startAt(rows: List<List<String>>, saved: String?, tab: String, ther
     saved?.takeIf { s -> !onTop(s) && there(s) }
         ?: rows.firstOrNull { !onTop(it[0]) && it[0] != "appsort" && !it[0].startsWith("f:") }?.get(0)
         ?: tab.takeIf { t -> rows.any { t in it } } ?: rows[0][0]
+
+/** Cuánto hay que mover algo que va de [a] a [b] para que quepa entero por el lado en que solo se ve de [c] a [d]. */
+internal fun push(a: Float, b: Float, c: Float, d: Float): Float { val start = c - a > .5f; val end = b - d > .5f; return if (start == end) 0f else if (start) c - a else d - b }
 
 /** Un tamaño como lo diría una persona: «1,2 GB», «117 GB», «512 MB». */
 internal fun size(b: Long): String {

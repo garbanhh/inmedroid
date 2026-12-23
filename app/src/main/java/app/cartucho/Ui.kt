@@ -341,8 +341,11 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
 }
 
 @Composable internal fun Message(title: String, text: String, buttons: @Composable RowScope.() -> Unit = {}) = BoxWithConstraints(Modifier.fillMaxHeight()) {
-    val tight = text.length > 240 && maxWidth < 400.dp && maxHeight < 340.dp
-    Column(Modifier.fillMaxHeight().widthIn(max = 560.dp).verticalScroll(rememberScrollState()), Arrangement.Center) {
+    // Si no cabe, se junta y se encoge: aquí no se puede bajar con los botones.
+    val st = rememberScrollState(); var over by remember(title, text) { mutableStateOf(false) }
+    LaunchedEffect(title, text) { snapshotFlow { st.maxValue }.collect { if (it in 1 until Int.MAX_VALUE) over = true } }
+    val tight = over || text.length > 240 && maxWidth < 400.dp && maxHeight < 340.dp
+    Column(Modifier.fillMaxHeight().widthIn(max = 560.dp).verticalScroll(st), Arrangement.Center) {
         T(title, size = if (tight) 23.sp else 32.sp, w = FontWeight.Black, lines = 3)
         T(if (tight) text.replace("\n\n", "\n") else text, Modifier.padding(top = if (tight) 4.dp else 10.dp), if (tight) 14.sp else 16.sp, lines = 12)
         Row(Modifier.padding(top = if (tight) 6.dp else 14.dp), Arrangement.spacedBy(4.dp), content = buttons)
@@ -352,8 +355,10 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
 /** Los créditos, más juntos en las pantallas bajas para que se lean enteros sin desplazar. */
 @Composable private fun Credits(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val low = maxHeight < 340.dp; val narrow = maxWidth < 400.dp
-    Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).verticalScroll(rememberScrollState()), Arrangement.Center) {
-        CREDITS.split("\n\n").forEach { T(it, Modifier.padding(horizontal = 6.dp).padding(bottom = if (low) 3.dp else 9.dp), if (!low) 14.sp else if (narrow) 10.5.sp else 12.sp, lines = 9) }
+    val st = rememberScrollState(); var over by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { snapshotFlow { st.maxValue }.collect { if (it in 1 until Int.MAX_VALUE) over = true } }
+    Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).verticalScroll(st), Arrangement.Center) {
+        CREDITS.split("\n\n").forEach { T(it, Modifier.padding(horizontal = 6.dp).padding(bottom = if (low || over) 3.dp else 9.dp), if (narrow && low) (if (over) 10.sp else 10.5.sp) else if (over) 11.sp else if (low) 12.sp else 14.sp, lines = 9) }
         Row { Pill(app, "back", "Volver") }
     }
 }
@@ -866,7 +871,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     val c = app.console; val on = c.id in app.installed; val w = app.work?.takeIf { it.console == c.id }
     Message(c.emulator, "Es el que recomendamos para ${c.name}. ${c.why}\n\n" + when {
         w != null -> w.text
-        app.failed.isNotEmpty() -> app.failed + "."
+        app.failed.isNotEmpty() -> app.failed.trimEnd('.') + "."
         on -> "Instalado" + app.versionOf(c)?.let { ", versión $it" }.orEmpty() + if (c.id in app.lacking) ", pero falta la BIOS de tu consola: sin ella no se abre ningún juego." else if (c.id in app.updates) ". Hay una más nueva." else "."
         else -> "Va dentro de Inmedroid y se descarga del servidor oficial de Libretro. No aparecerá entre las apps de Android."
     }) {
@@ -948,9 +953,10 @@ internal val SETTING_ICONS = mapOf("theme" to "brush", "look" to "contrast", "co
             else T(if (app.query.isBlank()) "Busca en todas tus consolas a la vez." else if (app.sought != app.query) "" else "No hay ningún juego con ese nombre.", Modifier.padding(8.dp), lines = 3, c = l.mut)
         } else {
             val at by remember(r) { derivedStateOf { app.gameOf(app.sel)?.let(r::indexOf) ?: -1 } }; val st = rememberLazyListState()
-            LaunchedEffect(r, at) { st.scrollToItem((at - 2).coerceAtLeast(0)) }
-            LazyColumn(Modifier.weight(1f).fillMaxHeight(), st) { items(r, key = { it.uri }) { g -> Row(Modifier.item(app, "g:" + g.uri, 9.dp, false).fillMaxWidth().padding(10.dp, 7.dp)) {
-                T(g.title, Modifier.weight(1f), w = FontWeight.Medium); if (g.remote) Icon("cloud", l.mut, 17.dp, Modifier.padding(end = 6.dp)); CONSOLES.first { it.id == g.console }.let { T(it.short, Modifier.clip(RoundedCornerShape(10.dp)).background(Color(it.color)).padding(8.dp, 2.dp), 12.sp, FontWeight.Bold, Color.White) }
+            LaunchedEffect(r, at) { st.scrollToItem((at - 1).coerceAtLeast(0)) }
+            // El nombre, entero: muchos solo cambian en la última palabra. La consola va debajo para dejarle todo el ancho.
+            LazyColumn(Modifier.weight(1f).fillMaxHeight(), st) { items(r, key = { it.uri }) { g -> Column(Modifier.item(app, "g:" + g.uri, 9.dp, false).fillMaxWidth().padding(10.dp, 5.dp), Arrangement.spacedBy(3.dp)) {
+                T(g.title, w = FontWeight.Medium, lines = 2); Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { CONSOLES.first { it.id == g.console }.let { T(it.short, Modifier.clip(RoundedCornerShape(10.dp)).background(Color(it.color)).padding(8.dp, 2.dp), 12.sp, FontWeight.Bold, Color.White) }; if (g.remote) Icon("cloud", l.mut, 16.dp) }
             } } }
         }
     }

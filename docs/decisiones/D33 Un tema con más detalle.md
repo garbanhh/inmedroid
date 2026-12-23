@@ -8,7 +8,7 @@ estado: vigente
 ---
 # D33 · Un tema con más detalle
 
-**Decisión:** en Ajustes → Aspecto hay una opción nueva, «Tema», con dos valores: **Clásico** (el de siempre, y el que viene de fábrica) y **Con detalle**. Las pantallas y los botones son los mismos en los dos. Cambia cómo se dibuja.
+**Decisión:** en Ajustes → Aspecto hay una opción nueva, «Tema», con dos valores: **Clásico** (el de siempre, y el que viene de fábrica) y **Con detalle**. Las pantallas y los botones son los mismos en los dos. Cambia cómo se dibuja y, desde la 0.19, dónde queda el marco al cambiar de pestaña.
 
 ## Por qué
 El menú funcionaba bien, pero se veía soso. Se quería el mismo menú, con más detalle, y no otro distinto. Se deja como opción para poder compararlos en la consola antes de decidir si pasa a ser el de fábrica.
@@ -26,11 +26,11 @@ El menú funcionaba bien, pero se veía soso. Se quería el mismo menú, con má
 ## Qué se descartó
 - **Tres temas que cambiaban el menú entero** (una habitación, un manual y una aventura). No era lo que se pedía. Quedan como idea para otros temas.
 - **De la maqueta aprobada se quitó antes** el subrayado de las pestañas, el contador de partidas, el «Al azar» de Inicio y el total de juegos y consolas: con miles de juegos ese número no dice nada.
-- **Logotipos de las marcas.** Son marcas registradas. Los dibujos de cada marca y los relieves son propios, hechos con código.
+- **Logotipos de las marcas.** Se descartaron al principio, y se pusieron después: [[D37 Las marcas con su logotipo]]. Los relieves sí son propios, hechos con código.
 - **Cambiar el menú de siempre.** Se comparó con la 0.15 en once pantallas: iguales punto por punto, menos el reloj.
 
 ## Cómo se hizo
-`Ui()` empieza mirando `app.rich`: si está puesto el tema, dibuja `Detail(app)`. La navegación sigue siendo la de `App.kt` ([[D23 Selección por filas]]), así que un cambio en lo que hace un botón vale para los dos.
+`Ui()` empieza mirando `app.rich`: si está puesto el tema, dibuja `Detail(app)`. La navegación sigue siendo la de `App.kt` ([[D23 Selección por filas]]), así que un cambio en lo que hace un botón vale para los dos. La excepción: [[D38 El marco se queda arriba]].
 
 - **Medidas.** Todo se piensa para 640×480 y se agranda igual en las demás pantallas. El sitio que sobra se reparte.
 - **Pantallas compartidas.** La carátula, la nube, los emuladores y sus ajustes, la versión y los créditos son las mismas en los dos temas (`Other`), con el fondo y la barra de cada uno.

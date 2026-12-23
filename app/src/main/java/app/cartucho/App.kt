@@ -35,6 +35,9 @@ class Played(val times: Int, val last: Long)
 
 class Setting(val id: String, val title: String, val hint: String, val options: List<String>)
 
+/** Cuántos juegos salen como mucho al buscar. Son muchos más de los que nadie va a mirar: con otra palabra quedan pocos. */
+private const val FOUND = 200
+
 /** Al azar: los juegos que pasan por la pantalla y en cuál se para. */
 class Roll(val games: List<Game>, val stop: Int)
 /** Un aviso a la pantalla; [n] cambia siempre, para que dos iguales seguidos también se noten. */
@@ -262,7 +265,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         findJob?.cancel(); val w = query; val q = plain(w.trim())
         if (q.isEmpty()) { matches = emptyList(); sought = w; return }
         val l = lib; val cloud = show != 1
-        findJob = scope.launch { matches = withContext(Dispatchers.Default) { l.search(q, 30) { cloud || !it.remote } }; sought = w; fixSelection() }
+        findJob = scope.launch { matches = withContext(Dispatchers.Default) { l.search(q, FOUND) { cloud || !it.remote } }; sought = w; fixSelection() }
     }
     fun favourites() = favList
     fun favConsoles() = favCons
@@ -774,7 +777,10 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     fun go(to: Screen) {
         // Puede que la lista se haya quedado sin juegos: por ejemplo, al descargar el último de la nube.
         val s = if (to == Screen.LIBRARY && !ready(console)) Screen.CONSOLES else to
-        if (s != Screen.CLOUD && s != Screen.PASS && s != Screen.QUICK) cloud.leave(); screen = s; failed = ""; sel = ""; fixSelection()
+        if (s != Screen.CLOUD && s != Screen.PASS && s != Screen.QUICK) cloud.leave()
+        // En «Con detalle», si el marco está arriba, arriba se queda: a la lista se baja con la cruceta.
+        val up = rich && onTop(sel) && s.tab != null
+        screen = s; failed = ""; sel = ""; fixSelection(); if (up) select("t:" + s.name)
     }
 
     private fun move(dx: Int, dy: Int) {
@@ -811,6 +817,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         select(when {
             screen == Screen.CONSOLES && y == 0 -> marked()
             row[0] == "n:0" -> "n:$section"
+            // Lo primero de la lista, que es lo que se está viendo. Los botones que lleva encima quedan un paso más arriba.
+            rich && onTop(sel) -> startAt(r, null, "t:" + screen.name)
             row[0] == "appsort" && !sel.startsWith("t:") && sel != "search" && sel != "quick" -> row[0]
             row[0].startsWith("t:") -> "t:" + screen.name
             row[0].startsWith("f:") -> "f:$favFilter".takeIf { it in row } ?: row[0]
@@ -822,9 +830,13 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     fun dim(v: Float) { if (device.canDim) device.changeBrightness(v) else { say("Activa el permiso para cambiar el brillo desde aquí"); host.open(device.dimPermission()) } }
 
-    private fun openQuick() { under = screen; device.read(); memory.remove(Screen.QUICK); go(Screen.QUICK) }
-    fun closeQuick() { if (screen == Screen.QUICK) go(under) }
-    private fun openSearch(cover: Boolean = false) { query = ""; naming = cover; found = emptyList(); if (!cover) find(); searchFrom = screen; go(Screen.SEARCH) }
+    /** Desde qué icono de arriba se abrió el panel rápido o la búsqueda, para volver a él. */
+    private val above = HashMap<Screen, String>()
+    private fun climb(to: Screen) { if (rich && onTop(sel)) above[to] = sel else above.remove(to) }
+    private fun land(from: Screen) { above.remove(from)?.let { if (rowOf(rows(), it) >= 0) select(it) } }
+    private fun openQuick() { under = screen; climb(Screen.QUICK); device.read(); memory.remove(Screen.QUICK); go(Screen.QUICK) }
+    fun closeQuick() { if (screen == Screen.QUICK) { go(under); land(Screen.QUICK) } }
+    private fun openSearch(cover: Boolean = false) { climb(Screen.SEARCH); query = ""; naming = cover; found = emptyList(); if (!cover) find(); searchFrom = screen; go(Screen.SEARCH) }
     private fun write(q: String) {
         query = q; if (!naming) return find()
         lookJob?.cancel(); val g = game ?: return
@@ -939,8 +951,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     fun activate(id: String) {
         when {
-            id == "t:CONSOLES" -> list(false)
-            id.startsWith("t:") -> go(Screen.valueOf(id.drop(2)))
+            id.startsWith("t:") -> { if (id == "t:CONSOLES") list(false) else go(Screen.valueOf(id.drop(2))); if (rich) select(id) }
             id.startsWith("b:") -> enter(id)
             id.startsWith("f:") -> select(id)
             id.startsWith("n:") -> { select(id); select(SECTIONS[section].second[0]) }
@@ -1033,7 +1044,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             Screen.UPDATE -> go(updateFrom)
             Screen.APP -> go(appFrom)
             Screen.ASKHOME -> go(Screen.CONSOLES)
-            Screen.SEARCH -> if (query.isNotEmpty()) { sel = "k:del"; write(query.dropLast(1)) } else { naming = false; go(searchFrom) }
+            Screen.SEARCH -> if (query.isNotEmpty()) { sel = "k:del"; write(query.dropLast(1)) } else { naming = false; go(searchFrom); land(Screen.SEARCH) }
             Screen.HOME, Screen.WELCOME -> {}
             Screen.SETTINGS -> if (sel in SECTIONS[section].second) select("n:$section") else go(Screen.HOME)
             else -> go(Screen.HOME)
@@ -1065,7 +1076,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         if (screen == Screen.OPTIONS && board?.press(k) == true) return
         when (k) {
             Key.UP -> move(0, -1); Key.DOWN -> move(0, 1); Key.LEFT -> move(-1, 0); Key.RIGHT -> move(1, 0)
-            Key.A -> activate(sel)
+            Key.A -> if (rich && sel == "t:" + screen.name) move(0, 1) else activate(sel)
             Key.B -> back()
             Key.L -> side(-1); Key.R -> side(1)
             Key.X -> if (screen == Screen.VERSIONS) drop() else if (screen == Screen.LIBRARY) cycle("games", 1) else if (screen == Screen.APPS) { cycle("apps", 1); say("Apps " + SETTINGS.first { it.id == "apps" }.options[option("apps")].lowercase()) } else if (screen == Screen.HOME || screen == Screen.FAVS) openSearch() else if (screen == Screen.CONSOLES) { if (inside) openCore() else random(shownConsoles().flatMap { hereOf(CONSOLES[it]) }.ifEmpty { titles }) }

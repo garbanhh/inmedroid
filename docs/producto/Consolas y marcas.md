@@ -35,10 +35,16 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 3. Su núcleo en `CORES` (`Emulators.kt`).
 4. Su foto en `res/drawable-nodpi` y en `PHOTOS` (`Art.kt`), con licencia libre y su autor en los créditos. → [[Licencias]]
 5. Su estante de carátulas en `SHELVES` (`Covers.kt`) y las listas con `herramientas/listas.sh`.
-6. Para el tema «Con detalle», en `Plastic.kt`: su año y en qué venían sus juegos (`FACTS`) y su relieve (`RELIEFS`). Si la marca es nueva, su dibujo (`EMBLEMS`), propio y sin logotipos. → [[D33 Un tema con más detalle]]
+6. Para el tema «Con detalle», en `Plastic.kt`: su año y en qué venían sus juegos (`FACTS`) y su relieve (`RELIEFS`). Si la marca es nueva, puede llevar su logotipo (`SIGNS`); si no, sale la foto de su primera consola con el nombre. → [[D37 Las marcas con su logotipo]]
 7. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
 
 El menú está pensado para unas 30 consolas sin cambiar de diseño. Las que más se han echado en falta: Saturn, PC Engine, Atari, MSX, Spectrum, Amiga, Naomi y Pokémon Mini.
 
 ## Extensiones propias y compartidas
 `own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.
+
+## Los juegos de PlayStation 2
+Además de `.iso` y `.chd`, valen `.bin`, `.cso`, `.zso`, `.img`, `.mdf` y `.nrg`, que son los que abre su emulador. Los juegos que salieron en CD suelen venir en `.bin`, solo o con un `.cue`.
+- El `.cue` no se usa: el emulador abre el `.bin`.
+- Las pistas de música («Track 2», «Track 3»…) no salen como juegos.
+- La BIOS también es un `.bin`. Si está en la carpeta de los juegos, tampoco sale.

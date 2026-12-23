@@ -52,7 +52,7 @@ class Index(val here: List<Game> = emptyList(), val all: List<Game> = here, priv
     fun versions(g: Game): List<Version> = versionsOf(files(g)) { origins[it.uri] ?: it }
     fun of(console: String, show: Int): List<Game> = lists[console]?.let { if (show == 0) it.all else if (show == 1) it.here else it.cloud }.orEmpty()
 
-    /** Los que tienen [q] en el nombre: primero los que empiezan así. [q] va en mayúsculas y sin acentos, como [Game.key]. */
+    /** Los que se llaman como [q]: primero los que empiezan así, y luego los que más se parecen, según [Sought.rank]. [q] va en mayúsculas y sin acentos, como [Game.key]. */
     fun search(q: String, max: Int, ok: (Game) -> Boolean = { true }): List<Game> {
         if (q.isEmpty()) return emptyList()
         // Se mira el nombre de todas las versiones, que a veces cambia un poco, pero cada juego sale una vez.
@@ -60,7 +60,12 @@ class Index(val here: List<Game> = emptyList(), val all: List<Game> = here, priv
         // Por orden, los que empiezan igual están juntos.
         var i = all.binarySearch { if (it.key < q) -1 else 1 }.let { -it - 1 }
         while (i < all.size && out.size < max && all[i].key.startsWith(q)) add(all[i++])
-        for (g in all) { if (out.size >= max) break; if (q in g.key && !g.key.startsWith(q)) add(g) }
+        if (out.size >= max) return out.toList()
+        val s = Sought(q); val near = Array(4) { ArrayList<Game>() }
+        for (g in all) { val r = s.rank(g.key); if (r > 0) near[r - 1] += g }
+        // Con las palabras sueltas, el nombre más corto es el que menos cosas de más lleva.
+        near[0].sortBy { it.key.length }; near[2].sortBy { it.key.length }
+        for (l in near) for (g in l) { if (out.size >= max) return out.toList(); add(g) }
         return out.toList()
     }
 }

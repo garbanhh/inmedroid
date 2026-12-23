@@ -72,6 +72,48 @@ private fun numbers(k: String) = DIGITS.findAll(k).joinToString(",") { it.value 
 private fun regions(s: String) = PAREN.findAll(s).flatMap { it.groupValues[1].split(',') }.map { it.trim() }.mapNotNull { CODES[it] ?: it.takeIf { r -> r in REGIONS } }.toSet()
 private fun pairs(k: String): IntArray = IntArray((k.length - 1).coerceAtLeast(0)) { k[it].code shl 16 or k[it + 1].code }.distinct().sorted().toIntArray()
 
+/** Palabras que mucha gente no escribe, o escribe sin que estén en el nombre. */
+private val OPTIONAL = setOf("THE", "OF", "AND", "A", "AN", "Y", "E", "DE", "DEL", "EL", "LA", "LOS", "LAS", "EDICION", "EDITION", "VERSION")
+private val TWINS = ROMAN.entries.flatMap { (r, n) -> listOf(r.uppercase() to n, n to r.uppercase()) }.toMap()
+
+/**
+ * Lo que se ha escrito para buscar. No hace falta que esté seguido en el nombre: «Pokemon Esmeralda» encuentra «Pokemon - Edicion Esmeralda».
+ * Vale el principio de cada palabra, en cualquier orden, y da igual «Megaman» que «Mega Man» o «7» que «VII».
+ */
+internal class Sought(q: String) {
+    private val whole = plain(q.trim())
+    /** La última se puede estar escribiendo todavía, así que cuenta siempre. */
+    private val typed = whole.split(SPLIT).filter { it.isNotEmpty() }.let { l -> l.filterIndexed { i, w -> i == l.lastIndex || w !in OPTIONAL } }.distinct()
+    /** Las largas van delante, que son las que antes descartan un nombre. */
+    private val parts = typed.sortedByDescending { it.length }
+
+    /** Cuánto se parece [k], que va como [Game.key]: 0, empieza igual; 1, empieza por la primera palabra y lleva las demás; 2, lo lleva seguido; 3, lleva las palabras; 4, las lleva por el medio de otras; -1, no es. */
+    fun rank(k: String): Int {
+        if (whole.isEmpty()) return -1
+        if (k.startsWith(whole)) return 0
+        var worst = if (parts.isEmpty()) -1 else 3
+        for (w in parts) { val f = find(k, w); if (f < 0) { worst = -1; break }; if (f > worst) worst = f }
+        if (worst == 3 && after(k, 0, typed[0]) >= 0) return 1
+        var i = k.indexOf(whole); val inside = i >= 0
+        while (i >= 0) { if (starts(k, i)) return 2; i = k.indexOf(whole, i + 1) }
+        return if (worst < 0 && inside) 4 else worst
+    }
+    private fun find(k: String, w: String): Int {
+        var best = -1; val inner = w.length > 2 && !w[0].isDigit()
+        for (i in k.indices) if (k[i] == w[0]) { val s = starts(k, i); if ((s || inner && best < 0) && after(k, i, w) >= 0) { if (s) return 3; best = 4 } }
+        TWINS[w]?.let { t -> for (i in k.indices) if (k[i] == t[0] && starts(k, i)) { val e = after(k, i, t); if (e == k.length || e > 0 && !k[e].isLetterOrDigit()) return 3 } }
+        return best
+    }
+    /** Dónde acaba [w] si está en [i]; -1 si no está. Una palabra larga puede ir partida: «Megaman» en «Mega Man» o en «Mega-Man». */
+    private fun after(k: String, i: Int, w: String): Int {
+        var j = i
+        for (c in w) { if (w.length > 3) while (j < k.length && !k[j].isLetterOrDigit()) j++; if (j >= k.length || k[j] != c) return -1; j++ }
+        return j
+    }
+    /** Ahí empieza una palabra, o un número pegado a ella: «FIFA98». */
+    private fun starts(k: String, i: Int) = i == 0 || !k[i - 1].isLetterOrDigit() || k[i].isDigit() != k[i - 1].isDigit()
+}
+
 /** Los nombres de todas las carátulas que hay para una consola, preparados para encontrar la de un juego. */
 class Catalog(val names: List<String>) {
     private val exact = names.toHashSet()
@@ -163,5 +205,5 @@ class Catalog(val names: List<String>) {
     }
 
     /** Las que contienen todo lo escrito. */
-    fun containing(q: String, max: Int): List<String> { val l = plain(q).split(' ').filter { it.isNotEmpty() }; return if (l.isEmpty()) emptyList() else names.asSequence().filter { n -> plain(bare(n)).let { p -> l.all { it in p } } }.sortedBy { it.length }.once().take(max).toList() }
+    fun containing(q: String, max: Int): List<String> { val s = Sought(q); return names.asSequence().map { it to s.rank(plain(bare(it))) }.filter { it.second >= 0 }.sortedWith(compareBy({ it.second }, { it.first.length })).map { it.first }.once().take(max).toList() }
 }

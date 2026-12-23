@@ -34,10 +34,12 @@ Dentro de un juego los botones son del juego: ver [[Partida]].
 - **Apps.** Las de Android, por nombre o por uso. Con Y se ocultan.
 - **Ajustes.** Secciones a la izquierda y sus opciones a la derecha: Consola, Juegos, Nube, Carátulas, Aspecto, Apps e Información.
 - **Ajustes de un emulador.** En Consolas, con X sobre la consola; o en Ajustes → Juegos → Emuladores, con Y o con su botón «Ajustes». Ahí está también «Instalar BIOS»: [[D36 Instalar la BIOS con un botón]]. Pestañas que se cambian con L1 y R1, las mismas que jugando. → [[Ajustes de los emuladores]]
-- **Buscar.** Un teclado en pantalla, siempre entero, y los resultados al lado, de todas las consolas a la vez.
+- **Buscar.** Un teclado en pantalla, siempre entero, y los resultados al lado, de todas las consolas a la vez. No hace falta escribir el nombre exacto: [[D39 Se busca por palabras]].
 
 ## Los dos temas
 En Ajustes → Aspecto → «Tema» se elige cómo se dibujan los menús: **Clásico**, el de fábrica, o **Con detalle**. Las pantallas y los botones son los mismos. Lo que cambia en «Con detalle»:
+- Al cambiar de pestaña, el marco se queda en ella: a la lista se baja con la cruceta o con A. En el Clásico se entra directamente en la lista. → [[D38 El marco se queda arriba]]
+- Las marcas salen con su logotipo. → [[D37 Las marcas con su logotipo]]
 - Inicio no lleva «Al azar» ni el contador de partidas. El juego al azar está en la lista de marcas de Consolas, con X.
 - En Consolas se ve el año de cada una, en qué venían sus juegos, cuántos están aquí y cuántos en la nube.
 - Abajo, junto a la hora, sale cómo va la descarga.
