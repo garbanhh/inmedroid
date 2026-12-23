@@ -18,6 +18,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
 | Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
 | Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
+| El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico: [[Rendimiento]] |
 | La velocidad y la memoria con más de 100.000 archivos en la nube | Solo hay medidas de la consola virtual, aunque ya con un grupo de verdad: [[Rendimiento]] |
 
 ## Lo que no hacen los ajustes
@@ -28,10 +29,15 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 ## Lo que se queda en la consola
 - Un juego de Arcade puede traer consigo otro del que depende. Al quitarlo, ese otro se queda, porque pueden usarlo más juegos, y no se puede quitar desde la app: [[Descargas de la nube]].
 
+## Lo que no hace el tema «Con detalle»
+- No hace caso al tamaño de letra de Android: [[D33 Un tema con más detalle]].
+
 ## Por decidir
+- **Qué tema viene de fábrica.** Por ahora, el Clásico.
 - **Copias del mismo juego.** En una colección real, 55.370 juegos de la nube son unos 30.700 títulos distintos. En Super Nintendo, 18.188 son 4.550. Lo que se propone: que cada juego salga una vez, con la versión en español delante, y un botón «Versiones» para elegir otra. El idioma se puede saber sin descargar nada, porque suele estar en el nombre: «(Spain)», «(S)», «(En,Fr,Es)». Pega: «(Europe)» no dice si trae español.
 
 ## Ideas apuntadas
+- Más temas. Hay tres pensados que cambian el menú entero: una habitación, un manual y una aventura.
 - Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.
 - Micrófono de verdad en DS y 3DS, pidiendo el permiso.
 - Un juego de PSP puede necesitar el joystick derecho de otra manera. Si pasa a menudo, dejar elegir botón a botón.

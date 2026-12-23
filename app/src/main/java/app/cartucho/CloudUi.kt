@@ -101,7 +101,7 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
     val l = LocalLook.current; val fits = maxHeight / lines > 36.dp
     Column(if (fits) Modifier.fillMaxSize() else Modifier.verticalScroll(rememberScrollState())) {
         ids.indices.chunked(cols).forEach { row -> Row(if (fits) Modifier.weight(1f) else Modifier) {
-            row.forEach { i -> Row(Modifier.weight(1f).item(app, ids[i], 9.dp).then(if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).background(l.card).padding(10.dp, if (fits) 0.dp else 7.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { content(i) } }
+            row.forEach { i -> Row(Modifier.weight(1f).item(app, ids[i], 9.dp).then(if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).plate(l, 9.dp).padding(10.dp, if (fits) 0.dp else 7.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { content(i) } }
             repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
         } }
         if (fits) repeat(lines - (ids.size + cols - 1) / cols) { Spacer(Modifier.weight(1f)) }

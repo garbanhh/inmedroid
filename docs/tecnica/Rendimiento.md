@@ -86,6 +86,22 @@ Trabajo del hilo que dibuja por cada pulsación, en milésimas. Media de tres ro
 ### Lo que despistó
 - `dumpsys meminfo` enseña tres números para la memoria nativa: la que se tiene, la que se usa y la libre. Mirar solo el total hacía pensar que TDLib perdía memoria. No era eso: estaba libre y sin devolver.
 
+## El tema «Con detalle» frente al Clásico
+Versión final ya preparada, en la consola virtual recién encendida, a 640×480 y con la biblioteca de verdad. Milésimas de trabajo por pulsación, la mediana de tres rondas de cada uno, alternadas:
+
+| | Hilo principal, Clásico | Hilo principal, Con detalle | Dibujo, Clásico | Dibujo, Con detalle |
+|---|---|---|---|---|
+| Cambiar de pestaña | 4,7 | 10,8 | 4,9 | 18,3 |
+| Pasar por las marcas | 3,2 | 7,3 | 18,9 | 24,5 |
+| Pasar por las consolas | 4,7 | 6,6 | 6,5 | 11,8 |
+| Moverse entre carátulas | 3,0 | 2,8 | 4,0 | 4,6 |
+| Moverse por la lista | 2,6 | 2,6 | 3,3 | 3,4 |
+
+- **Entre juegos van igual.** Al cambiar de pestaña, de marca o de consola trabaja entre 1,3 y 3,7 veces más, repartido en el doble o el triple de imágenes: es la animación.
+- **La memoria** no cambia de forma clara: 123–160 MB en el Clásico y 140–153 en Con detalle.
+- Con la consola virtual encendida desde hacía horas, el dibujo salía varias veces más caro en los dos temas. Se apagó, se encendió y se midió otra vez.
+- Falta la consola real: [[Límites y pendientes]].
+
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
     adb shell dumpsys gfxinfo app.cartucho reset             # antes de moverse

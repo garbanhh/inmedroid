@@ -39,6 +39,7 @@ Antes de investigar algo raro, mira si está aquí.
 | La nube tardaba el doble en salir al abrir | Miles de expresiones regulares al limpiar los nombres | [[D32 La lista de la nube se guarda preparada]] |
 | Al arreglar el teclado en una pantalla cuadrada se cortó en la de 640×480 | El límite de ancho contaba sin los márgenes | Mirar siempre los tres tamaños después de tocar uno: [[Pruebas]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
+| Se cerraba al abrir, muy de vez en cuando, hasta la 0.15 | Si la lista de juegos y la de carátulas acababan de leerse antes de tiempo, el arranque seguía con `App` a medio crear | Un `yield()` obliga a esperar a que esté entera. Se comprobó parando el arranque a propósito: sin él se cierra siempre, con él nunca |
 
 ## Carátulas
 | Qué pasaba | Causa | Solución |

@@ -30,6 +30,10 @@ Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
 | Que los juegos arranquen, guarden y suenen | PlayStation 2 y Nintendo 3DS |
 | Mandos virtuales, también dos a la vez | Cómo se notan los botones de verdad |
 
+## Los dos temas
+- **El Clásico no debe cambiar** al tocar el otro. Se comprueba con las mismas pantallas capturadas en la versión publicada y en la nueva, comparadas punto por punto: solo puede cambiar el reloj.
+- **Botones al azar.** Unos cientos de pulsaciones seguidas, sin A (para no descargar ni abrir nada) ni Start (el panel rápido puede abrir los ajustes de Android). Al acabar, el proceso tiene que ser el mismo.
+
 ## Reglas
 - **Con copias.** La colección de verdad solo se lee; se copia a la consola virtual lo que haga falta.
 - Se borra después lo que se puso para probar, y solo eso.

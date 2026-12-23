@@ -21,6 +21,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D21 Menú por marcas]]
 - [[D22 La sección se llama Nube]]
 - [[D23 Selección por filas]]
+- [[D33 Un tema con más detalle]]
 
 ## Emuladores
 - [[D07 Emuladores dentro de la app]]

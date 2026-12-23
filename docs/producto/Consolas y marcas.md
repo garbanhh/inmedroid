@@ -35,7 +35,8 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 3. Su núcleo en `CORES` (`Emulators.kt`).
 4. Su foto en `res/drawable-nodpi` y en `PHOTOS` (`Art.kt`), con licencia libre y su autor en los créditos. → [[Licencias]]
 5. Su estante de carátulas en `SHELVES` (`Covers.kt`) y las listas con `herramientas/listas.sh`.
-6. Una prueba en `ClassifierTest.kt`, y su línea en esta nota.
+6. Para el tema «Con detalle», en `Plastic.kt`: su año y en qué venían sus juegos (`FACTS`) y su relieve (`RELIEFS`). Si la marca es nueva, su dibujo (`EMBLEMS`), propio y sin logotipos. → [[D33 Un tema con más detalle]]
+7. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
 
 El menú está pensado para unas 30 consolas sin cambiar de diseño. Las que más se han echado en falta: Saturn, PC Engine, Atari, MSX, Spectrum, Amiga, Naomi y Pokémon Mini.
 

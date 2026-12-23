@@ -44,15 +44,20 @@ private val ICONS = mapOf(
     "plus" to "M12 5V19M5 12H19",
     "clock" to "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17M12 7.5V12L15 14.5",
     "play" to "M8 5L19 12L8 19Z",
+    "stop" to "M7 7H17V17H7Z",
+    "next" to "M9.5 5.5L16 12L9.5 18.5",
+    "moon" to "M19.5 14.5A8 8 0 1 1 9.5 4.5A6.5 6.5 0 0 0 19.5 14.5Z",
+    "chip" to "M6 6H18V18H6ZM10 10H14V14H10ZM9 6V3M15 6V3M9 21V18M15 21V18M6 9H3M6 15H3M21 9H18M21 15H18",
+    "brush" to "M14 4.5L19.5 10L11 18.5L5.5 13ZM5.5 13C3.5 14.5 5 18 3 20.5C7 21.5 9.5 20.5 11 18.5M9 9.500L14.500 15",
     "image" to "M4 5H20V19H4ZM4 16.5L9 11.5L13 15.5L15.5 13L20 17M15.5 8.7V8.8",
 )
 
 /** Interpretar el dibujo cuesta, y la nube sale en cada carátula: se hace una sola vez. Solo se usa al montar la pantalla, en su hilo. */
 private val PATHS = HashMap<String, Path>()
 
-@Composable fun Icon(id: String, c: Color, size: Dp = 20.dp, m: Modifier = Modifier) {
+@Composable fun Icon(id: String, c: Color, size: Dp = 20.dp, m: Modifier = Modifier, full: Boolean = false) {
     val p = PATHS.getOrPut(id) { PathParser().parsePathString(ICONS.getValue(id)).toPath() }
-    Canvas(m.size(size)) { scale(this.size.width / 24, Offset.Zero) { drawPath(p, c, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
+    Canvas(m.size(size)) { scale(this.size.width / 24, Offset.Zero) { if (full) drawPath(p, c); drawPath(p, c, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
 }
 
 @Composable fun WifiIcon(net: Net, bars: Int, online: Boolean, c: Color, size: Dp = 20.dp) = Canvas(Modifier.size(size)) {

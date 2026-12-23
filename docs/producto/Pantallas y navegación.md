@@ -35,5 +35,13 @@ Dentro de un juego los botones son del juego: ver [[Partida]].
 - **Ajustes de un emulador.** En Ajustes → Juegos → Emuladores, con Y o con su botón «Ajustes». Pestañas que se cambian con L1 y R1, las mismas que jugando. → [[Ajustes de los emuladores]]
 - **Buscar.** Un teclado en pantalla, siempre entero, y los resultados al lado, de todas las consolas a la vez.
 
+## Los dos temas
+En Ajustes → Aspecto → «Tema» se elige cómo se dibujan los menús: **Clásico**, el de fábrica, o **Con detalle**. Las pantallas y los botones son los mismos. Lo que cambia en «Con detalle»:
+- Inicio no lleva «Al azar» ni el contador de partidas. El juego al azar está en Consolas, con X.
+- En Consolas se ve el año de cada una, en qué venían sus juegos, cuántos están aquí y cuántos en la nube.
+- Abajo, junto a la hora, sale cómo va la descarga.
+
+El porqué y cómo está hecho: [[D33 Un tema con más detalle]].
+
 ## Cómo funciona por dentro
 Cada pantalla se describe como **filas de elementos** (`rows()` en `App.kt`) y la cruceta mueve la marca (`sel`) por esas filas. No se usa el foco de Android. El porqué está en [[D23 Selección por filas]].

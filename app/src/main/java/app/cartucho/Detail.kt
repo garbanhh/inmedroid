@@ -1,0 +1,489 @@
+package app.cartucho
+
+import android.graphics.Typeface
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector4D
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+// El tema «Con detalle»: las mismas pantallas, en el mismo sitio y con los mismos botones, dibujadas con más cuidado.
+// Aquí están el marco (fondo, pestañas, barra de abajo y avisos) y las piezas sueltas; las pantallas, en DetailScreens.kt.
+
+/** El color de lo que se está mirando, que pasa poco a poco de uno a otro. Solo se lee al dibujar: así no se rehace nada mientras cambia. */
+internal val LocalHue = staticCompositionLocalOf<State<Color>> { error("sin color") }
+/** La medida de letra y tamaños que tiene puesta la consola, para las pantallas que son iguales en los dos temas. */
+private val LocalReal = staticCompositionLocalOf<Density> { error("sin medida") }
+internal val EASE = CubicBezierEasing(.2f, .8f, .3f, 1f)
+
+private val IDS = CONSOLES.associateBy { it.id }
+internal fun consoleOf(g: Game) = IDS.getValue(g.console)
+private fun edge(c: Color, f: Color, t: Float) = mix(c, f, t)
+
+/** La consola que da el color; si no es una, sino una marca, null. */
+private fun App.lead(): Console? = when {
+    shown == Screen.CONSOLES && !inside -> null
+    shown == Screen.HOME -> (gameOf(sel) ?: recentGames().firstOrNull())?.let(::consoleOf) ?: console
+    shown == Screen.GAME -> game?.let(::consoleOf) ?: console
+    else -> console
+}
+
+/**
+ * Todo se mide sobre una pantalla de 640 × 480, la de la RG 405M, y se amplía para llenar la que haya. Si es más alta o más ancha,
+ * lo que sobra se reparte. Por eso aquí un «dp» o un «sp» es una de esas 480 partes, y no depende del tamaño de letra de Android.
+ */
+@Composable internal fun Detail(app: App) {
+    val look = remember(app) {
+        fun tone(brand: (Brand) -> Long, console: (Console) -> Long) = Color(app.lead()?.let(console) ?: brand(BRANDS[app.brand]))
+        fun tint() = app.lead().let { vivid(it?.color ?: BRANDS[app.brand].color) }
+        fun pick(light: Color, tinted: () -> Color, night: Color) = { when (app.option("look")) { 1 -> light; 2 -> tinted(); else -> night } }
+        Look(pick(Color(0xFFF1EEE7), { mix(tint(), Color.Black, .58f) }, Color(0xFF0F0F10)), pick(Ink, { Color.White }, Color.White), pick(Color.White, { Color(0x47000000) }, Color(0xFF232326)), pick(Color(0xFF5F5A52), { Color(0xCCFFFFFF) }, Color(0xFFA9A9AE)),
+            { when (app.option("accent")) { 1 -> Color(0xFF7A4BD1); 2 -> Color(0xFF2F6FD6); 3 -> Color(0xFF23855A); 4 -> Color(0xFFC2611A); 5 -> Color(0xFFC03445); else -> tone(Brand::color, Console::color) } }, { tone(Brand::dark, Console::dark) },
+            pick(Color.White, { Color(0x33000000) }, Color(0xFF2D2D31)), pick(Color(0x211D1A16), { Color(0x2EFFFFFF) }, Color(0x17FFFFFF)), true)
+    }
+    val tint by remember(app) { derivedStateOf { vivid(app.lead()?.color ?: BRANDS[app.brand].color) } }
+    val hue = animateColorAsState(tint, tween(280), label = "color")
+    val ctx = LocalContext.current; val ring = remember { Ring() }
+    LaunchedEffect(app.loaded) { if (app.loaded) { delay(600); warmBrand(app, app.brand, ctx); CONSOLES.forEach { Photos.load(ctx, it.id, 8) } } }
+    CompositionLocalProvider(LocalLook provides look, LocalHue provides hue, LocalRing provides ring, LocalReal provides LocalDensity.current) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Back(hue)
+            Box(Modifier.fillMaxSize().displayCutoutPadding()) { BoxWithConstraints(Modifier.fillMaxSize()) {
+                val unit = minOf(constraints.maxWidth / 640f, constraints.maxHeight / 480f)
+                val high = constraints.maxHeight / unit; val wide = constraints.maxWidth / unit
+                app.columns = if (wide > 800) 4 else 3; app.appColumns = ((wide - 48) / 148).toInt(); app.homeSlots = app.appColumns; app.keyColumns = 8
+                // Las pantallas que comparten los dos temas van con la letra de siempre: ahí, tantas como en el otro.
+                app.emuColumns = if (maxWidth > 560.dp) 3 else 2
+                app.coverCut = cutFor((unit * 150).toInt())
+                CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) { Frame(app, high.dp) }
+            } }
+        }
+    }
+}
+
+/** El fondo: un resplandor del color de la consola y, muy leve, un dibujo de crucetas y botones. */
+@Composable private fun Back(hue: State<Color>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val l = LocalLook.current; val w = constraints.maxWidth; val h = constraints.maxHeight
+    val glow = remember { Backdrop.glow() }; val pads = remember(w, h) { Backdrop.pads(w, h, minOf(w / 640f, h / 480f)) }
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(l.bg)
+        drawImage(glow, dstSize = IntSize(w, h), colorFilter = ColorFilter.tint(hue.value), filterQuality = FilterQuality.Low)
+        drawImage(pads, colorFilter = ColorFilter.tint(l.fg), alpha = if (l.fg == Ink) .05f else .035f)
+    }
+}
+
+/** Qué se está enseñando: las pantallas que comparten sitio cuentan como una, y así no vuelven a entrar al pasar de una a otra. */
+private fun page(app: App): Screen = when (app.shown) { Screen.LIBRARY -> if (app.option("games") == 1) Screen.LIBRARY else Screen.CONSOLES; else -> app.shown }
+
+@Composable private fun Frame(app: App, high: Dp) = Box(Modifier.fillMaxSize()) {
+    val back by animateFloatAsState(if (app.screen == Screen.QUICK) .18f else 1f, tween(160), label = "fondo")
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).graphicsLayer { alpha = back }) {
+        Row(Modifier.padding(top = 14.dp, bottom = 12.dp).fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) { Head(app) }
+        Page(app, Modifier.height(high - 146.dp).fillMaxWidth())
+        Foot(app)
+    }
+    app.roll?.let { Rolling(app, it) }
+    Fast(app)
+    // Por encima del panel rápido, que también lo usa.
+    RingLayer(app)
+    Notice(app, Modifier.align(Alignment.BottomCenter))
+}
+
+/** La pantalla de turno, que entra deslizándose un poco desde el lado hacia el que se va. */
+@Composable private fun Page(app: App, m: Modifier) {
+    val p = page(app); val order = remember { Order() }
+    val from = remember(p) { order.go(p) }
+    key(p) {
+        val zone = remember { Zone() }; val t = remember { Animatable(if (from == 0) 1f else 0f) }
+        LaunchedEffect(Unit) { t.animateTo(1f, tween(190, easing = EASE)) }
+        Box(m.onGloballyPositioned { zone.outside = it }) {
+            Box(Modifier.fillMaxSize().graphicsLayer { val v = t.value; alpha = v; translationX = (1 - v) * from * 26.dp.toPx() }.onGloballyPositioned { zone.inside = it }) {
+                CompositionLocalProvider(LocalZone provides zone) {
+                    when (p) {
+                        Screen.HOME -> Start(app)
+                        Screen.CONSOLES -> Racks(app)
+                        Screen.LIBRARY -> Names(app)
+                        Screen.FAVS -> Hearts(app)
+                        Screen.APPS -> Icons(app)
+                        Screen.APP -> IconMenu(app)
+                        Screen.SETTINGS -> Tuning(app)
+                        Screen.SEARCH -> Seek(app)
+                        Screen.GAME -> Card(app)
+                        // Las que se usan de vez en cuando son las mismas, con la letra al tamaño de siempre.
+                        else -> CompositionLocalProvider(LocalDensity provides LocalReal.current) { Other(app) }
+                    }
+                }
+            }
+        }
+    }
+}
+private class Order { private var was: Screen? = null; fun go(p: Screen): Int { val a = was; was = p; return if (a == null || a == p) 0 else if (a.tab != null && p.tab != null) (if (p > a) 1 else -1) else if (p.tab == null) 1 else -1 } }
+
+// ---- Arriba ----
+
+private val TAB_ICONS = mapOf(Screen.HOME to "home", Screen.CONSOLES to "pad", Screen.FAVS to "heart", Screen.APPS to "games", Screen.SETTINGS to "tune")
+
+@Composable private fun RowScope.Head(app: App) {
+    val l = LocalLook.current; val d = app.device; val p = page(app)
+    if (p.tab != null) Tabs(app, p, Modifier.weight(1f)) else Row(Modifier.weight(1f).padding(start = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        when (p) {
+            Screen.GAME, Screen.LIBRARY, Screen.EMPTY, Screen.EMU, Screen.OPTIONS -> Toy(app.console.id, Modifier.size(52.dp, 39.dp), 2)
+            Screen.SEARCH -> Icon("search", l.fg, 24.dp); Screen.APP -> Icon("games", l.fg, 24.dp); Screen.COVER -> Icon("image", l.fg, 24.dp)
+            Screen.CLOUD, Screen.PASS, Screen.TOPICS, Screen.TOPIC -> Icon("cloud", l.fg, 24.dp); Screen.EMUS -> Icon("pad", l.fg, 24.dp)
+            Screen.UPDATE -> Icon("down", l.fg, 24.dp); Screen.CREDITS -> Icon("info", l.fg, 24.dp)
+            else -> {}
+        }
+        T(titleOf(app, p, true), Modifier.weight(1f), 23.sp, FontWeight.Bold)
+    }
+    if (p.tab != null) Box(Modifier.size(40.dp).spot(app, "search", 12.dp, 0.dp), Alignment.Center) { Icon("search", l.fg, 26.dp) }
+    Row(Modifier.padding(start = 8.dp).height(40.dp).spot(app, "quick", 12.dp, 0.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+        if (d.airplane) Icon("plane", l.fg, 22.dp)
+        WifiIcon(d.net, d.bars, d.online, l.fg, 27.dp)
+        Battery(d.battery, d.charging)
+    }
+}
+
+/** Las pestañas. Detrás de la que se ve hay una pieza que se desliza de una a otra. */
+@Composable private fun Tabs(app: App, p: Screen, m: Modifier) {
+    val l = LocalLook.current; val hue = LocalHue.current; val at = remember { mutableStateMapOf<Screen, Rect>() }
+    val to = at[p]; val x by animateFloatAsState(to?.left ?: 0f, tween(if (to == null) 0 else 200, easing = EASE), label = "pestaña"); val w by animateFloatAsState(to?.width ?: 0f, tween(200, easing = EASE), label = "ancho")
+    Row(m.offset(x = (-4).dp).drawBehind {
+        if (w > 0) Offset(x, (size.height - 38.dp.toPx()) / 2).let { o -> slab(l, o, Size(w, 38.dp.toPx()), 13.dp.toPx()) }
+    }) {
+        Screen.tabs.forEach { t ->
+            val on = t == p
+            Row(Modifier.onGloballyPositioned { c -> val o = c.parentLayoutCoordinates?.localPositionOf(c, Offset.Zero) ?: Offset.Zero; Rect(o, Size(c.size.width.toFloat(), c.size.height.toFloat())).let { if (at[t] != it) at[t] = it } }
+                .height(38.dp).spot(app, "t:" + t.name, 13.dp, 0.dp).padding(start = if (on) 10.dp else 9.dp, end = if (on) 12.dp else 9.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                if (on) Icon(TAB_ICONS.getValue(t), mix(vivid(app.console.color).let { hue.value }, l.fg, .38f), 19.dp)
+                T(t.tab!!, size = 18.sp, w = if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) l.fg else l.mut)
+            }
+        }
+    }
+}
+
+/** Una pieza de tarjeta: un poco más clara arriba, con su borde fino. */
+private fun DrawScope.slab(l: Look, o: Offset, s: Size, r: Float) {
+    drawRoundRect(Color(0x38000000), Offset(o.x, o.y + 2.dp.toPx()), s, CornerRadius(r))
+    drawRoundRect(Brush.verticalGradient(listOf(l.top, l.card), o.y, o.y + s.height), o, s, CornerRadius(r))
+    val k = 1.dp.toPx(); drawRoundRect(l.line, Offset(o.x + k / 2, o.y + k / 2), Size(s.width - k, s.height - k), CornerRadius(r), Stroke(k))
+}
+/** Lo mismo, como fondo de algo. */
+@Composable internal fun Modifier.card(r: Dp = 16.dp): Modifier { val l = LocalLook.current; return drawBehind { slab(l, Offset.Zero, size, r.toPx()) } }
+
+@Composable private fun Battery(level: Int, charging: Boolean) {
+    val l = LocalLook.current
+    Box(Modifier.size(42.dp, 21.dp).clip(RoundedCornerShape(7.dp)).drawBehind {
+        drawRect(l.fg.copy(alpha = .32f)); drawRect(if (charging) Color(0xFF3FAE60) else if (level <= 15) Color(0xFFE5484D) else l.fg, size = Size(size.width * level.coerceIn(0, 100) / 100, size.height))
+    }, Alignment.Center) { T("$level", size = 15.sp, w = FontWeight.Black, c = if (charging || level <= 15) Color.White else if (l.option2) l.dark else l.bg) }
+}
+private val Look.option2 get() = card.alpha < 1f
+
+// ---- Abajo ----
+
+private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag("es"))
+
+@Composable private fun Foot(app: App) {
+    val l = LocalLook.current; val hue = LocalHue.current
+    val shy by animateFloatAsState(if (app.toast.isEmpty()) 1f else .1f, tween(160), label = "barra")
+    val hints = hints(app, false)
+    Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(47.dp).graphicsLayer { alpha = shy }.drawBehind {
+        drawRect(Brush.horizontalGradient(listOf(l.line, hue.value.copy(alpha = .75f), l.line)), Offset(0f, 3.dp.toPx()), Size(size.width, 1.5.dp.toPx()))
+    }.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Hour()
+        Middle(app, hints.size > 3, Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { hints.forEach { (k, t) -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Cap(k); T(t, size = 17.sp, w = FontWeight.Bold) } } }
+    }
+}
+
+/** La hora, con un sol o una luna. */
+@Composable private fun Hour() {
+    val l = LocalLook.current; val now = remember { mutableStateOf(minute()) }
+    LaunchedEffect(Unit) { while (true) { now.value = minute(); delay(5000) } }
+    val night = now.value.hour.let { it < 7 || it >= 20 }; val light = l.fg == Ink
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (night) "moon" else "sun", Color(if (night) (if (light) 0xFF4A5BB8 else 0xFF9FB4FF) else if (light) 0xFFB57300 else 0xFFF3BD4E), 20.dp)
+        T(now.value.format(HOUR), Modifier.padding(start = 7.dp), 21.sp, FontWeight.Bold)
+    }
+}
+
+/** Entre la hora y los botones: lo que se está haciendo o, si no hay nada en marcha, qué día es. [tight]: con cuatro botones solo cabe el dibujo. */
+@Composable private fun Middle(app: App, tight: Boolean, m: Modifier) {
+    val l = LocalLook.current; val s = app.screen
+    val left = app.covers.left.takeIf { s != Screen.COVER } ?: 0; val down = app.cloud.queue
+    val pages = if (s == Screen.COVER && app.pages() > 1) "${app.page + 1} de ${app.pages()}" else if (s == Screen.TOPICS && app.topicPages() > 1) "${app.page + 1} de ${app.topicPages()}" else ""
+    Row(m, Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+        if (down.isNotEmpty()) {
+            Canvas(Modifier.size(24.dp)) { val r = 9.dp.toPx(); val o = Offset(center.x - r, center.y - r); drawCircle(l.line, r, style = Stroke(3.5.dp.toPx())); drawArc(Color(0xFF4CC26B), -90f, 360 * app.cloud.progress, false, o, Size(2 * r, 2 * r), style = Stroke(3.5.dp.toPx())) }
+            if (!tight) T("${(app.cloud.progress * 100).toInt()} %", size = 17.sp, w = FontWeight.Bold)
+        } else if (pages.isNotEmpty()) T(pages, size = 17.sp, c = l.mut)
+        else if (app.scanning) { Icon("refresh", l.mut, 18.dp); if (!tight) T("Buscando", size = 17.sp, c = l.mut) }
+        else if (left > 0) { Icon("image", l.mut, 18.dp); if (!tight) T(number(left), size = 17.sp, c = l.mut) }
+        else if (!tight) T(minute().format(DAY).replace(".", ""), size = 17.sp, c = l.mut)
+    }
+}
+
+/** El dibujo de un botón de la consola. */
+@Composable private fun Cap(k: String) {
+    val l = LocalLook.current; val ink = if (l.option2) l.dark else l.bg
+    Box(Modifier.defaultMinSize(27.dp, 27.dp).drawBehind {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(mix(ink, l.fg, .42f), Offset(0f, 2.dp.toPx()), size, r); drawRoundRect(Brush.verticalGradient(listOf(l.fg, mix(ink, l.fg, .78f))), Offset.Zero, size, r)
+    }.padding(horizontal = if (k.length > 1) 9.dp else 5.dp), Alignment.Center) { T(k, size = if (k.length > 1) 13.sp else 16.sp, w = FontWeight.Black, c = ink) }
+}
+
+@Composable private fun Notice(app: App, m: Modifier) {
+    val l = LocalLook.current; var text by remember { mutableStateOf("") }; if (app.toast.isNotEmpty()) text = app.toast
+    val t by animateFloatAsState(if (app.toast.isEmpty()) 0f else 1f, tween(180), label = "aviso")
+    if (t > 0 || app.toast.isNotEmpty()) T(text, m.padding(horizontal = 24.dp).padding(bottom = 11.dp).graphicsLayer { alpha = t; translationY = (1 - t) * 16.dp.toPx() }.clip(RoundedCornerShape(22.dp)).background(l.fg).padding(22.dp, 9.dp), if (text.length > 60) 16.sp else 18.sp, FontWeight.Bold, if (l.option2) l.dark else l.bg, 2, TextAlign.Center)
+}
+
+// ---- El marco de lo elegido ----
+
+/** Un trozo de pantalla que puede estar entrando: las posiciones se toman de dentro y se cuentan desde donde va a quedar. */
+internal class Zone { var inside: LayoutCoordinates? = null; var outside: LayoutCoordinates? = null }
+internal val LocalZone = staticCompositionLocalOf<Zone?> { null }
+
+/**
+ * Un solo marco para toda la pantalla, que se desliza hasta lo que se elige. Cada cosa que se puede elegir dice dónde está,
+ * y al moverse solo se vuelve a dibujar el marco.
+ */
+internal class Ring {
+    class Spot(val owner: Any, val at: LayoutCoordinates, val zone: Zone?, val r: Dp, val gap: Dp, val white: Boolean)
+    /** [box] es el marco y [r], lo redondo de sus esquinas. */
+    class Place(val id: String, val box: Rect, val r: Dp, val white: Boolean)
+    val spots = HashMap<String, Spot>()
+    var target by mutableStateOf<Place?>(null)
+    fun look(id: String, unit: Density) {
+        val s = spots[id]; if (s == null || !s.at.isAttached) { target = null; return }
+        val z = s.zone; val inside = z?.inside; val outside = z?.outside
+        val o = if (inside == null || outside == null || !inside.isAttached || !outside.isAttached) s.at.positionInRoot() else outside.positionInRoot() + inside.localPositionOf(s.at, Offset.Zero)
+        val g = with(unit) { s.gap.toPx() }
+        target = Place(id, Rect(o.x - g, o.y - g, o.x + s.at.size.width + g, o.y + s.at.size.height + g), s.r + s.gap, s.white)
+    }
+}
+internal val LocalRing = staticCompositionLocalOf<Ring> { error("sin marco") }
+private fun App.ringed() = if (screen == Screen.QUICK) "q/$sel" else sel
+
+/** Algo que se puede elegir: con los botones, y entonces lleva el marco, o tocándolo. [gap] es lo que se separa el marco. */
+@Composable internal fun Modifier.spot(app: App, id: String, r: Dp = 12.dp, gap: Dp = 4.dp, white: Boolean = false, quick: Boolean = false, tap: Boolean = true): Modifier {
+    val ring = LocalRing.current; val zone = LocalZone.current; val unit = LocalDensity.current; val me = remember { Any() }; val k = if (quick) "q/$id" else id
+    DisposableEffect(ring, k) { onDispose { if (ring.spots[k]?.owner === me) { ring.spots.remove(k); if (ring.target?.id == k) ring.target = null } } }
+    return onGloballyPositioned { ring.spots[k] = Ring.Spot(me, it, zone, r, gap, white); if (app.ringed() == k) ring.look(k, unit) }.then(if (tap) Modifier.tap(app, id) else Modifier)
+}
+@Composable internal fun Modifier.tap(app: App, id: String) = clickable(null, null) { app.select(id); app.activate(id) }
+
+@Composable private fun RingLayer(app: App) {
+    val ring = LocalRing.current; val l = LocalLook.current; val hue = LocalHue.current; val unit = LocalDensity.current
+    val box = remember { Animatable(Rect.Zero, Rect.VectorConverter) }; val r = remember { mutableStateOf(0.dp) }; val white = remember { mutableStateOf(false) }; val on = remember { mutableStateOf(false) }
+    LaunchedEffect(app.ringed()) { ring.look(app.ringed(), unit) }
+    LaunchedEffect(Unit) { var last = false; snapshotFlow { ring.target }.collectLatest { t ->
+        if (t == null) { on.value = false; return@collectLatest }
+        r.value = t.r; white.value = t.white
+        // Entre la pantalla y el panel rápido no se desliza: son cosas distintas.
+        val same = last == t.id.startsWith("q/"); last = t.id.startsWith("q/")
+        if (on.value && same) box.animateTo(t.box, tween(110, easing = EASE)) else { box.snapTo(t.box); on.value = true }
+    } }
+    // Contra un borde da un golpecito.
+    val hit = remember { Animatable(0f) }; val side = app.bump
+    LaunchedEffect(side) { if (side != null) { hit.snapTo(0f); hit.animateTo(1f, tween(60)); hit.animateTo(0f, tween(90)) } }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    // La capa mide solo lo que el marco: al moverse, Android vuelve a pintar ese trozo y no la pantalla entera.
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) { Canvas(Modifier.layout { m, _ ->
+        val b = box.value; val g = 12.dp.roundToPx(); val p = m.measure(Constraints.fixed(b.width.roundToInt() + 2 * g, b.height.roundToInt() + 2 * g))
+        layout(0, 0) { p.placeWithLayer((b.left - origin.x).roundToInt() - g, (b.top - origin.y).roundToInt() - g) {
+            val h = hit.value * 5.dp.toPx(); translationX = when (side?.what) { "LEFT" -> -h; "RIGHT" -> h; else -> 0f }; translationY = when (side?.what) { "UP" -> -h; "DOWN" -> h; else -> 0f }
+        } }
+    }) {
+        if (!on.value || app.roll != null) return@Canvas
+        val g = 12.dp.toPx(); val b = Size(size.width - 2 * g, size.height - 2 * g); val o = Offset(g, g); val c = if (white.value) Color.White else l.fg; val k = 3.5.dp.toPx()
+        // El resplandor son unas cuantas rayas cada vez más leves: difuminar de verdad gastaría mucho.
+        for (i in 1..4) { val g = i * 2.4.dp.toPx(); drawRoundRect(hue.value.copy(alpha = .3f / i), Offset(o.x - g + k / 2, o.y - g + k / 2), Size(b.width + 2 * g - k, b.height + 2 * g - k), CornerRadius(r.value.toPx() + g), Stroke(2.6.dp.toPx())) }
+        drawRoundRect(c, Offset(o.x + k / 2, o.y + k / 2), Size(b.width - k, b.height - k), CornerRadius(r.value.toPx() - k / 2), Stroke(k))
+    } }
+}
+private val Rect.Companion.VectorConverter get() = RECT
+private val RECT = androidx.compose.animation.core.TwoWayConverter<Rect, AnimationVector4D>({ AnimationVector4D(it.left, it.top, it.right, it.bottom) }, { Rect(it.v1, it.v2, it.v3, it.v4) })
+
+// ---- Piezas ----
+
+/** Texto que encoge lo justo para caber. */
+@Composable internal fun Fit(s: String, m: Modifier, max: TextUnit, min: TextUnit, w: FontWeight = FontWeight.Bold, c: Color = Color.White, lines: Int = 1, italic: Boolean = true, shade: Boolean = true, align: TextAlign = TextAlign.Start) =
+    BasicText(s, m, TextStyle(color = c, fontSize = max, fontWeight = w, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, textAlign = align, lineHeight = androidx.compose.ui.unit.TextUnit(1.08f, androidx.compose.ui.unit.TextUnitType.Em), shadow = if (shade) Shadow(Color(0x80000000), Offset(0f, 3f), 8f) else null),
+        maxLines = lines, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(min, max, 1.sp))
+
+/** La foto de una consola con su sombra debajo. */
+@Composable internal fun Toy(id: String, m: Modifier, cut: Int = 1, align: Alignment = Alignment.Center, shade: Float = .4f) {
+    val ctx = LocalContext.current
+    var p by remember(id, cut) { mutableStateOf(Photos.cached(id, cut)) }
+    LaunchedEffect(id, cut) { if (p == null) p = Photos.load(ctx, id, cut) }
+    Canvas(m) {
+        val x = p ?: return@Canvas; val q = minOf(size.width / x.width, size.height / x.height); val s = IntSize((x.width * q).roundToInt(), (x.height * q).roundToInt())
+        val o = align.align(s, IntSize(size.width.toInt(), size.height.toInt()), layoutDirection)
+        if (shade > 0) drawImage(x, dstOffset = IntOffset(o.x, o.y + (size.height * .03f).coerceAtLeast(1f).roundToInt()), dstSize = s, alpha = shade, colorFilter = ColorFilter.tint(Color.Black), filterQuality = FilterQuality.Low)
+        drawImage(x, dstOffset = o, dstSize = s, filterQuality = FilterQuality.Medium)
+    }
+}
+
+/** El panel de color: una pieza del plástico de esa consola o marca, con sus relieves y los cantos a la luz. */
+@Composable internal fun Shell(id: String, m: Modifier = Modifier, r: Dp = 24.dp, c: () -> Color = LocalHue.current::value, under: DrawScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
+    var size by remember { mutableStateOf(IntSize.Zero) }; var relief by remember { mutableStateOf<Pair<String, ImageBitmap>?>(null) }
+    var rim by remember { mutableStateOf<ImageBitmap?>(null) }; val unit = LocalDensity.current
+    LaunchedEffect(id, size) { if (size.width > 0) { val w = minOf(size.width, 900); relief = id to Reliefs.load(id, w, size.height * w / size.width) } }
+    LaunchedEffect(size) { if (size.width > 0) rim = with(unit) { Reliefs.rim(size.width, size.height, r.toPx(), 1.dp.toPx()) } }
+    Box(m.onSizeChanged { size = it }.clip(RoundedCornerShape(r)).drawBehind {
+        val x = c(); drawRect(Brush.verticalGradient(0f to edge(x, Color.White, .1f), .42f to x, 1f to edge(x, Color.Black, .48f)))
+        under(); relief?.let { (of, b) -> if (of == id) drawImage(b, dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.Low) }
+    }.drawWithContent { drawContent(); rim?.let { drawImage(it) } }, content = content)
+}
+
+/** Una carátula muy borrosa que llena el fondo. */
+internal fun DrawScope.haze(a: Art, dim: Float, alpha: Float = 1f) {
+    val e = (size.minDimension * .12f).toInt()
+    drawImage(a.tiny, dstOffset = IntOffset(-e, -e), dstSize = IntSize(size.width.toInt() + 2 * e, size.height.toInt() + 2 * e), alpha = alpha, colorFilter = ColorFilter.tint(Color.Black.copy(alpha = dim), androidx.compose.ui.graphics.BlendMode.SrcAtop), filterQuality = FilterQuality.Low)
+}
+
+private fun tone(grey: Float, light: Float) = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(grey) }.also { m -> for (i in 0..2) for (j in 0..2) m[i, j] *= light })
+/** Los que están en la nube salen algo apagados; el elegido, menos. En la ficha, sin color hasta que se descargan. */
+private val FAR = tone(.62f, .8f)
+private val NEAR = tone(.9f, .97f)
+private val GREY = tone(.12f, .55f)
+private val BLACK = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-black", Typeface.NORMAL); textAlign = android.graphics.Paint.Align.CENTER }
+
+/**
+ * La caja de un juego, con volumen: canto, brillo y sombra. Tiene la forma de su carátula y, mientras no la tenga, la de las cajas
+ * de su consola, con su franja de color y el título. Las carátulas de verdad ya traen su franja, así que no se les pone otra.
+ * [filled] es cuánto se ha descargado: la carátula va cogiendo color de abajo arriba.
+ */
+@Composable internal fun Case(app: App, g: Game, h: Dp, w: Dp, m: Modifier = Modifier, cut: Int = 2, deep: Boolean = false, on: () -> Boolean = { false }, filled: (() -> Float)? = null) {
+    val c = consoleOf(g); val a = art(app, g, cut); val band = FACTS[c.id]?.band
+    // Las de disco llevan a la izquierda la bisagra de plástico.
+    val hinge = if (a != null && (c.id == "ps1" || c.id == "dc")) .06f else 0f
+    val ratio = (a?.ratio?.coerceIn(.5f, 1.9f) ?: c.ratio) + hinge; val ch = minOf(h, w / ratio); val shape = if (deep) RoundedCornerShape(4.dp, 7.dp, 7.dp, 4.dp) else RoundedCornerShape(3.dp, 5.dp, 5.dp, 3.dp)
+    val remote = g.remote
+    Box(m.size(ch * ratio, ch).drawBehind {
+        val x = size.width / 40; val y = size.height / 40; val d = if (deep) 9.dp.toPx() else 3.dp.toPx()
+        drawImage(Shade.soft, dstOffset = IntOffset((-12 * x).toInt(), (-12 * y + d).toInt()), dstSize = IntSize((64 * x).toInt(), (64 * y).toInt()), alpha = .62f, filterQuality = FilterQuality.Low)
+        drawRoundRect(Color(0xFF0A0A0D), Offset(0f, 0f), Size(size.width + (if (deep) 4.dp else 1.5.dp).toPx(), size.height + (if (deep) 3.dp else 2.dp).toPx()), CornerRadius((if (deep) 7.dp else 5.dp).toPx()))
+    }.clip(shape).drawWithCache {
+        val s = size; val k = 1.dp.toPx(); val left = if (a == null) 0f else s.width * hinge / ratio
+        // El brillo cruza en diagonal.
+        val dx = .951f; val dy = .309f; val n = (abs(s.width * dx) + abs(s.height * dy)) / 2; val mid = Offset(s.width / 2, s.height / 2)
+        val shine = Brush.linearGradient(0f to Color(0x4DFFFFFF), .22f to Color(0x12FFFFFF), .4f to Color(0x00FFFFFF), .82f to Color(0x00000000), 1f to Color(0x33000000), start = mid - Offset(dx * n, dy * n), end = mid + Offset(dx * n, dy * n))
+        val base = Brush.linearGradient(listOf(Color(c.color), Color(c.dark)))
+        onDrawWithContent {
+            if (a != null) {
+                if (left > 0) drawRect(Color(if (c.id == "dc") 0xFFC65A1C else 0xFF15161A), size = Size(left, s.height))
+                fun cover(f: ColorFilter?) = drawImage(a.full, dstOffset = IntOffset(left.toInt(), 0), dstSize = IntSize((s.width - left.toInt()).roundToInt() + 1, s.height.roundToInt() + 1), colorFilter = f, filterQuality = FilterQuality.Medium)
+                if (filled == null) cover(if (!remote) null else if (on()) NEAR else FAR) else {
+                    val v = filled(); if (v < 1) cover(GREY)
+                    if (v >= 1) cover(null) else if (v > 0) { val y = s.height * (1 - v); clipRect(top = y) { cover(null) }; drawRect(Color(0xFF6FE08E), Offset(0f, y - 1.5f * k), Size(s.width, 3 * k)) }
+                }
+            } else { drawRect(base); if (band != null) strip(band, c.short) }
+            drawContent()
+            drawRect(shine); if (left > 0) drawRect(Color(0x66000000), Offset(left - k, 0f), Size(k, s.height))
+            val rim = Color(0x59FFFFFF); drawRect(rim, size = Size(s.width, k)); drawRect(rim, size = Size(k, s.height)); drawRect(Color(0x59000000), Offset(0f, s.height - k), Size(s.width, k)); drawRect(Color(0x59000000), Offset(s.width - k, 0f), Size(k, s.height))
+        }
+    }) {
+        if (a == null && ch > 50.dp) {
+            Wall(CONSOLES.indexOf(c), Modifier.fillMaxSize())
+            val b = if (band == null) 0.dp else ch * band.size
+            T(g.title, Modifier.align(Alignment.Center).padding(start = if (band?.side == 'l') b else 0.dp, end = if (band?.side == 'r') b else 0.dp, top = if (band?.side == 't') b else 0.dp).padding(4.dp), (ch.value * .125f).coerceIn(10f, 26f).sp, FontWeight.Black, Color.White, if (remote && ch < 120.dp) 3 else 4, TextAlign.Center)
+        }
+    }
+}
+
+private fun DrawScope.strip(b: Band, name: String) {
+    val n = size.height * b.size; val o = if (b.side == 'r') Offset(size.width - n, 0f) else Offset.Zero; val s = if (b.side == 't') Size(size.width, n) else Size(n, size.height)
+    val stops = Array(b.colors.size) { b.colors[it].first to Color(b.colors[it].second) }
+    drawRect(if (b.down) Brush.verticalGradient(*stops, startY = 0f, endY = s.height) else Brush.horizontalGradient(*stops, startX = o.x, endX = o.x + s.width), o, s)
+    drawContext.canvas.nativeCanvas.run {
+        BLACK.color = Color(b.ink).toArgb(); BLACK.textSize = size.height * if (b.side == 't') .06f else .072f
+        val x = o.x + s.width / 2; val y = s.height / 2; val m = (BLACK.ascent() + BLACK.descent()) / 2
+        if (b.side == 't') drawText(name, x, y - m, BLACK) else { save(); rotate(-90f, x, y); drawText(name, x, y - m, BLACK); restore() }
+    }
+}
+
+/** Lo que lleva encima la caja de un juego: la nube, o cuánto lleva descargado, y el corazón. */
+@Composable internal fun Tag(m: Modifier, content: @Composable () -> Unit) = Box(m.height(24.dp).widthIn(min = 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xD60C0C10)).drawBehind { val k = 1.dp.toPx(); drawRoundRect(Color(0x33FFFFFF), Offset(k / 2, k / 2), Size(size.width - k, size.height - k), CornerRadius(12.dp.toPx()), Stroke(k)) }.padding(horizontal = 5.dp), Alignment.Center) { content() }
+internal val HEART = Color(0xFFFF5C78)
+
+/** Un icono sobre una pieza de color. */
+@Composable internal fun Tile(c: Color, size: Dp, r: Dp, m: Modifier = Modifier, content: @Composable () -> Unit) = Box(m.size(size).drawBehind {
+    val q = CornerRadius(r.toPx()); val k = 1.dp.toPx()
+    drawRoundRect(Color(0x40000000), Offset(0f, 2 * k), this.size, q); drawRoundRect(Brush.verticalGradient(0f to edge(c, Color.White, .18f), .55f to c, 1f to edge(c, Color.Black, .22f)), Offset.Zero, this.size, q)
+    drawRoundRect(Brush.verticalGradient(0f to Color(0x73FFFFFF), .4f to Color(0x00FFFFFF)), Offset(k / 2, k / 2), Size(this.size.width - k, this.size.height - k), q, style = Stroke(k))
+}, Alignment.Center) { content() }
+
+/** Un botón grande. */
+@Composable internal fun Button(app: App, id: String, t: String, icon: String, first: Boolean = false, tint: Color? = null, full: Boolean = false, h: Dp = 48.dp) {
+    val c = if (first) Ink else Color.White
+    Row(Modifier.height(h).spot(app, id, 24.dp, 4.dp, true).drawBehind {
+        val q = CornerRadius(size.height / 2); drawRoundRect(Color(0x73000000), Offset(0f, 3.dp.toPx()), size, q)
+        drawRoundRect(Brush.verticalGradient(if (first) listOf(Color.White, Color(0xFFD9DADE)) else listOf(Color(0xFF3A4047), Color(0xFF262B30))), Offset.Zero, size, q)
+        val k = 1.dp.toPx(); drawRoundRect(Brush.verticalGradient(0f to Color(0x40FFFFFF), .5f to Color(0x00FFFFFF)), Offset(k / 2, k / 2), Size(size.width - k, size.height - k), q, style = Stroke(k))
+    }.padding(start = if (t.isEmpty()) 14.dp else 15.dp, end = if (t.isEmpty()) 14.dp else 19.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Icon(icon, tint ?: c, 21.dp, full = full); if (t.isNotEmpty()) T(t, size = 19.sp, w = FontWeight.Bold, c = c, italic = first)
+    }
+}
+
+/** Un dato con su dibujo delante, sobre el panel de color. */
+@Composable internal fun Fact(icon: String?, t: String, size: TextUnit = 18.sp, full: Boolean = false) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { if (icon != null) Icon(icon, Color.White, 18.dp, full = full); T(t, size = size, w = FontWeight.Medium, c = Color.White, shade = true) }

@@ -55,12 +55,16 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** Los colores. Cada uno se mira por separado: al pasar de una consola a otra solo se vuelve a dibujar lo que lleva su color, no la pantalla entera. */
-internal class Look(bg: () -> Color, fg: () -> Color, card: () -> Color, mut: () -> Color, accent: () -> Color, dark: () -> Color) {
+internal class Look(bg: () -> Color, fg: () -> Color, card: () -> Color, mut: () -> Color, accent: () -> Color, dark: () -> Color, top: () -> Color = card, line: () -> Color = { Color.Transparent }, val rich: Boolean = false) {
     constructor(bg: Color, fg: Color, card: Color, mut: Color, accent: Color, dark: Color) : this({ bg }, { fg }, { card }, { mut }, { accent }, { dark })
     val bg by derivedStateOf(bg); val fg by derivedStateOf(fg); val card by derivedStateOf(card); val mut by derivedStateOf(mut); val accent by derivedStateOf(accent); val dark by derivedStateOf(dark)
+    /** Con el tema «Con detalle» ([rich]): el color de arriba de las tarjetas, que se aclaran un poco, y el de su borde. */
+    val top by derivedStateOf(top); val line by derivedStateOf(line)
 }
 internal val LocalLook = staticCompositionLocalOf<Look> { error("sin apariencia") }
-private val Ink = Color(0xFF1D1A16)
+internal val Ink = Color(0xFF1D1A16)
+/** El fondo de una tarjeta. */
+internal fun Modifier.plate(l: Look, r: Dp = 12.dp) = if (!l.rich) background(l.card) else background(Brush.verticalGradient(listOf(l.top, l.card))).border(1.dp, l.line, RoundedCornerShape(r))
 
 @Composable internal fun T(
     s: String, m: Modifier = Modifier, size: TextUnit = 15.sp, w: FontWeight = FontWeight.Normal,
@@ -86,6 +90,7 @@ private val Ink = Color(0xFF1D1A16)
 }
 
 @Composable fun Ui(app: App) {
+    if (app.rich) return Detail(app)
     val look = remember(app) {
         // Mientras se eligen marcas, el color es el de la marca.
         fun tone(brand: (Brand) -> Long, console: (Console) -> Long) = Color(if (app.shown == Screen.CONSOLES && !app.inside) brand(BRANDS[app.brand]) else console(app.console))
@@ -111,29 +116,10 @@ private val Ink = Color(0xFF1D1A16)
                         Screen.FAVS -> if (app.favourites().isEmpty()) Message("Aún no tienes favoritos", "Pulsa Y sobre cualquier juego y aparecerá aquí.") else Favourites(app)
                         Screen.APPS -> Apps(app)
                         Screen.APP -> AppMenu(app)
-                        Screen.QUICK -> {}
-                        Screen.ASKHOME -> Message("¿Quieres que Inmedroid sea tu pantalla principal?", "Al encender la consola o pulsar el botón Home verás tus juegos directamente. Android te pedirá confirmarlo, y puedes volver atrás cuando quieras desde Ajustes.") {
-                            Pill(app, "sethome", "Sí, usar Inmedroid"); Pill(app, "later", "Ahora no", true)
-                        }
-                        Screen.EMUS -> Emulators(app)
                         Screen.SETTINGS -> Settings(app)
                         Screen.SEARCH -> Search(app)
                         Screen.GAME -> GameDetail(app)
-                        Screen.COVER -> CoverPicker(app)
-                        Screen.CLOUD -> CloudScreen(app)
-                        Screen.PASS -> Secret(app)
-                        Screen.TOPICS -> Topics(app)
-                        Screen.TOPIC -> TopicConsole(app)
-                        Screen.EMU -> Emulator(app)
-                        Screen.OPTIONS -> app.board?.let { b -> Column { BoardTabs(b, Modifier.padding(bottom = 5.dp)); BoardPage(b, Modifier.weight(1f)) } }
-                        Screen.UPDATE -> Update(app)
-                        Screen.CREDITS -> Credits(app)
-                        Screen.EMPTY -> Panel(app, "Añade juegos", if (app.folder == null) "Primero elige la carpeta donde guardas tus juegos." else "Crea la carpeta ${app.console.folder}, copia ahí tus juegos y aparecerán solos.") {
-                            Pill(app, "mkdir", if (app.folder == null) "Elegir carpeta" else "Crear carpeta"); Pill(app, "rescan", "Buscar otra vez", true)
-                        }
-                        Screen.WELCOME -> Message("¿Dónde están tus juegos?", "Elige la carpeta donde los guardas, por ejemplo «Juegos». Android no deja elegir la memoria entera. Reconocemos a qué consola pertenece cada juego y los ordenamos por ti.") {
-                            Pill(app, "folder", "Elegir carpeta"); Pill(app, "skip", "Más tarde", true)
-                        }
+                        else -> Other(app)
                     }
                 }
                 StatusBar(app, wide)
@@ -143,6 +129,47 @@ private val Ink = Color(0xFF1D1A16)
             Toast(app, Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+/** Las pantallas que se usan de vez en cuando. Son las mismas en los dos temas. */
+@Composable internal fun Other(app: App) {
+    when (app.shown) {
+        Screen.ASKHOME -> Message("¿Quieres que Inmedroid sea tu pantalla principal?", "Al encender la consola o pulsar el botón Home verás tus juegos directamente. Android te pedirá confirmarlo, y puedes volver atrás cuando quieras desde Ajustes.") {
+            Pill(app, "sethome", "Sí, usar Inmedroid"); Pill(app, "later", "Ahora no", true)
+        }
+        Screen.EMUS -> Emulators(app)
+        Screen.COVER -> CoverPicker(app)
+        Screen.CLOUD -> CloudScreen(app)
+        Screen.PASS -> Secret(app)
+        Screen.TOPICS -> Topics(app)
+        Screen.TOPIC -> TopicConsole(app)
+        Screen.EMU -> Emulator(app)
+        Screen.OPTIONS -> app.board?.let { b -> Column { BoardTabs(b, Modifier.padding(bottom = 5.dp)); BoardPage(b, Modifier.weight(1f)) } }
+        Screen.UPDATE -> Update(app)
+        Screen.CREDITS -> Credits(app)
+        Screen.EMPTY -> Panel(app, "Añade juegos", if (app.folder == null) "Primero elige la carpeta donde guardas tus juegos." else "Crea la carpeta ${app.console.folder}, copia ahí tus juegos y aparecerán solos.") {
+            Pill(app, "mkdir", if (app.folder == null) "Elegir carpeta" else "Crear carpeta"); Pill(app, "rescan", "Buscar otra vez", true)
+        }
+        Screen.WELCOME -> Message("¿Dónde están tus juegos?", "Elige la carpeta donde los guardas, por ejemplo «Juegos». Android no deja elegir la memoria entera. Reconocemos a qué consola pertenece cada juego y los ordenamos por ti.") {
+            Pill(app, "folder", "Elegir carpeta"); Pill(app, "skip", "Más tarde", true)
+        }
+        else -> {}
+    }
+}
+
+/** Lo que se lee arriba en las pantallas que no son una pestaña. */
+internal fun titleOf(app: App, s: Screen, wide: Boolean) = when (s) {
+    Screen.WELCOME, Screen.ASKHOME -> "Bienvenida"
+    Screen.CREDITS -> "Créditos"
+    Screen.CLOUD, Screen.PASS -> "Telegram"
+    Screen.TOPICS, Screen.TOPIC -> "Temas y consolas"
+    Screen.UPDATE -> "Actualizar"
+    Screen.SEARCH -> if (app.naming) "Buscar carátula" else "Buscar"
+    Screen.COVER -> if (wide) "Carátula de " + app.game?.title.orEmpty() else "Carátula"
+    Screen.EMUS -> "Emuladores"
+    Screen.OPTIONS -> "Ajustes de ${app.console.emulator}"
+    Screen.APP -> "Apps"
+    else -> app.console.name + if (s != Screen.LIBRARY) "" else listOf("", " • Instalados", " • En la nube")[app.show]
 }
 
 @Composable private fun Toast(app: App, m: Modifier) {
@@ -163,19 +190,7 @@ private val Ink = Color(0xFF1D1A16)
                 val cur = t == s; val req = remember { BringIntoViewRequester() }
                 LaunchedEffect(cur) { if (cur) req.bringIntoView() }
                 Box(Modifier.bringIntoViewRequester(req).item(app, "t:" + t.name, 8.dp)) { T(t.tab!!, Modifier.padding((5 * fit).dp, 1.dp), 18.sp * fit, if (cur) FontWeight.Bold else FontWeight.Normal, if (cur) l.fg else l.mut) }
-            } else T(when (s) {
-                Screen.WELCOME, Screen.ASKHOME -> "Bienvenida"
-                Screen.CREDITS -> "Créditos"
-                Screen.CLOUD, Screen.PASS -> "Telegram"
-                Screen.TOPICS, Screen.TOPIC -> "Temas y consolas"
-                Screen.UPDATE -> "Actualizar"
-                Screen.SEARCH -> if (app.naming) "Buscar carátula" else "Buscar"
-                Screen.COVER -> if (wide) "Carátula de " + app.game?.title.orEmpty() else "Carátula"
-                Screen.EMUS -> "Emuladores"
-                Screen.OPTIONS -> "Ajustes de ${app.console.emulator}"
-                Screen.APP -> "Apps"
-                else -> app.console.name + if (s != Screen.LIBRARY) "" else listOf("", " • Instalados", " • En la nube")[app.show]
-            }, Modifier.padding(10.dp, 6.dp), 18.sp, FontWeight.Bold)
+            } else T(titleOf(app, s, wide), Modifier.padding(10.dp, 6.dp), 18.sp, FontWeight.Bold)
         } }
         if (s.tab != null) Box(Modifier.item(app, "search", 8.dp).padding(4.dp, 2.dp)) { Icon("search", l.fg) }
         Row(Modifier.item(app, "quick", 8.dp).padding(4.dp, 2.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
@@ -188,7 +203,7 @@ private val Ink = Color(0xFF1D1A16)
     }
 }
 
-private val SHOWS = SETTINGS.first { it.id == "cloud" }.options
+internal val SHOWS = SETTINGS.first { it.id == "cloud" }.options
 
 /** Panel rápido: se abre con Start o tocando el wifi y la batería. */
 @Composable private fun Quick(app: App, m: Modifier) {
@@ -246,7 +261,7 @@ private val SHOWS = SETTINGS.first { it.id == "cloud" }.options
     }
 }
 
-private val HOUR = DateTimeFormatter.ofPattern("HH:mm")
+internal val HOUR = DateTimeFormatter.ofPattern("HH:mm")
 private val DATE = DateTimeFormatter.ofPattern("EEEE • d MMM", Locale.forLanguageTag("es"))
 
 /** Barra inferior: hora, fecha y sitio a la izquierda; botones a la derecha. Va en trozos, para que al moverse solo cambie el del medio. */
@@ -258,7 +273,7 @@ private val DATE = DateTimeFormatter.ofPattern("EEEE • d MMM", Locale.forLangu
         Row(verticalAlignment = Alignment.CenterVertically) { Clock(now); Doing(app, wide, now); Hints(app, wide) }
     }
 }
-private fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
+internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
 @Composable private fun Clock(now: State<LocalDateTime>) = T(now.value.format(HOUR), w = FontWeight.Bold)
 
 /** Dónde se está y qué se está descargando. */
@@ -285,9 +300,9 @@ private fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
 }
 
 /** Qué hace cada botón en esta pantalla. */
-@Composable private fun Hints(app: App, wide: Boolean) {
-    val l = LocalLook.current; val option by remember { derivedStateOf { app.sel.startsWith("s:") } }; val emulator by remember { derivedStateOf { app.sel.startsWith("e:") } }
-    val hints = when (app.screen) {
+@Composable internal fun hints(app: App, wide: Boolean): List<Pair<String, String>> {
+    val option by remember { derivedStateOf { app.sel.startsWith("s:") } }; val emulator by remember { derivedStateOf { app.sel.startsWith("e:") } }
+    return when (app.screen) {
         Screen.HOME, Screen.FAVS -> listOf("X" to "BUSCAR", "Y" to "FAVORITO", "A" to "ABRIR")
         Screen.APPS -> listOf("X" to "ORDENAR", "Y" to "OPCIONES", "A" to "ABRIR")
         Screen.QUICK -> listOf("◀ ▶" to "CAMBIAR", "A" to "ABRIR", "B" to "CERRAR")
@@ -304,6 +319,9 @@ private fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         Screen.COVER -> listOfNotNull(("L R" to "MÁS").takeIf { app.pages() > 1 }, "A" to "ELEGIR", "B" to "VOLVER")
         else -> listOf("A" to "ACEPTAR", "B" to "VOLVER")
     }
+}
+@Composable private fun Hints(app: App, wide: Boolean) {
+    val l = LocalLook.current; val hints = hints(app, wide)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { (if (wide) hints else hints.takeLast(3)).forEach { (k, t) -> Row(verticalAlignment = Alignment.CenterVertically) {
         T(k, Modifier.clip(RoundedCornerShape(10.dp)).background(l.fg).padding(6.dp, 1.dp), 12.sp, FontWeight.Bold, l.bg)
         T(t, Modifier.padding(start = 5.dp), 13.sp, FontWeight.Bold)
@@ -367,13 +385,15 @@ internal fun vivid(c: Long): Color {
         }
     }
 
-private fun count(n: Int) = "${number(n)} " + if (n == 1) "juego" else "juegos"
+internal fun count(n: Int) = "${number(n)} " + if (n == 1) "juego" else "juegos"
 
 private fun ago(p: Played?): String {
     if (p == null) return "Sin jugar todavía"
+    return "Jugado ${since(p)} • ${p.times} ${if (p.times == 1) "vez" else "veces"}"
+}
+internal fun since(p: Played): String {
     val m = (System.currentTimeMillis() - p.last) / 60_000
-    val t = when { m < 1 -> "ahora mismo"; m < 60 -> "hace $m min"; m < 1440 -> "hace ${m / 60} h"; m < 2880 -> "ayer"; else -> "hace ${m / 1440} días" }
-    return "Jugado $t • ${p.times} ${if (p.times == 1) "vez" else "veces"}"
+    return when { m < 1 -> "ahora mismo"; m < 60 -> "hace $m min"; m < 1440 -> "hace ${m / 60} h"; m < 2880 -> "ayer"; else -> "hace ${m / 1440} días" }
 }
 
 /** Una lista a la izquierda (las marcas o las consolas de una marca) y, a la derecha, lo que hay dentro. */
@@ -433,9 +453,9 @@ private fun ago(p: Played?): String {
     Column(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(0f to lerp(c, Color.White, .1f), .45f to c, 1f to lerp(c, Color.Black, .5f))).padding(10.dp), content = content)
 
 /** Con muchas consolas las fotos salen pequeñas: se leen a la mitad. */
-private fun brandCut(l: List<Int>) = if (l.size > 4) 2 else 1
+internal fun brandCut(l: List<Int>) = if (l.size > 4) 2 else 1
 /** Deja leídas las fotos de una marca, para que salgan de golpe. */
-private suspend fun warmBrand(app: App, b: Int, ctx: android.content.Context) = app.shownConsoles(b).let { l -> l.forEach { Photos.load(ctx, CONSOLES[it].id, brandCut(l)) } }
+internal suspend fun warmBrand(app: App, b: Int, ctx: android.content.Context) = app.shownConsoles(b).let { l -> l.forEach { Photos.load(ctx, CONSOLES[it].id, brandCut(l)) } }
 
 /** Las fotos de las consolas de una marca. */
 @Composable private fun BrandPhotos(app: App, b: Brand) = Pane(Color(b.color)) { BoxWithConstraints(Modifier.fillMaxSize()) { val tiny = maxWidth < 190.dp; Column {
@@ -457,7 +477,7 @@ private suspend fun warmBrand(app: App, b: Int, ctx: android.content.Context) = 
 } } }
 
 /** Las carátulas que se enseñan de una consola, y cómo. */
-private class Wares(val games: List<Game>, val columns: Int, val height: Dp, val cut: Int)
+internal class Wares(val games: List<Game>, val columns: Int, val height: Dp, val cut: Int)
 
 /** Una consola: su foto, cuántos juegos tiene y las carátulas. */
 @Composable private fun Shelf(app: App) {
@@ -526,10 +546,10 @@ internal fun cutFor(px: Int) = if (px <= 160) 4 else if (px <= 340) 2 else 1
 private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(app.covers::want); awaitCancellation() } finally { l.forEach(app.covers::leave) }
 
 /** Prepara las carátulas de los juegos de al lado, para que al llegar a ellos ya estén. */
-@Composable private fun Ahead(app: App, l: List<Game>, cut: Int) = LaunchedEffect(l) { delay(400); app.covers.warm(l, cut); asking(app, l) }
+@Composable internal fun Ahead(app: App, l: List<Game>, cut: Int) = LaunchedEffect(l) { delay(400); app.covers.warm(l, cut); asking(app, l) }
 
 /** La carátula de un juego. Si aún no la tiene, pide que se descargue antes que las demás. */
-@Composable private fun art(app: App, g: Game, cut: Int): Art? {
+@Composable internal fun art(app: App, g: Game, cut: Int): Art? {
     val k = remember(g.console, g.file) { app.covers.key(g) }
     val v by remember(k) { derivedStateOf { app.covers.version(k) } }
     var a by remember(k, v) { mutableStateOf(v?.let { app.covers.cached(k, it, cut) }) }
@@ -538,7 +558,7 @@ private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(a
 }
 
 /** Una nube si el juego solo está en Telegram, o cuánto lleva descargado. */
-@Composable private fun Waiting(app: App, g: Game, c: Color, size: Dp) {
+@Composable internal fun Waiting(app: App, g: Game, c: Color, size: Dp) {
     val q = app.cloud.queue; val i = if (g.remote) q.indexOf(g.uri) else -1
     if (i == 0) T("${(app.cloud.progress * 100).toInt()} %", size = 12.sp, w = FontWeight.Bold, c = c) else Icon(if (i > 0) "clock" else "cloud", c, size)
 }
@@ -568,7 +588,7 @@ private fun state(app: App, g: Game, short: Boolean = false): String {
 }
 
 /** La carátula grande ocupa como mucho dos tercios de la altura. */
-@Composable private fun bigCut() = androidx.compose.ui.platform.LocalResources.current.displayMetrics.run { cutFor(minOf(widthPixels, heightPixels) * 2 / 3) }
+@Composable internal fun bigCut() = androidx.compose.ui.platform.LocalResources.current.displayMetrics.run { cutFor(minOf(widthPixels, heightPixels) * 2 / 3) }
 
 /** La carátula en grande, con la forma de la imagen. */
 @Composable private fun BigCover(app: App, g: Game, m: Modifier, size: TextUnit) {
@@ -659,7 +679,7 @@ private fun state(app: App, g: Game, short: Boolean = false): String {
 
 @Composable private fun Chip(app: App, id: String, icon: String, t: String, bright: Boolean = false) {
     val l = LocalLook.current; val c = if (bright) Color.White else l.fg
-    Row(Modifier.item(app, id, 12.dp).background(if (bright) Color(0xFF23855A) else l.card).padding(12.dp, 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.item(app, id, 12.dp).then(if (bright) Modifier.background(Color(0xFF23855A)) else Modifier.plate(l)).padding(12.dp, 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Icon(icon, c); T(t, w = FontWeight.Bold, c = c)
     }
 }
@@ -829,7 +849,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     val l = LocalLook.current; val slim = maxWidth < 330.dp
     // Si no cabe a la derecha, el valor ocupa el sitio de la explicación.
     val under = if (slim && end.isNotEmpty()) end else b
-    Row(Modifier.item(app, id).fillMaxWidth().background(l.card).padding(14.dp, if (slim) 4.dp else if (under.isEmpty()) 12.dp else 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.item(app, id).fillMaxWidth().plate(l).padding(14.dp, if (slim) 4.dp else if (under.isEmpty()) 12.dp else 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         if (!slim) Icon(icon, l.fg, 21.dp)
         Column(Modifier.weight(1f)) { T(a, w = FontWeight.Bold); if (under.isNotEmpty()) T(under, size = 13.sp, c = l.mut) }
         if (end.isNotEmpty() && !slim) T(end, w = FontWeight.Bold)
@@ -861,7 +881,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
         CONSOLES.indices.chunked(app.emuColumns).forEach { row -> Row(if (fits) Modifier.weight(1f) else Modifier) {
             row.forEach { i ->
                 val c = CONSOLES[i]; val on = c.id in app.installed
-                Row(Modifier.weight(1f).item(app, "e:$i").then(if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).background(l.card).padding(12.dp, if (fits) 0.dp else 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).item(app, "e:$i").then(if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).plate(l).padding(12.dp, if (fits) 0.dp else 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     ConsolePhoto(c.id, Modifier.size(34.dp), cut = 8)
                     Column(Modifier.weight(1f)) { T(c.emulator, size = 14.sp, w = FontWeight.Bold); T(if (!available(CORES.getValue(c.id))) "No es compatible" else c.name + if (c.id in app.updates) " • hay novedades" else "", size = 12.sp, c = l.mut) }
                     Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(if (on) Color(0xFF4CC26B) else l.mut.copy(alpha = .35f)))
@@ -872,7 +892,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     }
 }
 
-private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "games" to "list", "empty" to "eye", "accent" to "sun", "sound" to "volume", "apps" to "games", "hidden" to "eye", "cloud" to "cloud")
+internal val SETTING_ICONS = mapOf("theme" to "brush", "look" to "contrast", "covers" to "image", "games" to "list", "empty" to "eye", "accent" to "sun", "sound" to "volume", "apps" to "games", "hidden" to "eye", "cloud" to "cloud")
 
 /** Secciones a la izquierda y sus ajustes a la derecha, para no tener que bajar por una lista larga. */
 @Composable private fun Settings(app: App) = BoxWithConstraints { val slim = maxWidth < 560.dp; Row(Modifier.fillMaxSize(), Arrangement.spacedBy(if (slim) 4.dp else 12.dp)) {
@@ -931,4 +951,4 @@ private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "ga
 }
 
 @Composable internal fun KeyCap(app: App, id: String, t: String, m: Modifier, fits: Boolean = false) =
-    Box(m.item(app, id, 8.dp).background(LocalLook.current.card).padding(vertical = if (fits) 0.dp else 7.dp), Alignment.Center) { T(t, w = FontWeight.Bold) }
+    Box(m.item(app, id, 8.dp).plate(LocalLook.current, 8.dp).padding(vertical = if (fits) 0.dp else 7.dp), Alignment.Center) { T(t, w = FontWeight.Bold) }

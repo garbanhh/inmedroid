@@ -12,7 +12,7 @@ Salen de probar la app en una consola de verdad. Antes de cambiar una pantalla, 
 1. **Todo cabe en la pantalla.** Nada obliga a desplazarse. Si hay más contenido, se reparte en columnas, secciones o páginas. Solo las listas de juegos y de apps avanzan, siguiendo a lo marcado. → [[D05 Sin desplazar la pantalla]]
 2. **Todo va con botones.** La pantalla táctil funciona, pero nunca hace falta.
 3. **Nada tapa las pestañas.** Los avisos salen abajo, junto a la hora.
-4. **Inicio es para jugar.** Últimos juegos, un juego al azar y el espacio. Nunca accesos a otras apps: para eso está su pestaña.
+4. **Inicio es para jugar.** Últimos juegos, un juego al azar (solo en el tema Clásico) y el espacio. Nunca accesos a otras apps: para eso está su pestaña.
 5. **Los emuladores van dentro.** No aparecen en el menú de Android ni se mezclan con los que se instalen aparte. → [[D07 Emuladores dentro de la app]]
 6. **Un solo menú de juego**, igual para todas las consolas. Lo que cambia de una a otra son los ajustes de sus pestañas. → [[D28 Ajustes por pestañas]]
    - Un ajuste que no hace nada no se enseña, y ninguno puede dejar un juego sin abrir. → [[D29 Un ajuste nunca deja un juego sin abrir]]
@@ -27,5 +27,7 @@ Salen de probar la app en una consola de verdad. Antes de cambiar una pantalla, 
 | 640×480 | La [[Consola de referencia]], una Anbernic RG 405M (4:3). La más difícil |
 | 720×720 | Consolas cuadradas |
 | 1920×1080 | Retroid Pocket y parecidas |
+
+Y en los dos temas, Clásico y Con detalle: [[D33 Un tema con más detalle]].
 
 Cómo se cambian en la consola virtual: [[Pruebas]].

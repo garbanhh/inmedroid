@@ -14,6 +14,8 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `MainActivity.kt` | Arranca la app y recoge los botones antes que Android | [[Mandos]] |
 | `App.kt` | El estado del launcher, la navegación y lo que hace cada botón | [[Pantallas y navegación]] |
 | `Ui.kt`, `CloudUi.kt`, `Icons.kt` | Las pantallas y los iconos | [[Pantallas y navegación]] |
+| `Detail.kt`, `DetailScreens.kt` | El tema «Con detalle»: el marco (fondo, pestañas, barra de abajo, marca) y sus pantallas | [[D33 Un tema con más detalle]] |
+| `Plastic.kt` | Año, relieve y franja de cada consola, dibujos de las marcas, sombras y fondo | [[D33 Un tema con más detalle]] |
 | `Model.kt` | Consolas, marcas, juegos y cómo se reconocen | [[Consolas y marcas]] |
 | `Library.kt` | Lee la carpeta de juegos | [[Biblioteca de juegos]] |
 | `Index.kt` | La biblioteca ya repartida por consolas, la búsqueda y las filas | [[Biblioteca de juegos]] |

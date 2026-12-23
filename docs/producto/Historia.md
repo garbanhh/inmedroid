@@ -33,5 +33,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.13 Ligera y con joystick derecho]] | 23-12-2026 | Más rápida con miles de juegos, y cámara de PSP |
 | [[v0.14 Ajustes de cada emulador]] | 23-12-2026 | Pestañas de ajustes en cada consola |
 | [[v0.15 Miles de juegos bien puestos]] | 23-12-2026 | Títulos limpios y menos memoria con 110.000 archivos |
+| [[v0.16 Un tema con más detalle]] | 23-12-2026 | Tema «Con detalle» en Aspecto |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

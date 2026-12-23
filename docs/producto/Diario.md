@@ -21,6 +21,10 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Ajustes de cada emulador, en pestañas. → [[D28 Ajustes por pestañas]] y [[D29 Un ajuste nunca deja un juego sin abrir]]. Es la [[v0.14 Ajustes de cada emulador]], publicada y comprobada la actualización desde la 0.13.
 - Primera prueba con una cuenta y un grupo de Telegram de verdad: 110.137 archivos. Conecta, lee y descarga. De ahí sale la [[v0.15 Miles de juegos bien puestos]]: títulos limpios, mucha menos memoria y la lista de la nube al momento. Publicada y comprobada la actualización desde la 0.14.
 
+- Tema «Con detalle», que se elige en Aspecto. El Clásico sigue de fábrica. → [[D33 Un tema con más detalle]]
+- Al medirlo salió un cierre al abrir, muy poco frecuente, que ya podía pasar en la 0.15. → [[Problemas y soluciones]]
+- Con las dos cosas sale la [[v0.16 Un tema con más detalle]]. Iba a esperar a las copias del mismo juego, y se decidió publicarla antes.
+
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]
 - Maqueta interactiva, y rehecha al estudiar Daijishō y otros launchers. → [[D04 Primero la maqueta]]

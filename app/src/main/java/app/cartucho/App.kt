@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 enum class Screen(val tab: String?) {
     HOME("Inicio"), CONSOLES("Consolas"), FAVS("Favoritos"), APPS("Apps"), SETTINGS("Ajustes"),
@@ -34,8 +35,14 @@ class Played(val times: Int, val last: Long)
 
 class Setting(val id: String, val title: String, val hint: String, val options: List<String>)
 
+/** Al azar: los juegos que pasan por la pantalla y en cuál se para. */
+class Roll(val games: List<Game>, val stop: Int)
+/** Un aviso a la pantalla; [n] cambia siempre, para que dos iguales seguidos también se noten. */
+class Nudge(val what: String, val n: Int)
+
 val SETTINGS = listOf(
     Setting("cloud", "Mostrar juegos", "Los de la nube aún no se han descargado. También con Y", listOf("Todos", "Instalados", "En la nube")),
+    Setting("theme", "Tema", "Cómo se dibujan los menús", listOf("Clásico", "Con detalle")),
     Setting("look", "Apariencia", "Colores de los menús", listOf("Oscuro", "Claro", "Color de la consola")),
     Setting("games", "Ver los juegos en", "También puedes cambiarlo con X", listOf("Carátulas", "Lista")),
     Setting("covers", "Descargar carátulas", "De internet y solas. La colección entera, solo con wifi", listOf("Sí", "No")),
@@ -46,6 +53,10 @@ val SETTINGS = listOf(
     Setting("hidden", "Apps ocultas", "Las ocultas con Y en la pantalla de apps", listOf("No mostrar", "Mostrar")),
 )
 
+/** Cuántos juegos pasan antes del que sale al azar, y lo que tarda en pararse. */
+private const val ROLL = 11
+internal const val ROLL_MS = 1050
+
 /** Cómo se ponen los títulos de la lista guardada. Al cambiarlo, la siguiente versión los vuelve a poner. */
 private const val LIST = 3
 
@@ -55,7 +66,7 @@ val SECTIONS = listOf(
     "Juegos" to listOf("folder", "rescan", "emus", "s:games", "s:empty"),
     "Nube" to listOf("cloud", "s:cloud"),
     "Carátulas" to listOf("s:covers", "covers"),
-    "Aspecto" to listOf("s:look", "s:accent", "s:sound"),
+    "Aspecto" to listOf("s:theme", "s:look", "s:accent", "s:sound"),
     "Apps" to listOf("s:apps", "s:hidden"),
     "Información" to listOf("update", "credits"),
 )
@@ -186,6 +197,14 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     /** La marca de la consola elegida (posición en [BRANDS]). */
     val brand get() = BRANDS.indexOfFirst { ci in it.consoles }
     fun option(id: String) = options.getValue(id)
+    /** Está puesto el tema «Con detalle» ([Detail]). Los botones son los mismos en los dos; cambia cómo se dibuja. */
+    val rich get() = option("theme") == 1
+    /** Con «Con detalle»: el sorteo en marcha, la letra a la que se acaba de saltar y el borde contra el que se ha dado. */
+    var roll by mutableStateOf<Roll?>(null); private set
+    var letter by mutableStateOf<Nudge?>(null); private set
+    var bump by mutableStateOf<Nudge?>(null); private set
+    private var nudges = 0
+    private var rollJob: Job? = null
     fun gamesOf(c: Console) = lib.of(c.id, show)
     /** Los que ya están en la consola, sin contar los de Telegram. */
     fun hereOf(c: Console) = lib.of(c.id, 1)
@@ -223,11 +242,18 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     fun shownApps() = appList
     /** Los últimos juegos jugados, del más reciente al más antiguo. */
     fun recentGames() = recent.take(homeSlots)
+    /** Lo último que se ha jugado de una marca, si se ha jugado a algo. */
+    fun lastOf(b: Int) = recent.firstOrNull { g -> CONSOLES.indexOfFirst { it.id == g.console } in BRANDS[b].consoles }
     private fun loadPlayed() = prefs.getString("played", "")!!.lines().mapNotNull { l ->
         l.split('\t').takeIf { it.size == 3 }?.let { it[2] to Played(it[0].toInt(), it[1].toLong()) }
     }.toMap()
     fun results() = matches
     fun ready(c: Console) = gamesOf(c).isNotEmpty()
+    /** Lo que ocupa un juego que está en la consola, con los discos que nombra; -1 si no se puede saber. */
+    suspend fun weightOf(g: Game): Long = if (g.remote) -1 else withContext(Dispatchers.IO) {
+        val cr = ctx.contentResolver; fun one(u: Uri) = runCatching { cr.openFileDescriptor(u, "r")!!.use { it.statSize } }.getOrDefault(0L)
+        val u = Uri.parse(g.uri); (listOf(u) + runCatching { Library.parts(cr, u) }.getOrDefault(emptyList())).sumOf { one(it).coerceAtLeast(0) }.let { if (it > 0) it else -1 }
+    }
     suspend fun measure() { val f = folder; space = withContext(Dispatchers.IO) { device.space(f) } }
 
     init {
@@ -240,6 +266,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         scope.launch {
             // La lista de la nube es larga: se va leyendo a la vez, y sale en cuanto está.
             val saved = async(Dispatchers.IO) { load() }; hearCloud(); val far = launch { cloud.load() }
+            // Si todo lo anterior ya está leído, esto seguiría aquí mismo, con la app a medio crear, y se cerraba: que siga cuando esté entera.
+            yield()
             covers.open(); put(saved.await())
             loaded = true; fixSelection(); startUpdates()
             android.util.Log.i("Cartucho", "juegos a la vista en ${android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()} ms")
@@ -580,7 +608,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     fun rows(): List<List<String>> {
         val tabs = listOf(Screen.tabs.map { "t:" + it.name } + "search" + "quick")
         return when (screen) {
-            Screen.HOME -> tabs + listOf(recentGames().map(::gid).ifEmpty { listOf("consoles") }, listOfNotNull("w:random", "w:favs", "w:down".takeIf { cloud.queue.isNotEmpty() }, "w:update".takeIf { release != null }))
+            Screen.HOME -> tabs + listOf(recentGames().map(::gid).ifEmpty { listOf("consoles") }, listOfNotNull("w:random".takeIf { !rich }, "w:favs", "w:down".takeIf { cloud.queue.isNotEmpty() }, "w:update".takeIf { release != null }))
             Screen.CONSOLES -> tabs + if (inside) shownConsoles().map { listOf("c:$it") } else shownBrands().map { listOf("b:$it") }
             Screen.FAVS -> return Rows(tabs + if (favConsoles().size > 1) listOf(listOf("f:all") + favConsoles().map { "f:" + it.id }) else emptyList(), favShown(), columns)
             Screen.APPS -> tabs + listOf(listOf("appsort", "apphid")) + shownApps().map { it.id }.chunked(appColumns)
@@ -594,7 +622,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 List(maxOf(r.size, k.size)) { i -> k.getOrElse(i) { emptyList() } + listOfNotNull(r.getOrNull(i)) }
             }
             Screen.LIBRARY -> return if (option("games") == 0) Rows(emptyList(), libGames(), shelfColumns) else Rows(emptyList(), libGames(), 1, listOf(listOf("play", "fav")))
-            Screen.GAME -> listOf("play", "fav", "cover").let { l -> if (game?.let { cloud.canDrop(it.uri) } != true) listOf(l) else if (emuColumns < 3) listOf(l + "drop") else listOf(l, listOf("drop")) }
+            Screen.GAME -> listOf("play", "fav", "cover").let { l -> if (game?.let { cloud.canDrop(it.uri) } != true) listOf(l) else if (rich || emuColumns < 3) listOf(l + "drop") else listOf(l, listOf("drop")) }
             Screen.COVER -> listOf(listOfNotNull("x:find", "x:none".takeIf { hasCover() })) + shownChoices().indices.map { "x:$it" }.chunked(columns)
             Screen.CLOUD -> cloudRows()
             Screen.PASS -> secretKeys.map { r -> r.map { "p:$it" } } + listOf(listOf("p:case", "p: ", "p:del", "p:ok"))
@@ -724,9 +752,10 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     /** Salta a la siguiente letra en las listas largas. */
     private fun letter(d: Int) {
-        if (screen == Screen.APPS && option("apps") == 0) shownApps().let { l -> l.getOrNull(jumpLetter(l.map { plain(it.name) }, l.indexOfFirst { it.id == sel }, d))?.let { select(it.id) } }
-        if (screen == Screen.LIBRARY || screen == Screen.FAVS) (if (screen == Screen.FAVS) favShown() else libGames()).let { l -> l.getOrNull(jumpLetter(l.view { it.key }, l.place(gameOf(sel)), d))?.let { select(gid(it)) } }
+        if (screen == Screen.APPS && option("apps") == 0) shownApps().let { l -> l.getOrNull(jumpLetter(l.map { plain(it.name) }, l.indexOfFirst { it.id == sel }, d))?.let { select(it.id); spell(it.name) } }
+        if (screen == Screen.LIBRARY || screen == Screen.FAVS) (if (screen == Screen.FAVS) favShown() else libGames()).let { l -> l.getOrNull(jumpLetter(l.view { it.key }, l.place(gameOf(sel)), d))?.let { select(gid(it)); spell(it.title) } }
     }
+    private fun spell(t: String) { letter = Nudge(plain(t).firstOrNull()?.takeIf { it.isLetter() }?.toString() ?: "#", ++nudges) }
 
     private fun cycle(id: String, d: Int) {
         val n = SETTINGS.first { it.id == id }.options.size; val v = (option(id) + d + n) % n
@@ -739,7 +768,15 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
 
     fun say(t: String, ms: Long = 2600) { toastJob?.cancel(); toast = t; toastJob = scope.launch { delay(ms); toast = "" } }
 
-    private fun random(l: List<Game>) { if (l.isEmpty()) say("Aún no tienes juegos") else openGame(l.random()) }
+    private fun random(l: List<Game>) {
+        if (l.isEmpty()) return say("Aún no tienes juegos")
+        val g = l.random(); if (!rich || l.size < 2) return openGame(g)
+        // Las dos últimas no llegan al centro: están para que no se vea un hueco detrás del elegido.
+        roll = Roll(List(ROLL + 3) { if (it == ROLL) g else l.random() }, ROLL)
+        rollJob = scope.launch { delay(ROLL_MS + 650L); endRoll() }
+    }
+    /** Termina el sorteo y abre el juego en el que se ha parado. */
+    fun endRoll() { val r = roll ?: return; rollJob?.cancel(); roll = null; openGame(r.games[r.stop]) }
 
     private fun openGame(g: Game) {
         from = screen; game = g; ci = CONSOLES.indexOfFirst { it.id == g.console }; go(Screen.GAME); select("play")
@@ -897,8 +934,11 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     }
 
     fun press(k: Key) {
-        val before = sel; val was = screen; val place = board?.place
+        // Con el sorteo en marcha, cualquier botón va directo al resultado.
+        if (roll != null) return endRoll()
+        val before = sel; val was = screen; val place = board?.place; val same = listOf(device.volume, device.brightness, options, ci)
         act(k)
+        if (rich && k <= Key.RIGHT && sel == before && screen == was && same == listOf(device.volume, device.brightness, options, ci)) bump = Nudge(k.name, ++nudges)
         if (option("sound") == 0 && (sel != before || screen != was || board?.place != place)) device.click()
     }
 
