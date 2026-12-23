@@ -12,13 +12,38 @@ private const val CLOUD = "tg:"
 val Game.remote get() = uri.startsWith(CLOUD)
 
 private val PIECE = Regex("""(.+)\.(\d{3})""")
-private val ARCHIVES = setOf("zip", "7z")
+/** Una parte de un .rar: «Juego.part1.rar». Al contrario que los trozos, no se pegan: se abren todas a la vez. */
+private val VOLUME = Regex("""(.+)\.part(\d{1,3})\.rar""", RegexOption.IGNORE_CASE)
+internal fun volume(name: String) = VOLUME.matches(name)
+private val ARCHIVES = setOf("zip", "7z", "rar")
 private fun ext(name: String) = name.substringAfterLast('.', "").lowercase()
 
 /** Viene comprimido y el emulador de su consola no lo abre así: hay que sacar lo de dentro. */
 internal fun packed(c: Console, name: String) = ext(name) in ARCHIVES && ext(name) !in c.shared
 
-private fun consoleOf(name: String, inside: Console?): Console? = Classifier.file(name, inside) ?: inside?.takeIf { packed(it, name) }
+/** Los de Arcade no se sacan: su emulador necesita el .zip tal cual. */
+private fun consoleOf(name: String, inside: Console?): Console? = Classifier.file(name, inside) ?: inside?.takeIf { packed(it, name) && it.id != "arcade" }
+
+/** Archivos de los temas con consola que no se pueden abrir, contados por clase. */
+internal fun strangers(posts: Collection<Post>, topics: Map<Int, Console>, good: Collection<Remote>): String {
+    val used = good.flatMapTo(HashSet()) { r -> r.posts.map { it.id } }
+    return posts.filter { it.topic in topics && it.id !in used && ext(it.name) in STRANGE }.groupingBy { ext(it.name) }.eachCount().entries.joinToString { "${it.value} en .${it.key}" }
+}
+private val STRANGE = setOf("rar", "ecm", "nkit", "pkg", "xiso", "cia")
+
+/**
+ * Un juego de Nintendo 3DS que conserva la protección de fábrica: el emulador solo abre los que no la llevan.
+ * [head] es el principio del archivo, donde lo dice.
+ */
+internal fun sealed(head: ByteArray): Boolean {
+    fun word(i: Int) = (0..3).sumOf { (head[i + it].toLong() and 255) shl (8 * it) }
+    fun mark(i: Int, s: String) = i >= 0 && i + 4 <= head.size && String(head, i, 4, Charsets.ISO_8859_1) == s
+    // Un cartucho lleva varias partes, y la primera es el juego. Un .cxi es solo esa parte.
+    val at = if (!mark(0x100, "NCSD")) 0 else if (head.size < 0x124) return false else (word(0x120) * 0x200).takeIf { it < head.size }?.toInt() ?: return false
+    return mark(at + 0x100, "NCCH") && at + 0x18F < head.size && head[at + 0x18F].toInt() and 4 == 0
+}
+internal const val HEAD = 0x8000
+internal fun java.io.InputStream.head(): ByteArray { val b = ByteArray(HEAD); var n = 0; while (n < HEAD) { val k = read(b, n, HEAD - n); if (k < 0) break; n += k }; return b.copyOf(n) }
 
 /**
  * Los juegos que hay entre los archivos del grupo. [topics] dice de qué consola es cada tema; los demás temas no se miran.
@@ -28,15 +53,15 @@ internal fun remotes(posts: Collection<Post>, topics: Map<Int, Console>, mame: S
     // De un disco en varios archivos solo sale su índice; lo que ocupa es lo de todos los que empiezan igual.
     val tracks by lazy { posts.filter { ext(it.name) in TRACKS }.groupBy { it.topic }.mapValues { (_, l) -> l.sortedBy { it.id }.associateByTo(java.util.TreeMap()) { it.name } } }
     fun whole(name: String, topic: Int, n: Long) = if (ext(name) != "cue" && ext(name) != "gdi") n else name.substringBeforeLast('.').let { s -> n + tracks[topic]?.subMap(s, s + '\uffff')?.values.orEmpty().sumOf { it.size } }
-    val out = LinkedHashMap<String, Remote>(); val split = LinkedHashMap<Pair<Int, String>, MutableList<Pair<Int, Post>>>()
+    val out = LinkedHashMap<String, Remote>(); val split = LinkedHashMap<Triple<Int, String, Boolean>, MutableList<Pair<Int, Post>>>()
     fun add(name: String, topic: Int, l: List<Post>) {
         val c = consoleOf(name, topics[topic]) ?: return
         out.getOrPut(c.id + "/" + name.lowercase()) { Remote(Game(c.id, Classifier.title(name, c.id), "$CLOUD$topic/${l[0].id}", name), whole(name, topic, l.sumOf { it.size }), l) }
     }
     for (p in posts.sortedWith(compareBy<Post> { it.topic in mame }.thenByDescending { it.id })) {
         if (p.topic != 0 && p.topic !in topics) continue
-        val m = PIECE.matchEntire(p.name)
-        if (m == null) add(p.name, p.topic, listOf(p)) else split.getOrPut(p.topic to m.groupValues[1]) { ArrayList() } += m.groupValues[2].toInt() to p
+        val v = VOLUME.matchEntire(p.name); val m = v ?: PIECE.matchEntire(p.name)
+        if (m == null) add(p.name, p.topic, listOf(p)) else split.getOrPut(Triple(p.topic, m.groupValues[1] + if (v == null) "" else ".rar", v != null)) { ArrayList() } += m.groupValues[2].toInt() to p
     }
     for ((k, l) in split) {
         val s = l.distinctBy { it.first }.sortedBy { it.first }

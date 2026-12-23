@@ -75,6 +75,23 @@ class CloudTest {
         assertEquals(listOf("deleteFile"), ALLOWED.filter { it.startsWith("delete") })
     }
 
+    @Test fun rarEnteroYPorPartes() {
+        val c = CONSOLES.first { it.id == "3ds" }; val a = CONSOLES.first { it.id == "arcade" }
+        val l = listOf(Post(1, 1, 10, "Uno (Europe).rar"), Post(1, 2, 20, "Dos.part2.rar"), Post(1, 3, 30, "Dos.part1.rar"), Post(1, 4, 5, "Falta.part2.rar"), Post(2, 5, 5, "sf2.rar"), Post(1, 6, 5, "Tres.cia"))
+        val t = mapOf(1 to c, 2 to a); val r = remotes(l, t)
+        assertEquals(listOf("Dos", "Uno"), r.map { it.game.title }.sorted())
+        r.first { it.game.title == "Dos" }.let { assertEquals(listOf(3L, 2L), it.posts.map { p -> p.id }); assertEquals(50L, it.size); assertEquals("Dos.rar", it.game.file) }
+        assertEquals("2 en .rar, 1 en .cia", strangers(l, t, r))
+    }
+
+    @Test fun juegoDe3dsCifrado() {
+        fun part(flag: Int, at: Int = 0) = ByteArray(at + 0x200).also { "NCCH".toByteArray().copyInto(it, at + 0x100); it[at + 0x18F] = flag.toByte() }
+        fun card(flag: Int) = part(flag, 0x4000).also { "NCSD".toByteArray().copyInto(it, 0x100); it[0x120] = 0x20 }
+        assertTrue(sealed(card(0))); assertTrue(sealed(card(1))); assertFalse(sealed(card(4)))
+        assertTrue(sealed(part(0))); assertFalse(sealed(part(4)))
+        assertFalse(sealed(ByteArray(0))); assertFalse(sealed(ByteArray(HEAD))); assertFalse(sealed(card(0).copyOf(0x110)))
+    }
+
     @Test fun gruposQueSalen() {
         assertEquals(true, standing("chatMemberStatusCreator", false, true, true))
         assertEquals(true, standing("chatMemberStatusAdministrator", false, false, false))

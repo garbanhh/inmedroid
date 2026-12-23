@@ -292,8 +292,7 @@ class Telegram private constructor(private val ctx: Context) {
     private suspend fun sort() {
         val l = ArrayList(posts); val by = topics.mapNotNull { t -> consoleOf(t)?.let { t.id to it } }.toMap(); val mame = topics.filter { "MAME" in it.name.uppercase() }.map { it.id }.toSet()
         val (r, s) = withContext(Dispatchers.Default) {
-            remotes(l, by, mame).associateBy { it.game.uri } to
-                l.filter { it.topic in by && it.name.substringAfterLast('.').lowercase() in setOf("rar", "ecm", "nkit", "pkg", "xiso") }.groupingBy { it.name.substringAfterLast('.').lowercase() }.eachCount().entries.joinToString { "${it.value} en .${it.key}" }
+            remotes(l, by, mame).let { r -> r.associateBy { it.game.uri } to strangers(l, by, r) }
         }
         remotes = r; strange = s; seen = l.size; changed()
     }
@@ -413,6 +412,7 @@ class Telegram private constructor(private val ctx: Context) {
             out.made.clear()
             if (packed(c, name)) return@withContext unpack(t, c, r, out)
             val at = out.put(name) { o -> r.posts.forEach { pour(t, it, o) } }
+            usable(c, out, at)
             // El índice de un disco no sirve sin los archivos que nombra.
             suspend fun follow(n: String, text: String) {
                 for (x in sheetFiles(n, text).map(::baseName)) {
@@ -449,32 +449,44 @@ class Telegram private constructor(private val ctx: Context) {
         } catch (e: CancellationException) {
             // La ha parado el usuario: se quita lo que se llevaba. Si solo se ha cerrado la app, sigue ahí para la próxima vez.
             withContext(NonCancellable) { runCatching { t.ask("cancelDownloadFile", "file_id" to id, "only_if_pending" to false); t.ask("deleteFile", "file_id" to id) } }; throw e
+        } catch (e: Problem) {
+            // Lo de dentro no sirve: volver a probar daría lo mismo, así que no se deja ocupando sitio.
+            withContext(NonCancellable) { runCatching { t.ask("deleteFile", "file_id" to id) } }; throw e
         } finally { fileId = 0 }
     }
     private suspend fun pour(t: Td, p: Post, o: OutputStream) = file(t, p) { f -> f.inputStream().use { flow(it, o) } }
 
+    /** Todas las partes de un .rar a la vez. */
+    private suspend fun <T> files(t: Td, l: List<Post>, got: List<File> = emptyList(), use: suspend (List<File>) -> T): T =
+        if (got.size == l.size) use(got) else file(t, l[got.size]) { files(t, l, got + it, use) }
+
+    /** Un juego que no se va a poder abrir no se deja ocupando sitio. */
+    private fun usable(c: Console, out: Out, u: Uri) { if (c.id == "3ds" && sealed(out.head(u))) throw Problem("está cifrado y ${c.emulator} no puede abrirlo. No se ha guardado.") }
+
     /** Descarga un juego comprimido y deja en la carpeta lo de dentro. */
     private suspend fun unpack(t: Td, c: Console, r: Remote, out: Out): Got {
-        suspend fun open(f: File): Got {
+        suspend fun open(l: List<File>): Got {
             phase = "Descomprimiendo"
-            val names = ArrayList<String>(); val zip = r.game.file.endsWith(".zip", true)
+            val f = l[0]; val names = ArrayList<String>(); val zip = r.game.file.endsWith(".zip", true); var cia = false
             suspend fun each(use: suspend (String, () -> InputStream) -> Unit) {
-                if (zip) java.util.zip.ZipFile(f).use { z -> for (e in z.entries()) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
+                if (r.game.file.endsWith(".rar", true)) Rar.each(l, use)
+                else if (zip) java.util.zip.ZipFile(f).use { z -> for (e in z.entries()) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
                 else SevenZFile.builder().setFile(f).get().use { z -> while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) use(e.name) { object : InputStream() { override fun read() = z.read(); override fun read(b: ByteArray, i: Int, n: Int) = z.read(b, i, n) } } } }
             }
             try {
-                each { n, _ -> if (wanted(c, n)) names += n }
-                if (names.none { Classifier.file(baseName(it), c) == c }) throw Problem("Dentro no hay ningún juego de ${c.name}.")
+                each { n, _ -> if (wanted(c, n)) names += n else if (n.endsWith(".cia", true)) cia = true }
+                if (names.none { Classifier.file(baseName(it), c) == c }) throw Problem(if (cia && c.id == "3ds") "viene en .cia, y ${c.emulator} necesita .3ds o .cci." else "Dentro no hay ningún juego de ${c.name}.")
                 // Con varias pistas o discos, cada juego va en su propia carpeta.
                 val to = if (names.size > 1) out.folder(r.game.file.substringBeforeLast('.')) else out
                 val at = LinkedHashMap<String, Uri>()
                 each { n, i -> if (n in names) baseName(n).let { b -> at[b] = to.put(b) { o -> i().use { flow(it, o) } } } }
                 val main = at.keys.filter { Classifier.file(it, c) == c }.sortedBy { listOf("m3u", "cue", "gdi").indexOf(it.substringAfterLast('.').lowercase()).let { i -> if (i < 0) 9 else i } }[0]
+                usable(c, out, at.getValue(main))
                 return Got(at.getValue(main).toString(), out.made.map { it.toString() })
             } catch (e: org.apache.commons.compress.PasswordRequiredException) { throw Problem("Está protegido con contraseña.") } finally { phase = "Descargando" }
         }
-        if (r.posts.size == 1) return file(t, r.posts[0]) { open(it) }
-        val whole = File(dir, "montar"); try { whole.outputStream().use { o -> r.posts.forEach { pour(t, it, o) } }; return open(whole) } finally { whole.delete() }
+        if (r.posts.size == 1 || volume(r.posts[0].name)) return files(t, r.posts) { open(it) }
+        val whole = File(dir, "montar"); try { whole.outputStream().use { o -> r.posts.forEach { pour(t, it, o) } }; return open(listOf(whole)) } finally { whole.delete() }
     }
 
     /** Se puede quitar de la consola sin perderlo: lo descargó la app y sigue en el grupo. */
@@ -514,6 +526,7 @@ private class Out(private val cr: android.content.ContentResolver, private val d
         } catch (e: Throwable) { runCatching { DC.deleteDocument(cr, t) }; throw e }
     }
     fun text(u: Uri) = cr.openInputStream(u)!!.bufferedReader().use { it.readText() }
+    fun head(u: Uri) = cr.openInputStream(u)!!.use { it.head() }
     fun undo() = made.reversed().forEach { runCatching { DC.deleteDocument(cr, it) } }
     private companion object { const val PARTE = ".descargando" }
 }

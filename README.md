@@ -33,7 +33,8 @@ Si tienes una copia de tus juegos en un grupo de Telegram, con un tema por conso
 - **Solo lee.** La app no puede escribir, cambiar ni borrar nada en Telegram: lo que puede pedir está en una lista cerrada, en [Td.kt](app/src/main/java/app/cartucho/Td.kt).
 - **Solo grupos tuyos o pequeños y privados.** Aparecen los grupos y canales que has creado o administras, y los grupos privados de hasta 100 personas en los que estás, como uno de amigos. Los grupos públicos, los canales de otros y los grupos grandes no aparecen.
 - **Todo se queda en la consola.** La clave y la sesión no salen de ahí, ni entran en las copias de seguridad de Android. La sesión se puede cerrar desde la app o desde el móvil.
-- Los archivos `.rar` no se pueden abrir. Los partidos en trozos (`.001`, `.002`…) se juntan solos.
+- Los `.zip`, `.7z` y `.rar` se descomprimen al descargarlos y solo se queda el juego. Los partidos en trozos (`.001`, `.002`… o `.part1.rar`, `.part2.rar`…) se juntan solos.
+- Los juegos de Nintendo 3DS cifrados no se pueden abrir, y la app no les quita el cifrado.
 
 La pieza oficial de Telegram pesa más que la app, así que se descarga la primera vez que se usa. La fabrica GitHub a partir del código original con [esta tarea](.github/workflows/tdlib.yml).
 
@@ -52,7 +53,7 @@ Cada versión se publica con dos archivos: el `.apk` y `version.txt`, que es lo 
 
 El código de Inmedroid es software libre con licencia [GPL 3.0](LICENSE), la misma que [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), la pieza que ejecuta los emuladores.
 
-También usa Jetpack Compose, Apache Commons Compress y ZXing (Apache 2.0), XZ for Java (0BSD) y, para Telegram, [TDLib](https://github.com/tdlib/td) (Boost 1.0) con OpenSSL (Apache 2.0). Los emuladores son núcleos de [Libretro](https://www.libretro.com), cada uno con su propia licencia; no están en este repositorio y la app los descarga de su página.
+También usa Jetpack Compose, Apache Commons Compress y ZXing (Apache 2.0), XZ for Java (0BSD), [libarchive](https://www.libarchive.org) (BSD) con [libarchive-android](https://github.com/zhanghai/libarchive-android) (Apache 2.0) y, para Telegram, [TDLib](https://github.com/tdlib/td) (Boost 1.0) con OpenSSL (Apache 2.0). Los emuladores son núcleos de [Libretro](https://www.libretro.com), cada uno con su propia licencia; no están en este repositorio y la app los descarga de su página.
 
 Las imágenes no llevan la licencia del código:
 

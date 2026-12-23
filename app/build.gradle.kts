@@ -9,8 +9,8 @@ android {
         applicationId = "app.cartucho"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.10"
+        versionCode = 11
+        versionName = "0.11"
     }
     // Todas las versiones llevan la misma firma: sin ella, Android no deja poner una encima de otra. No está en el código publicado.
     val key = File(System.getProperty("user.home"), "Android/firma-cartucho/cartucho.keystore")
@@ -37,6 +37,8 @@ dependencies {
     // Para abrir juegos comprimidos en .7z
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.tukaani:xz:1.10")
+    // Para abrir juegos comprimidos en .rar
+    implementation("me.zhanghai.android.libarchive:library:1.1.7")
     // Dibuja el código QR para entrar en Telegram
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")

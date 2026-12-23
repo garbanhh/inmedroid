@@ -68,6 +68,8 @@ class Loader(private val ctx: Context, private val console: Console, private val
         if (ext == "7z") return Loaded(un7z().path)
         if (console.id == "ps2" && File(PlayActivity.system(ctx), "pcsx2/bios").list().isNullOrEmpty())
             throw Problem("PlayStation 2 necesita la BIOS de tu consola. Crea una carpeta llamada BIOS junto a las de tus juegos y copia ahí el archivo: suele llamarse «scph» y cinco números.")
+        if (console.id == "3ds" && open(uri).use { sealed(it.head()) })
+            throw Problem("Este juego está cifrado: conserva la protección original de Nintendo, y ${console.emulator} solo abre los que no la llevan. No tiene que ver con que viniera comprimido.")
         if (!core.stream && !core.link) return Loaded(copy(uri, name).path)
         // Los discos no se copian: pueden ocupar más de 1 GB.
         val out = LinkedHashMap<String, () -> ParcelFileDescriptor?>(); val near = Library.Near(cr, uri)

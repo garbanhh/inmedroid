@@ -180,7 +180,6 @@ class PlayActivity : ComponentActivity() {
         code == GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "La gráfica de esta consola no puede con ${console.name}."
         console.id == "arcade" -> "A este juego le falta algún archivo. Los de Arcade tienen que ser de la versión de FinalBurn Neo, y algunos necesitan también el juego original o su BIOS (por ejemplo, neogeo.zip) en la misma carpeta."
         inner.endsWith(".fds", true) -> "Los juegos de disco de Famicom necesitan el archivo disksys.rom. Crea una carpeta llamada BIOS junto a las de tus juegos y cópialo ahí."
-        console.id == "3ds" -> "${console.emulator} no reconoce este archivo. Los juegos de Nintendo 3DS tienen que estar descifrados."
         else -> "${console.emulator} no reconoce este archivo. Puede estar incompleto o dañado."
     }
 
