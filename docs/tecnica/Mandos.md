@@ -1,7 +1,7 @@
 ---
 tipo: tecnica
 tags: [tecnica, emuladores]
-resumen: "Cómo llegan los botones a los menús y a los juegos, y por qué falló hasta la 0.12"
+resumen: "Cómo llegan los botones y las palancas a los menús y a los juegos, consola por consola"
 creada: 2026-12-23
 actualizada: 2026-12-23
 ---
@@ -19,6 +19,23 @@ actualizada: 2026-12-23
 - Una palanca que tiembla sin que nadie la toque no cuenta como pulsar.
 - En consolas sin palanca, la palanca hace de cruceta.
 - Dolphin no escucha hasta que se le «conecta» un mando de un tipo concreto (`setControllerType`).
+
+## El joystick derecho
+Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la lista es lo que viene puesto. → [[D25 El joystick derecho según la consola]]
+
+| Consolas | Qué hace |
+|---|---|
+| PlayStation, PlayStation 2, Nintendo 64, GameCube y Wii, Nintendo 3DS, DS, Virtual Boy, Arcade | El suyo de verdad (`OWN`): cada emulador sabe qué hacer con él |
+| PSP | Hace de △ ✕ □ ○ (`BUTTONS`). En el menú se puede cambiar a la cruceta o a nada |
+| Dreamcast | Nada. En el menú se puede poner como A B X Y o como la cruceta |
+| Las demás | Nada, y sin opción: nunca aprieta un botón |
+
+- **Qué es «el suyo»:** en Nintendo 64, los botones C; en GameCube, la palanca C; en 3DS, la palanca C y el puntero; en DS, el puntero de la pantalla táctil; en Virtual Boy, la segunda cruceta que tenía el mando (`vb_right_analog_to_digital`).
+- **PSP no tenía joystick derecho.** Sus juegos mueven la cámara con △ ✕ □ ○, y por eso el joystick aprieta esos botones: arriba △, abajo ✕, izquierda □ y derecha ○. Cambiar A por B en el menú no le afecta.
+- **Aprieta pasado medio recorrido y suelta por debajo de un tercio** (`Stick`), para que no tiemble en el límite.
+- Si el botón de verdad y el joystick aprietan lo mismo, no se suelta hasta que se sueltan los dos (`Presses`).
+- Unos mandos lo dan en los ejes Z y RZ, y otros en RX y RY: se mira cuál tiene cada uno (`rightAxes`).
+- Lo elegido se guarda para cada juego.
 
 ## El fallo de la 0.11
 En la consola real no respondía ningún botón dentro de los juegos: PSP, Game Boy, GameCube, Wii y DS. En el ordenador sí.

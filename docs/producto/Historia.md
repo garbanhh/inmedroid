@@ -30,5 +30,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.10 Grupos pequeños]] | 23-12-2026 | Grupos privados de hasta 100 personas |
 | [[v0.11 Juegos comprimidos]] | 23-12-2026 | Se descomprimen solos |
 | [[v0.12 Botones, marcas y Nube]] | 23-12-2026 | Arreglo de los mandos y menú nuevo |
+| [[v0.13 Ligera y con joystick derecho]] | 23-12-2026 | Más rápida con miles de juegos, y cámara de PSP |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

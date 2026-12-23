@@ -27,6 +27,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D08 Un puente propio]]
 - [[D09 Cada partida en su propio proceso]]
 - [[D20 El primero que pulsa es el jugador 1]]
+- [[D25 El joystick derecho según la consola]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]
@@ -43,6 +44,10 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D17 Qué grupos de Telegram se enseñan]]
 - [[D18 Descomprimir al descargar]]
 - [[D19 Los 3DS cifrados no se abren]]
+
+## Rendimiento
+- [[D26 La biblioteca repartida de antemano]]
+- [[D27 Preparar la app al instalarla]]
 
 ## Trabajo
 - [[D24 Documentar en docs con enlaces]]

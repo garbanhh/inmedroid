@@ -14,6 +14,13 @@ class UpdateTest {
         assertEquals("https://github.com/garbanhh/inmedroid/releases/download/v0.9/Inmedroid-0.9.apk", r.url)
     }
 
+    /** La lista de lo que hay que preparar es un extra: si falta o viene mal, la versión se lee igual y sin ella. */
+    @Test fun theListIsOptional() {
+        assertNull(release(good)!!.ready); val more = good + "\nlista=Inmedroid-0.9.dm\nlista_sha256=$sha\n"
+        val r = release(more)!!; assertEquals("Inmedroid-0.9.dm" to sha, r.ready); assertEquals("https://github.com/garbanhh/inmedroid/releases/download/v0.9/Inmedroid-0.9.dm", r.at(r.ready!!.first))
+        for (bad in listOf(more.replace("-0.9.dm", "/../x.dm"), more.replace("0.9.dm", "0.9.so"), more.replace("lista_sha256=$sha", "lista_sha256=abc"))) { val b = release(bad)!!; assertNull(b.ready); assertEquals(sha, b.sha256) }
+    }
+
     @Test fun readsWindowsLineEndings() = assertEquals(sha, release(good.replace("\n", "\r\n"))!!.sha256)
 
     /** Nada de lo que se lea puede llevar la descarga a otro sitio ni saltarse la comprobación. */

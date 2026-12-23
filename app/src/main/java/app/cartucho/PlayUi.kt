@@ -64,6 +64,7 @@ import java.util.Locale
                     "fill" -> "Tamaño" to if (p.fill) "Llenar la pantalla" else "Original"
                     "screens" -> (if (p.console.id == "gc") "Mando" else "Pantallas") to p.core.layout!!.second.let { it[p.screens % it.size].first }
                     "sharp" -> "Definición" to listOf("Original", "Doble", "Triple")[p.sharp]
+                    "right" -> "Joystick derecho" to when (p.aim) { Right.BUTTONS -> if (p.console.id == "psp") "Como △ ✕ □ ○" else "Como A B X Y"; Right.CROSS -> "Como la cruceta"; else -> "Sin usar" }
                     "emu" -> "Emulador" to p.core.name
                     "swap" -> "Botones A/B y X/Y" to if (p.swap) "Cambiados" else "Normales"
                     "reset" -> "Empezar de nuevo" to ""

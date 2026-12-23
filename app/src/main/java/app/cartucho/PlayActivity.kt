@@ -53,6 +53,7 @@ class PlayActivity : ComponentActivity() {
     var core by mutableStateOf(Core("", 1f)); private set
     private lateinit var base: File
     private lateinit var loaded: Loaded
+    private val rightKey get() = "right_${console.id}_" + intent.getStringExtra("file")
     private val altKey get() = "alt_${console.id}_" + intent.getStringExtra("file")
     private lateinit var root: FrameLayout
     private var game: GLRetroView? = null
@@ -76,6 +77,9 @@ class PlayActivity : ComponentActivity() {
     var sharp by mutableIntStateOf(0); private set
     /** Cómo se colocan las dos pantallas de la DS o la 3DS (posición en [Core.layout]). */
     var screens by mutableIntStateOf(0); private set
+    /** Lo que hace la palanca derecha (posición en [Core.right]). En cada juego puede ser distinto. */
+    var right by mutableIntStateOf(0); private set
+    val aim get() = core.right[right % core.right.size]
     /** Discos del juego, el que está puesto y el que se ha elegido en el menú (desde 0). */
     var discs by mutableIntStateOf(0); private set
     var inserted by mutableIntStateOf(0); private set
@@ -83,7 +87,7 @@ class PlayActivity : ComponentActivity() {
     var toast by mutableStateOf(""); private set
     /** Cambia al guardar, para volver a leer las miniaturas. */
     var saves by mutableIntStateOf(0); private set
-    val items get() = if (error.isNotEmpty()) listOf("exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "filter", "fill".takeIf { core.ratio > 0 }, "screens".takeIf { core.layout != null && (console.id != "gc" || wii) }, "sharp".takeIf { core.sharp != null }, "emu".takeIf { main.alt != null }, "swap", "reset", "exit")
+    val items get() = if (error.isNotEmpty()) listOf("exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "filter", "fill".takeIf { core.ratio > 0 }, "screens".takeIf { core.layout != null && (console.id != "gc" || wii) }, "sharp".takeIf { core.sharp != null }, "right".takeIf { core.right.size > 1 }, "emu".takeIf { main.alt != null }, "swap", "reset", "exit")
 
     private var frames = 0
     private var state: ByteArray? = null
@@ -102,6 +106,7 @@ class PlayActivity : ComponentActivity() {
         // La PSP se ve muy borrosa con su definición original, y el doble lo mueve cualquier consola.
         sharp = prefs.getInt("sharp_${console.id}", if (console.id == "psp") 1 else 0)
         screens = prefs.getInt(screensKey, if (console.id == "gc" || resources.displayMetrics.run { widthPixels > heightPixels * 1.5f }) 0 else 1)
+        right = prefs.getInt(rightKey, 0)
         slot = (1..SLOTS).maxByOrNull { slotFile(it).lastModified() } ?: 1
         marker(this).writeText("jugando")
         root = FrameLayout(this).apply { setBackgroundColor(0xFF000000.toInt()); isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
@@ -302,6 +307,7 @@ class PlayActivity : ComponentActivity() {
             "fill" -> { fill = !fill; stretch(); prefs.edit { putBoolean("fill_${console.id}", fill) } }
             "screens" -> core.layout?.let { (k, l) -> screens = (screens + d + l.size) % l.size; game?.updateVariables(Variable(k, l[screens].second)); prefs.edit { putInt(screensKey, screens) } }
             "sharp" -> core.sharp?.let { (k, l) -> sharp = (sharp + d + l.size) % l.size; game?.updateVariables(Variable(k, l[sharp])); prefs.edit { putInt("sharp_${console.id}", sharp) } }
+            "right" -> { right = (right + d + core.right.size) % core.right.size; prefs.edit { putInt(rightKey, right) } }
             "emu" -> switchCore()
             "swap" -> { swap = !swap; prefs.edit { putBoolean("swap", swap) } }
         }
@@ -326,8 +332,20 @@ class PlayActivity : ComponentActivity() {
         if (down) { held += port to code; plug(port) } else held -= port to code
         var k = code
         if (swap) k = SWAP[k] ?: k
-        game?.sendKeyEvent(if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, core.map[k] ?: k, port)
+        send(core.map[k] ?: k, down, port, 1)
     }
+
+    private val presses = Presses()
+    /** Aprieta o suelta un botón del emulador. [from]: 1 si es el botón de verdad y 2 si es la palanca derecha. */
+    private fun send(k: Int, down: Boolean, port: Int, from: Int) { presses.set(port, k, from, down)?.let { game?.sendKeyEvent(if (it) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, k, port) } }
+
+    /** La palanca derecha de cada jugador, cuando hace de botones. */
+    private val sticks = Array(Pads.MAX) { Stick() }
+    /** Aprieta los botones hacia los que apunta. No pasan por «Botones A/B y X/Y»: arriba es siempre el de arriba. */
+    private fun aim(s: Stick, port: Int) { for ((k, on) in listOf(KeyEvent.KEYCODE_BUTTON_X to (s.y < 0), KeyEvent.KEYCODE_BUTTON_B to (s.y > 0), KeyEvent.KEYCODE_BUTTON_Y to (s.x < 0), KeyEvent.KEYCODE_BUTTON_A to (s.x > 0))) send(k, on, port, 2) }
+
+    private val axes = HashMap<Int, Pair<Int, Int>>()
+    private fun axesOf(d: InputDevice?) = if (d == null) MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ else axes.getOrPut(d.id) { rightAxes { d.getMotionRange(it, InputDevice.SOURCE_JOYSTICK) != null } }
 
     /** Los teclados y botones sueltos (número 0) son siempre del jugador 1; los mandos, según [Pads]. */
     private fun port(e: android.view.InputEvent, press: Boolean) = e.device.let { d ->
@@ -342,6 +360,7 @@ class PlayActivity : ComponentActivity() {
     /** Suelta todo antes de abrir el menú: lo que se suelte con él abierto ya no llega al juego. */
     private fun release() {
         held.toList().forEach { (p, k) -> key(k, false, p) }
+        sticks.forEachIndexed { p, s -> s.move(0f, 0f); aim(s, p) }
         val v = game ?: return
         for (p in 0 until Pads.MAX) for (s in listOf(GLRetroView.MOTION_SOURCE_DPAD, GLRetroView.MOTION_SOURCE_ANALOG_LEFT, GLRetroView.MOTION_SOURCE_ANALOG_RIGHT)) v.sendMotionEvent(s, 0f, 0f, p)
     }
@@ -378,6 +397,7 @@ class PlayActivity : ComponentActivity() {
         fun step(v: Float) = if (abs(v) > .5f) sign(v).toInt() else 0
         val lx = ax(MotionEvent.AXIS_X); val ly = ax(MotionEvent.AXIS_Y)
         var dx = step(ax(MotionEvent.AXIS_HAT_X)); var dy = step(ax(MotionEvent.AXIS_HAT_Y))
+        val (h, w) = axesOf(e.device); val rx = ax(h); val ry = ax(w)
         val inMenu = menu || error.isNotEmpty()
         // En las consolas sin palanca, la palanca hace de cruceta.
         if (!core.analog || inMenu) { if (dx == 0) dx = step(lx); if (dy == 0) dy = step(ly) }
@@ -388,12 +408,14 @@ class PlayActivity : ComponentActivity() {
         stick = dx to dy
         val left = maxOf(ax(MotionEvent.AXIS_LTRIGGER), ax(MotionEvent.AXIS_BRAKE)); val right = maxOf(ax(MotionEvent.AXIS_RTRIGGER), ax(MotionEvent.AXIS_GAS))
         // Una palanca que tiembla sin que nadie la toque no cuenta como apretar algo.
-        val press = dx != 0 || dy != 0 || left > .5f || right > .5f || listOf(lx, ly, ax(MotionEvent.AXIS_Z), ax(MotionEvent.AXIS_RZ)).any { abs(it) > .5f }
+        val press = dx != 0 || dy != 0 || left > .5f || right > .5f || listOf(lx, ly, rx, ry).any { abs(it) > .5f }
         val v = game ?: return true; val p = port(e, press) ?: return true
         if (press) plug(p)
+        val mode = aim; val s = sticks[p]; s.move(rx, ry)
+        if (mode == Right.BUTTONS) aim(s, p) else if (mode == Right.CROSS) { if (dx == 0) dx = s.x; if (dy == 0) dy = s.y }
         v.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, dx.toFloat(), dy.toFloat(), p)
         if (core.analog) v.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, lx, ly, p)
-        v.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, ax(MotionEvent.AXIS_Z), ax(MotionEvent.AXIS_RZ), p)
+        if (mode == Right.OWN) v.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, rx, ry, p)
         for ((k, t) in listOf(KeyEvent.KEYCODE_BUTTON_L2 to left, KeyEvent.KEYCODE_BUTTON_R2 to right))
             if ((t > .5f) != (p to k in held)) key(k, t > .5f, p)
         return true

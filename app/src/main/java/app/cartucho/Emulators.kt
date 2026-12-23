@@ -72,7 +72,9 @@ class Core(val lib: String, val ratio: Float, val options: Map<String, String> =
     /** Versión de OpenGL ES que necesita, como 0x30002 para la 3.2. */
     val gl: Int = 0,
     /** Solo existe para procesadores ARM de 64 bits. */
-    val arm64: Boolean = false)
+    val arm64: Boolean = false,
+    /** Lo que puede hacer la palanca derecha; lo primero, si no se cambia en el menú del juego. */
+    val right: List<Right> = listOf(Right.NONE))
 
 /** Archivos que un emulador necesita a su lado: un [zip] del servidor de Libretro, o [files] sueltos de su código oficial ([base]) que van en [into]. */
 class Extra(val zip: String = "", val base: String = "", val into: String = "", val files: List<String> = emptyList())
@@ -83,8 +85,10 @@ private val arm = (Build.SUPPORTED_ABIS as Array<String>?)?.contains("arm64-v8a"
 fun available(c: Core) = !c.arm64 || arm
 fun noEmulator(c: Console) = "${c.name} necesita un procesador ARM de 64 bits, y el de esta consola es distinto."
 
+/** Las que ya tenían otra palanca, o algo que se le parece. */
+private val OWN = listOf(Right.OWN)
 /** Citra y su heredero, Azahar, tienen los mismos ajustes, pero llaman distinto a los valores. */
-private fun three(lib: String, options: Map<String, String>, sharp: List<String>, layout: List<String>, alt: Core? = null) = Core(lib, 0f, options, analog = true, link = true, name = lib.replaceFirstChar { it.uppercase() }, alt = alt, gl = 0x30002,
+private fun three(lib: String, options: Map<String, String>, sharp: List<String>, layout: List<String>, alt: Core? = null) = Core(lib, 0f, options, analog = true, link = true, name = lib.replaceFirstChar { it.uppercase() }, alt = alt, gl = 0x30002, right = OWN,
     sharp = "citra_resolution_factor" to sharp, layout = "citra_layout_option" to listOf("Una al lado de otra", "Una sobre otra", "Grande la de arriba", "Solo la de arriba").zip(layout))
 private val citra = three("citra", mapOf("citra_touch_touchscreen" to "enabled"), listOf("1x (Native)", "2x", "3x"), listOf("Side by Side", "Default Top-Bottom Screen", "Large Screen, Small Screen", "Single Screen Only"))
 private val azahar = three("azahar", mapOf("citra_graphics_api" to "OpenGL"), listOf("1", "2", "3"), listOf("side_by_side", "default", "large_screen", "single_screen"), citra)
@@ -95,26 +99,29 @@ val CORES: Map<String, Core> = run {
     mapOf(
         "nes" to Core("nestopia", 4 / 3f), "gb" to gambatte, "gbc" to gambatte, "gba" to Core("mgba", 1.5f),
         "snes" to Core("snes9x", 4 / 3f), "md" to genesis, "sms" to genesis, "gg" to genesis,
-        "arcade" to Core("fbneo", 4 / 3f, name = "FinalBurn Neo", alt = Core("mame2003_plus", 4 / 3f, mapOf("mame2003-plus_skip_disclaimer" to "enabled", "mame2003-plus_skip_warnings" to "enabled"), name = "MAME 2003-Plus")), "vb" to Core("mednafen_vb", 384 / 224f),
-        "n64" to Core("mupen64plus_next_gles3", 4 / 3f, analog = true, map = mapOf(a to b, b to y, y to a)),
-        "ps1" to Core("pcsx_rearmed", 4 / 3f, analog = true, stream = true, pad = "dualshock"),
-        "psp" to Core("ppsspp", 16 / 9f, analog = true, link = true, extra = Extra(zip = "PPSSPP"),
+        "arcade" to Core("fbneo", 4 / 3f, right = OWN, name = "FinalBurn Neo", alt = Core("mame2003_plus", 4 / 3f, mapOf("mame2003-plus_skip_disclaimer" to "enabled", "mame2003-plus_skip_warnings" to "enabled"), name = "MAME 2003-Plus", right = OWN)),
+        // Virtual Boy tenía una segunda cruceta: es la palanca derecha.
+        "vb" to Core("mednafen_vb", 384 / 224f, mapOf("vb_right_analog_to_digital" to "enabled"), right = OWN),
+        "n64" to Core("mupen64plus_next_gles3", 4 / 3f, analog = true, map = mapOf(a to b, b to y, y to a), right = OWN),
+        "ps1" to Core("pcsx_rearmed", 4 / 3f, analog = true, stream = true, pad = "dualshock", right = OWN),
+        // La PSP solo tenía una palanca, y muchos juegos mueven la cámara con los cuatro botones.
+        "psp" to Core("ppsspp", 16 / 9f, analog = true, link = true, extra = Extra(zip = "PPSSPP"), right = listOf(Right.BUTTONS, Right.CROSS, Right.NONE),
             sharp = "ppsspp_internal_resolution" to listOf("480x272", "960x544", "1440x816")),
         // "vblank_pacing": sin él, los juegos de 30 imágenes por segundo van al doble de velocidad y el sonido llega a golpes.
-        "dc" to Core("flycast", 4 / 3f, mapOf("reicast_vblank_pacing" to "enabled", "reicast_per_content_vmus" to "VMU A1"), analog = true, link = true, map = mapOf(a to b, b to a, x to y, y to x),
+        "dc" to Core("flycast", 4 / 3f, mapOf("reicast_vblank_pacing" to "enabled", "reicast_per_content_vmus" to "VMU A1"), analog = true, link = true, map = mapOf(a to b, b to a, x to y, y to x), right = listOf(Right.NONE, Right.BUTTONS, Right.CROSS),
             sharp = "reicast_internal_resolution" to listOf("640x480", "1280x960", "1920x1440")),
-        "gc" to Core("dolphin", 4 / 3f, analog = true, link = true, plug = true, extra = Extra(zip = "Dolphin"),
+        "gc" to Core("dolphin", 4 / 3f, analog = true, link = true, plug = true, extra = Extra(zip = "Dolphin"), right = OWN,
             sharp = "dolphin_efb_scale" to listOf("1", "2", "3"),
             layout = "dolphin_wiimote_default_device" to listOf("Wiimote y Nunchuk" to "nunchuk", "Wiimote de lado" to "sideways", "Wiimote" to "upright", "Mando clásico" to "classic_pro", "Mando de GameCube" to "gamecube")),
         // LibretroDroid pinta con OpenGL; sin este ajuste usaría Vulkan.
-        "ps2" to Core("armsx2", 4 / 3f, arm64 = true, options = mapOf("armsx2_renderer" to "OpenGL"), analog = true, link = true, sharp = "armsx2_upscale" to listOf("1x", "2x", "3x"),
+        "ps2" to Core("armsx2", 4 / 3f, arm64 = true, options = mapOf("armsx2_renderer" to "OpenGL"), analog = true, link = true, right = OWN, sharp = "armsx2_upscale" to listOf("1x", "2x", "3x"),
             extra = Extra(base = "https://raw.githubusercontent.com/ARMSX2/ARMSX2/master/bin/resources/", into = "pcsx2/resources", files = listOf("GameIndex.yaml", "fonts/Roboto-Regular.ttf") +
                 listOf("ffx_a.h", "ffx_a_fsr1.h", "ffx_cas.h", "ffx_fsr1.h", "fxaa.fx").map { "shaders/common/$it" } +
                 listOf("cas", "convert", "imgui", "interlace", "merge", "present", "shadeboost", "tfx_fs", "tfx_vgs").map { "shaders/opengl/$it.glsl" })),
         // Azahar es el heredero de Citra, pero su núcleo solo existe para procesadores ARM.
         "3ds" to if (arm) azahar else citra,
         // La memoria rápida de melonDS falla en Android y deja la pantalla en negro.
-        "nds" to Core("melondsds", 0f, mapOf("melonds_jit_fast_memory" to "disabled", "melonds_number_of_screen_layouts" to "1"),
+        "nds" to Core("melondsds", 0f, mapOf("melonds_jit_fast_memory" to "disabled", "melonds_number_of_screen_layouts" to "1"), right = OWN,
             layout = "melonds_screen_layout1" to listOf("Una al lado de otra" to "left-right", "Una sobre otra" to "top-bottom", "Grande la de arriba" to "hybrid-top", "Grande la de abajo" to "hybrid-bottom", "Solo la de arriba" to "top", "Solo la de abajo" to "bottom")),
     )
 }

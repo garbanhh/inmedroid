@@ -174,6 +174,9 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
     /** Ya se buscó hace poco y no la hay, o el usuario no quiere que tenga. */
     @Synchronized private fun given(k: String) = none[k]?.let { it == 0L || System.currentTimeMillis() - it < 30 * DAY } ?: false
 
+    /** Suelta todo lo que se puede volver a leer: al abrir un juego, para dejarle la memoria. */
+    fun free() { memory.evictAll(); shelved.evictAll() }
+
     /** Se acaba de entrar en una consola: prepara su lista antes de que haga falta. */
     fun prepare(c: Console, l: List<Game>) { if (ready && on) scope.launch(QUIET) { if (l.any { missing(key(it)) }) runCatching { SHELVES.getValue(c.id).forEach { shelf(it, true).prepare() } } } }
 
@@ -273,11 +276,9 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
     private suspend fun store(k: String, a: Art, here: Boolean) {
         val f = file(k); f.parentFile!!.mkdirs(); val part = File(f.path + ".parte")
         @Suppress("DEPRECATION") part.outputStream().use { a.bitmap.compress(Bitmap.CompressFormat.WEBP, 82, it) }
-        a.prepare(); val more = part.length() - f.length(); if (!part.renameTo(f)) throw IOException("no se pudo guardar")
+        val more = part.length() - f.length(); if (!part.renameTo(f)) throw IOException("no se pudo guardar")
         withContext(Dispatchers.Main) {
             val v = (have[k] ?: -1) + 1
-            // Si se está viendo, sale al momento, sin leerla del disco.
-            if (synchronized(this@Covers) { k in seen }) memory.put("$k#$v", a)
             have[k] = v; if (v == 0 && here) got++; if (bytes >= 0) bytes += more
         }
     }
@@ -357,17 +358,17 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
 
     // ---- Lo que usan las pantallas ----
 
-    /** Las que ya están en memoria; en las cuadrículas de casillas pequeñas ([small]) basta con la mitad de definición, que se lee antes y ocupa cuatro veces menos. */
-    fun cached(k: String, v: Int, small: Boolean = false): Art? = memory.get("$k#$v") ?: if (small) memory.get("$k#$v#p") else null
-    suspend fun load(k: String, v: Int, small: Boolean = false): Art? = cached(k, v, small) ?: withContext(Dispatchers.IO) {
-        BitmapFactory.decodeFile(file(k).path, BitmapFactory.Options().apply { if (small) inSampleSize = 2 })?.let(::Art)?.also(Art::prepare)
+    /** Las que ya están en memoria. [cut] es cuánto se pueden encoger (ver [cutFor]); si está una más grande, también vale. */
+    fun cached(k: String, v: Int, cut: Int): Art? { var c = 1; while (c <= cut) { memory.get("$k#$v#$c")?.let { return it }; c *= 2 }; return null }
+    suspend fun load(k: String, v: Int, cut: Int): Art? = cached(k, v, cut) ?: withContext(Dispatchers.IO) {
+        BitmapFactory.decodeFile(file(k).path, BitmapFactory.Options().apply { inSampleSize = cut })?.let(::Art)?.also(Art::prepare)
     }.also { a ->
-        if (a != null) memory.put("$k#$v" + if (small) "#p" else "", a)
+        if (a != null) memory.put("$k#$v#$cut", a)
         // El archivo está roto (se apagó la consola mientras se guardaba, por ejemplo): se descarga otra vez.
         else if (have[k] == v) { have.remove(k); got--; withContext(Dispatchers.IO) { file(k).delete() } }
     }
     /** Deja en memoria las de unos juegos que pronto se van a ver. */
-    suspend fun warm(l: List<Game>, small: Boolean) = l.forEach { g -> val k = key(g); have[k]?.let { load(k, it, small) } }
+    suspend fun warm(l: List<Game>, cut: Int) = l.forEach { g -> val k = key(g); have[k]?.let { load(k, it, cut) } }
 
     fun cached(c: Choice): Art? = memory.get(c.toString())
     suspend fun preview(c: Choice): Art? = cached(c) ?: withContext(Dispatchers.IO) { runCatching { fetch(c) }.getOrNull() }?.also { memory.put(c.toString(), it) }

@@ -26,8 +26,44 @@ Están en [[Arquitectura]]: nada lento en el hilo que dibuja, enseñar primero l
 - **Lista guardada con título y clave**: sacarlos de 11.000 nombres era lo más lento al arrancar.
 - **Carpeta** leída de cuatro en cuatro, reutilizando los juegos ya conocidos.
 - **Solo se redibuja lo que cambia** al mover la marca, y las listas derivadas se calculan una vez.
-- **Perfil de arranque** (`baseline-prof.txt`): lo que Android prepara al instalar. Se saca de la app en marcha con `cmd package dump-profiles`.
+- **Perfil de arranque** (`baseline-prof.txt`): lo que Android prepara al instalar. Se sacaba de la app en marcha con `cmd package dump-profiles`; desde la 0.13 ya no, porque caducaba. → [[D27 Preparar la app al instalarla]]
 - **Carátulas a media definición** en casillas pequeñas.
+
+## Segunda vuelta: la 0.13, con 41.000 juegos
+Trabajo del hilo que dibuja por cada pulsación, en milésimas. Media de tres rondas, alternando las versiones:
+
+| | 0.12 recién instalada | 0.13 recién instalada | 0.13 ya preparada |
+|---|---|---|---|
+| Pasar por las consolas | 20,2 | 10,9 | 4,6 |
+| Bajar por una lista de 7.200 juegos | 10,2 | 9,6 | 3,7 |
+| Cambiar de consola con R1 | 14,0 | 9,1 | 4,4 |
+| Buscar, por letra | 16,4 | 11,1 | 5,1 |
+
+«Ya preparada» es como queda al actualizar desde la 0.13, o al cabo de una noche cargando. → [[D27 Preparar la app al instalarla]]
+
+| Con la consola virtual tranquila | 0.12 | 0.13 |
+|---|---|---|
+| Juegos a la vista al abrir | 1,0–1,3 s | 0,31–0,38 s |
+| Juegos de la nube a la vista | 1,1–1,4 s | 0,7–0,8 s |
+
+**Lo que no ha mejorado, o no se puede asegurar:**
+- El tiempo por imagen sale casi igual en las dos versiones. Lo que tarda ahí es la gráfica simulada de la consola virtual, no la app. Cómo se nota en la consola real está por ver: [[Límites y pendientes]].
+- La memoria en los menús tampoco cambia de forma clara: 170–180 MB en la 0.12 y 153–197 en la 0.13. Al abrir un juego, el menú sí la suelta: de 140 a 107 MB.
+
+### Qué se hizo
+- **La biblioteca, repartida de antemano** en segundo plano, y los puestos buscados por mitades. → [[D26 La biblioteca repartida de antemano]]
+- **La lista de lo que Android prepara**, con reglas generales. Era lo que más pesaba. → [[D27 Preparar la app al instalarla]]
+- **Solo se rehace lo que cambia.** Los colores se miran uno a uno (`Look`), la barra de abajo va en trozos, y la marca se pinta sin rehacer la casilla.
+- **Al pasar deprisa por las consolas** no se montan las carátulas hasta que uno se para.
+- **La cuadrícula es la misma** para todas las consolas, con la fila siguiente ya montada.
+- **Carátulas** leídas a la mitad o a la cuarta parte. → [[Carátulas]]
+- **La búsqueda** va en segundo plano.
+- **Iconos** interpretados una sola vez.
+- **Al abrir**, el archivo de la nube se lee a la vez que el de la consola, y con un lector más rápido que tolera líneas rotas.
+- **Nombres** de los juegos: quitar los paréntesis ya no usa expresiones regulares (`unbracket`), y antes de mirar si un archivo es un trozo de otro se descartan los que claramente no lo son. Una prueba compara la forma nueva con la antigua en miles de nombres.
+
+### Qué se probó y no compensó
+- Dejar montada la fila siguiente y pintar la marca aparte apenas se nota en las medidas. Se queda porque no estorba.
 
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
@@ -35,5 +71,14 @@ Están en [[Arquitectura]]: nada lento en el hilo que dibuja, enseñar primero l
     adb shell dumpsys gfxinfo app.cartucho                   # después: 50th, 90th, Janky
     adb shell dumpsys meminfo app.cartucho                   # TOTAL PSS
     adb logcat -d -s Cartucho                                # «juegos a la vista en … ms»
+    adb shell cat /proc/<proceso>/task/<proceso>/schedstat   # trabajo del hilo que dibuja, en nanosegundos
+    adb shell dumpsys package dexopt                         # si está preparada: speed-profile o verify
 
-Con el ordenador tranquilo, siempre la misma versión (final o de pruebas) y tres veces.
+El trabajo del hilo que dibuja (`schedstat`) es la medida más fiable: no depende de lo lenta que sea la pantalla simulada. Se apunta antes y después de pulsar un número fijo de veces, y se divide.
+
+**Antes de comparar, mirar que las dos versiones están igual de preparadas.** Es lo que más cambia los números, y lo que confundió al principio:
+
+    adb install-multiple -r app-release.apk app-release.dm   # ya preparada; los dos, de la misma compilación
+    adb install -r app-release.apk                           # recién instalada
+
+Con el ordenador tranquilo, siempre la misma versión (final o de pruebas) y tres veces, alternando las versiones: la consola virtual se va volviendo lenta con las horas, y a veces se para entera unos segundos.

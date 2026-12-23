@@ -23,7 +23,7 @@ Salen de probar la app en una consola de verdad. Antes de cambiar una pantalla, 
 ## Tamaños en los que hay que mirar cada cambio
 | Pantalla | Por qué |
 |---|---|
-| 640×480 | La consola de referencia, una Anbernic RG 405M (4:3). La más difícil |
+| 640×480 | La [[Consola de referencia]], una Anbernic RG 405M (4:3). La más difícil |
 | 720×720 | Consolas cuadradas |
 | 1920×1080 | Retroid Pocket y parecidas |
 

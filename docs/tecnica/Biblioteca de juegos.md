@@ -22,6 +22,15 @@ El título sale del nombre del archivo sin lo que va entre paréntesis. En Arcad
 - **Una sola consola:** se puede elegir directamente su carpeta.
 - **Colecciones de Batocera y parecidas:** sus imágenes, vídeos y fichas no cuentan como juegos ni suman en el espacio.
 
+## La lista en memoria
+`Index` reparte los juegos por consolas, y aparte los instalados y los de la nube. Se rehace en segundo plano cuando cambia la lista, nunca al pulsar un botón. → [[D26 La biblioteca repartida de antemano]]
+
+- `place` dice el puesto de un juego buscando por mitades.
+- `search` encuentra primero los que empiezan por lo escrito, y después los que lo llevan por el medio.
+- `Rows` son las filas por las que se mueve la marca; cada una se calcula al pedirla.
+
+Todas las listas van en el orden de `Library.ORDER`.
+
 ## Lo que se guarda
 La lista ya preparada va a `biblioteca.tsv`: consola, dirección, archivo, título y clave de orden. Al abrir la app se enseña esa lista y después se mira la carpeta de verdad. Al volver de otra app, solo se vuelve a mirar si ha pasado un rato, en proporción a lo que tardó la última vez.
 

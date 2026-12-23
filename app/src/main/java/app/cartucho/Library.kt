@@ -80,7 +80,7 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
 
     companion object {
         /** El orden no depende de cómo se recorran las carpetas. */
-        internal val ORDER = compareBy<Game>({ it.key }, { it.uri })
+        internal val ORDER = Comparator<Game> { a, b -> a.key.compareTo(b.key).let { if (it != 0) it else a.uri.compareTo(b.uri) } }
         private val READERS = Dispatchers.IO.limitedParallelism(4)
         /** Lo que dejan otros programas junto a los juegos: imágenes, vídeos y fichas. */
         private val EXTRAS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "mp4", "mkv", "avi", "webm", "mp3", "txt", "xml", "nfo", "pdf", "html", "db")

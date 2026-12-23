@@ -28,7 +28,9 @@ El nombre del archivo es un resumen (SHA-1) de la consola y el nombre del juego:
 - Si la red cambia, por ejemplo de datos a wifi, sigue sola.
 
 ## Cómo se dibujan
-`Picture` enseña la carátula entera. Si su forma no es la del hueco, alrededor se ve ella misma borrosa. En casillas pequeñas se lee a la mitad de definición: ocupa cuatro veces menos memoria. Las de las filas vecinas se preparan antes de llegar.
+`Picture` enseña la carátula entera. Si su forma no es la del hueco, alrededor se ve ella misma borrosa. Se lee del disco ya encogida a la mitad o a la cuarta parte, según el tamaño de la casilla (`cutFor`): entera ocuparía hasta dieciséis veces más memoria. Las de las filas vecinas se preparan antes de llegar.
+
+Al pasar deprisa de una consola a otra se ven el nombre y la foto, y las carátulas solo se montan al pararse. Al abrir un juego se sueltan todas, para dejarle la memoria.
 
 ## Cambiarla a mano
 En la ficha del juego, **Carátula**: las que más se parecen, buscar por nombre o quitarla. Si se quita, no se vuelve a buscar.

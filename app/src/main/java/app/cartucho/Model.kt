@@ -20,7 +20,22 @@ fun plain(s: String): String {
     val up = s.uppercase(java.util.Locale.ROOT)
     return if (up.all { it.code < 128 }) up else java.text.Normalizer.normalize(up, java.text.Normalizer.Form.NFD).replace(MARKS, "")
 }
-private val BRACKETS = Regex("""\s*[(\[][^)\]]*[)\]]""")
+/** Quita lo que va entre paréntesis o corchetes, con los espacios de delante. A mano, porque se hace con decenas de miles de nombres y así tarda mucho menos que con una expresión regular. */
+internal fun unbracket(s: String): String {
+    if (s.none { it == '(' || it == '[' }) return s
+    val out = StringBuilder(s.length); var i = 0
+    while (i < s.length) {
+        val c = s[i]
+        if (c == '(' || c == '[') {
+            var j = i + 1; while (j < s.length && s[j] != ')' && s[j] != ']') j++
+            // Si no se cierra, se queda como está.
+            if (j == s.length) return out.append(s, i, j).toString()
+            while (out.isNotEmpty() && out.last().let { it == ' ' || it in '\t'..'\r' }) out.setLength(out.length - 1)
+            i = j + 1
+        } else { out.append(c); i++ }
+    }
+    return out.toString()
+}
 
 private val ZIP = setOf("zip", "7z")
 
@@ -117,7 +132,7 @@ object Classifier {
     fun title(file: String, console: String = ""): String {
         if (console == "arcade") Arcade.title(file)?.let { return it }
         val base = file.substringBeforeLast('.')
-        val clean = base.replace(BRACKETS, "").replace('_', ' ').trim()
+        val clean = unbracket(base).replace('_', ' ').trim()
         return clean.ifEmpty { base }
     }
 }
@@ -129,8 +144,8 @@ internal fun onTop(id: String) = id.startsWith("t:") || id == "search" || id == 
  * Dónde se pone la marca al entrar en una pantalla: donde se dejó o, si no, en lo primero que haya.
  * Si la pantalla está vacía queda en su propia pestaña, nunca en la de otra.
  */
-internal fun startAt(rows: List<List<String>>, saved: String?, tab: String): String =
-    saved?.takeIf { s -> !onTop(s) && rows.any { s in it } }
+internal fun startAt(rows: List<List<String>>, saved: String?, tab: String, there: (String) -> Boolean = { s -> rows.any { s in it } }): String =
+    saved?.takeIf { s -> !onTop(s) && there(s) }
         ?: rows.firstOrNull { !onTop(it[0]) && it[0] != "appsort" && !it[0].startsWith("f:") }?.get(0)
         ?: tab.takeIf { t -> rows.any { t in it } } ?: rows[0][0]
 

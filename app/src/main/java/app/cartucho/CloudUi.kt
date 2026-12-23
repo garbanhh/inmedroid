@@ -58,7 +58,7 @@ private fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"),
         T(g.name, size = 30.sp, w = FontWeight.Black, lines = 2)
         val lines = listOfNotNull(
             if (t.reading) "Leyendo la lista: ${number(t.seen)} archivos vistos. Puedes salir de aquí." else null,
-            "${number(t.remotes.size)} juegos, ${size(t.remotes.values.sumOf { it.size })}.",
+            "${number(t.remotes.size)} juegos, ${size(t.bytes)}.",
             if (t.topics.isEmpty()) null else "$with temas con consola" + (t.topics.size - with).let { if (it > 0) " y $it sin ella, que no se enseñan." else "." },
             if (t.strange.isEmpty()) null else "En un formato que no se puede abrir: ${t.strange}.",
             t.note.ifEmpty { null },

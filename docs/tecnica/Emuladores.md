@@ -26,6 +26,7 @@ Cada uno costó encontrarlo. No tocar sin probar:
 | Flycast | `reicast_per_content_vmus` | El juego dice que no hay tarjeta de memoria |
 | melonDS DS | `melonds_jit_fast_memory` apagado | Pantalla negra en Android |
 | ARMSX2 y Azahar | OpenGL en vez de Vulkan | LibretroDroid solo pinta con OpenGL |
+| Virtual Boy | `vb_right_analog_to_digital` | El joystick derecho no hace de segunda cruceta |
 | Azahar y Citra | Mismos ajustes, valores con distinto nombre | Se cierra al abrir |
 
 ## El de respaldo

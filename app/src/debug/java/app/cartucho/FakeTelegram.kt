@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class FakeStart : ContentProvider() {
-    override fun onCreate(): Boolean { val d = File(context!!.filesDir, "falso"); if (d.isDirectory) Td.wire = FakeTelegram(d); return true }
+    override fun onCreate(): Boolean { watchStalls(); val d = File(context!!.filesDir, "falso"); if (d.isDirectory) Td.wire = FakeTelegram(d); return true }
     override fun query(u: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?) = null
     override fun getType(u: Uri) = null
     override fun insert(u: Uri, v: ContentValues?) = null

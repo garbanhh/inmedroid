@@ -8,7 +8,7 @@ actualizada: 2026-12-23
 # Pruebas
 
 ## Las automáticas
-`gradle testDebugUnitTest`. Cubren lo que decide sin pantalla: reconocer juegos y temas, emparejar nombres, mezclar la nube, qué grupos salen, leer la clave, versiones, mandos y marcas.
+`gradle testDebugUnitTest`. Cubren lo que decide sin pantalla: reconocer juegos y temas, emparejar nombres, mezclar la nube, qué grupos salen, leer la clave, versiones, mandos, joystick derecho y marcas. `IndexTest.kt` compara cada atajo para bibliotecas grandes con la forma lenta de hacerlo.
 
 ## La consola virtual
 Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
@@ -46,5 +46,14 @@ Contesta de cien en cien, con retraso, y una vez pide esperar, como hace Telegra
 ## Dos mandos
 Para reproducir el fallo de la 0.11 se crean dos mandos virtuales con `uinput`; el primero se queda quieto y ocupa el número 1. Ver [[Mandos]].
 
+Para el joystick derecho, el mando virtual mueve también los ejes RX y RY.
+
+## Ensayar una actualización sin publicar
+1. Compilar dos versiones con `PAGE` (en `Update.kt`) apuntando al propio ordenador, `http://10.0.2.2:8099/`, y `usesCleartextTraffic` en el manifiesto. La segunda, con un `versionCode` mayor.
+2. Servir desde ahí lo que deja `publicar.sh`.
+3. Instalar la primera y pulsar «Actualizar». `adb shell dumpsys package dexopt` debe decir `reason=install-dm`.
+4. Repetir con un `.dm` estropeado: tiene que instalarse igual.
+5. **Deshacer los dos cambios** antes de compilar la versión buena.
+
 ## Con una biblioteca enorme
-Se fabrican los nombres a partir de las listas de carátulas y se mide como cuenta [[Rendimiento]].
+La versión de pruebas escribe en el registro cada tirón de más de 32 ms (`Stalls.kt`, etiqueta «Atasco»). Se fabrican los nombres a partir de las listas de carátulas y se mide como cuenta [[Rendimiento]].

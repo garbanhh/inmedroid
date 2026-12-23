@@ -16,9 +16,12 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Nintendo 3DS | La consola virtual no tiene OpenGL ES 3.2. Solo se vio con una versión adaptada y programas propios |
 | GameCube y Wii con juegos reales | Solo se han probado con un programa propio |
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
+| Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
+| La velocidad de los menús con 41.000 juegos | Solo hay medidas de la consola virtual: [[Rendimiento]] |
 | Telegram con una cuenta y un grupo de verdad | Se probó con uno de mentira y contra el servidor real con una clave inventada |
 
 ## Ideas apuntadas
+- Un juego de PSP puede necesitar el joystick derecho de otra manera. Si pasa a menudo, dejar elegir botón a botón.
 - Más consolas: ver [[Consolas y marcas]].
 - Otras nubes además de Telegram: la sección ya se llama [[Nube]] para eso.
 - Compartir un juego suelto desde la app de Telegram a Inmedroid, sin clave.

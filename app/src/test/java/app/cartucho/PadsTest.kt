@@ -1,5 +1,6 @@
 package app.cartucho
 
+import android.view.MotionEvent
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -22,5 +23,37 @@ class PadsTest {
         val p = Pads(true)
         assertEquals(listOf(0, 0, 0), listOf(p.port("a", false), p.port("b", true), p.port("c", true)))
         assertTrue(Pads.ALONE.all { id -> CONSOLES.any { it.id == id } })
+    }
+
+    @Test fun ejesDeLaPalancaDerecha() {
+        val z = MotionEvent.AXIS_Z; val rz = MotionEvent.AXIS_RZ; val rx = MotionEvent.AXIS_RX; val ry = MotionEvent.AXIS_RY
+        assertEquals(z to rz, rightAxes { it in setOf(z, rz) }); assertEquals(rx to ry, rightAxes { it in setOf(rx, ry) })
+        // Con los cuatro, RX y RY suelen ser los gatillos.
+        assertEquals(z to rz, rightAxes { true }); assertEquals(z to rz, rightAxes { false })
+        assertEquals(rx to ry, rightAxes { it in setOf(z, rx, ry) })
+    }
+
+    @Test fun palancaQueHaceDeBotones() {
+        val s = Stick()
+        s.move(.4f, -.2f); assertEquals(0 to 0, s.x to s.y)
+        s.move(.6f, -.9f); assertEquals(1 to -1, s.x to s.y)
+        // Al volver, aguanta hasta que se suelta de verdad.
+        s.move(.4f, -.4f); assertEquals(1 to -1, s.x to s.y)
+        s.move(.3f, .8f); assertEquals(0 to 1, s.x to s.y)
+        s.move(-1f, 0f); assertEquals(-1 to 0, s.x to s.y)
+    }
+
+    @Test fun botonYPalancaALaVez() {
+        val p = Presses()
+        assertEquals(true, p.set(0, 5, 1, true)); assertNull(p.set(0, 5, 2, true)); assertNull(p.set(0, 5, 1, false)); assertEquals(false, p.set(0, 5, 2, false))
+        assertNull(p.set(0, 5, 2, false)); assertEquals(true, p.set(1, 5, 2, true)); assertEquals(true, p.set(0, 5, 2, true))
+    }
+
+    /** En las consolas que no tenían otra palanca, la derecha no aprieta nada por su cuenta; en PSP mueve la cámara con los botones. */
+    @Test fun palancaDerechaDeCadaConsola() {
+        for (id in listOf("nes", "gb", "gbc", "gba", "snes", "md", "sms", "gg", "dc")) assertEquals(id, Right.NONE, CORES.getValue(id).right[0])
+        for (id in listOf("n64", "ps1", "ps2", "gc", "3ds", "nds", "vb", "arcade")) assertEquals(id, listOf(Right.OWN), CORES.getValue(id).right)
+        assertEquals(Right.BUTTONS, CORES.getValue("psp").right[0])
+        CORES.values.mapNotNull { it.alt }.forEach { assertEquals(it.lib, listOf(Right.OWN), it.right) }
     }
 }

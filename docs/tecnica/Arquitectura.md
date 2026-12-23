@@ -45,8 +45,9 @@ Entre las dos solo hay un archivo pequeño, el *marcador*, donde la partida escr
 - [[Telegram]] vive más que las pantallas: hay uno para toda la app, porque TDLib no admite dos a la vez y las descargas tienen que seguir.
 
 ## Reglas que mantienen la app ágil
-1. En el hilo que dibuja no se lee del disco, no se ordena y no se recorre la biblioteca entera.
+1. En el hilo que dibuja no se lee ni se escribe en el disco, no se ordena y no se recorre la biblioteca entera. → [[D26 La biblioteca repartida de antemano]]
 2. Lo que ya se calculó se guarda, y se enseña primero lo guardado y luego lo nuevo.
 3. Lo que está en pantalla va antes que lo demás.
+4. Al pulsar un botón solo se rehace lo que cambia: la fila que se deja y la nueva, no la lista.
 
 Los números y el historial de mejoras están en [[Rendimiento]]. Dónde está cada cosa: [[Mapa del código]].

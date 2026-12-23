@@ -1,5 +1,7 @@
 package app.cartucho
 
+import android.view.MotionEvent
+
 /**
  * Qué jugador es cada mando. No sirve el número que les pone Android: el mando de la propia consola puede ser
  * el 2 (al reconectarse, o si hay otro mando), y los juegos de un jugador solo escuchan al primero.
@@ -21,5 +23,41 @@ class Pads(private val alone: Boolean) {
         val ALONE = setOf("gb", "gbc", "gba", "gg", "vb", "nds", "3ds", "psp")
         /** Lo que forma parte de la consola es todo el mismo mando, aunque Android lo reparta en varios. */
         const val BUILT_IN = "consola"
+    }
+}
+
+/** Qué hace la palanca derecha en una consola. */
+enum class Right {
+    /** Lo que hacía en la consola de verdad: otra palanca, los botones C o el puntero. */
+    OWN,
+    /** De los cuatro botones, según dónde están: arriba el de arriba. Así movían la cámara muchos juegos de consolas con una sola palanca. */
+    BUTTONS,
+    /** De la cruceta. */
+    CROSS,
+    /** Nada: esa consola no la tenía. */
+    NONE,
+}
+
+/** Los ejes de la palanca derecha de un mando: casi siempre son Z y RZ; en algunos, RX y RY. [has] dice si el mando tiene un eje. */
+internal fun rightAxes(has: (Int) -> Boolean): Pair<Int, Int> =
+    if (!(has(MotionEvent.AXIS_Z) && has(MotionEvent.AXIS_RZ)) && has(MotionEvent.AXIS_RX) && has(MotionEvent.AXIS_RY)) MotionEvent.AXIS_RX to MotionEvent.AXIS_RY else MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ
+
+/** Una palanca que hace de botones: -1, 0 o 1 en cada dirección. Para soltar hay que volver más atrás que para apretar; si no, temblaría justo en el borde. */
+class Stick {
+    var x = 0; private set
+    var y = 0; private set
+    fun move(h: Float, v: Float) { x = step(x, h); y = step(y, v) }
+    private fun step(now: Int, v: Float) = if (v > PRESS || now == 1 && v > FREE) 1 else if (v < -PRESS || now == -1 && v < -FREE) -1 else 0
+    private companion object { const val PRESS = .5f; const val FREE = .35f }
+}
+
+/** Botones apretados desde varios sitios a la vez (el botón de verdad y la palanca): el juego solo ve que se suelta cuando lo sueltan todos. */
+class Presses {
+    private val from = HashMap<Pair<Int, Int>, Int>()
+    /** [source] es quién lo aprieta: 1, 2, 4… Devuelve si hay que apretarlo o soltarlo, o nulo si para el juego no cambia nada. */
+    fun set(port: Int, key: Int, source: Int, down: Boolean): Boolean? {
+        val k = port to key; val old = from[k] ?: 0; val new = if (down) old or source else old and source.inv()
+        if (new == 0) from -= k else from[k] = new
+        return if ((old == 0) == (new == 0)) null else new != 0
     }
 }

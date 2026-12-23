@@ -15,11 +15,11 @@ actualizada: 2026-12-23
 2. `gradle testDebugUnitTest` y `gradle assembleRelease`.
 3. Probarla en 640×480: arrancar, moverse, abrir un juego.
 4. Escribir `novedades.txt`: **cuatro frases cortas**, cada una con un guion delante. Las largas se cortan en pantallas pequeñas.
-5. `sh herramientas/publicar.sh <apk> novedades.txt salida`, que deja el `.apk` con su nombre y `version.txt`.
+5. `sh herramientas/publicar.sh <apk> novedades.txt salida`, que deja el `.apk` y el `.dm` con su nombre, y `version.txt`. El `.apk` se coge de la carpeta donde lo deja la compilación, porque el `.dm` está a su lado.
 6. Buscar datos personales en el código nuevo y dentro de la app.
 7. Apuntarlo aquí: una nota en `versiones`, su línea en [[Historia]] y lo que haya cambiado en las demás. `node herramientas/notas.js`.
 8. Guardar el código y subirlo.
-9. `gh release create vX.Y salida/Inmedroid-X.Y.apk salida/version.txt`.
+9. `gh release create vX.Y salida/Inmedroid-X.Y.apk salida/Inmedroid-X.Y.dm salida/version.txt`.
 10. Desde la versión anterior, pulsar «Actualizar» y ver que conserva todo.
 
 ## Lo que no puede cambiar nunca

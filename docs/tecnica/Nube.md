@@ -10,7 +10,7 @@ actualizada: 2026-12-23
 La sección se llama **Nube**, y no Telegram, para que quepan otras. Hoy solo hay una: [[Telegram]]. → [[D22 La sección se llama Nube]]
 
 ## Cómo se mezclan
-Un juego de la nube es un `Game` normal cuya dirección empieza por `tg:`. `blend` (en `Cloud.kt`) lo pone junto a los de la consola y lo esconde si ya está descargado, comparando consola y nombre sin extensión.
+Un juego de la nube es un `Game` normal cuya dirección empieza por `tg:`. `blend` (en `Cloud.kt`) lo pone junto a los de la consola y lo esconde si ya está descargado, comparando consola y nombre sin extensión. Las dos listas llegan ya ordenadas, así que se juntan de una pasada.
 
 - Los de la nube llevan una nubecita, y su botón es «Descargar» en vez de «Jugar».
 - Mientras baja, la nubecita es un porcentaje.

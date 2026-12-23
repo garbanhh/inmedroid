@@ -16,6 +16,7 @@ Todo lo que se sabe de Inmedroid está aquí: qué es, cómo se ha hecho, por qu
 ## El producto
 - [[Qué es Inmedroid]]
 - [[Principios de diseño]] — las reglas que no se rompen
+- [[Consola de referencia]] — la RG 405M: qué lleva y qué obliga a tener en cuenta
 - [[Pantallas y navegación]]
 - [[Consolas y marcas]]
 - [[Límites y pendientes]] — lo que no hace, lo que falta y lo que está sin probar

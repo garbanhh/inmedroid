@@ -14,6 +14,7 @@ Antes de investigar algo raro, mira si está aquí.
 |---|---|---|
 | Los botones no respondían en la consola real | El número de mando de Android se usaba como jugador | [[D20 El primero que pulsa es el jugador 1]] |
 | GameCube y Wii sin botones | Dolphin espera a que se le conecte un mando concreto | `setControllerType` al empezar |
+| En PSP la cámara no se movía con el joystick derecho | La PSP no lo tenía: sus juegos usan △ ✕ □ ○ | [[D25 El joystick derecho según la consola]] |
 | Dreamcast en negro | El emulador deja puestos ajustes gráficos con los que LibretroDroid pinta mal | [[Puente]] |
 | Pantalla negra al cambiar la definición | LibretroDroid destruía la pantalla donde dibuja el emulador | Una pantalla fija que solo crece |
 | Sonido a tirones | El juego iba al ritmo de la pantalla, que era lenta | Pasos de más sin pintar |
@@ -30,6 +31,8 @@ Antes de investigar algo raro, mira si está aquí.
 | La marca se quedaba en otra pestaña | Al entrar se marcaba lo de la pantalla anterior | `startAt` decide dónde empieza cada una |
 | Los avisos tapaban las pestañas | Salían arriba | Van abajo |
 | Tirones al cambiar de pestaña (65–117 ms) | Se leían las fotos al dibujar | [[v0.8 Inmedroid]] |
+| Tirones con miles de juegos | Cada pulsación recorría la biblioteca entera | [[D26 La biblioteca repartida de antemano]] |
+| Lenta recién instalada, y rápida al día siguiente | La lista de lo que Android prepara estaba caducada y llegaba tarde | [[D27 Preparar la app al instalarla]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
 
 ## Carátulas
@@ -53,5 +56,6 @@ Antes de investigar algo raro, mira si está aquí.
 | La consola virtual se cierra | Añadirle una tarjeta SD falsa |
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |
 | Medidas sin sentido | El ordenador estaba compilando a la vez. Se repiten |
+| `speed-profile` acaba en `verify` y todo sale lento | La app entrega su lista unos segundos después de abrirse. Hay que pedírsela antes: ver [[Rendimiento]] |
 | Rutas demasiado largas en Windows | La carpeta de compilación va fuera del repositorio |
 | Las órdenes de `adb` cambian las rutas en Git Bash | Convierte `/sdcard` en una ruta de Windows. Se evita con `MSYS_NO_PATHCONV=1` |

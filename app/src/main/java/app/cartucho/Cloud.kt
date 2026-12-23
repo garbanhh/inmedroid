@@ -14,7 +14,9 @@ val Game.remote get() = uri.startsWith(CLOUD)
 private val PIECE = Regex("""(.+)\.(\d{3})""")
 /** Una parte de un .rar: «Juego.part1.rar». Al contrario que los trozos, no se pegan: se abren todas a la vez. */
 private val VOLUME = Regex("""(.+)\.part(\d{1,3})\.rar""", RegexOption.IGNORE_CASE)
-internal fun volume(name: String) = VOLUME.matches(name)
+internal fun volume(name: String) = name.endsWith(".rar", true) && VOLUME.matches(name)
+/** Casi ningún nombre es de un trozo: se descarta mirando solo el final. */
+private fun piece(n: String) = n.length > 4 && n[n.length - 4] == '.' && (n.length - 3 until n.length).all { n[it] in '0'..'9' }
 private val ARCHIVES = setOf("zip", "7z", "rar")
 private fun ext(name: String) = name.substringAfterLast('.', "").lowercase()
 
@@ -60,7 +62,7 @@ internal fun remotes(posts: Collection<Post>, topics: Map<Int, Console>, mame: S
     }
     for (p in posts.sortedWith(compareBy<Post> { it.topic in mame }.thenByDescending { it.id })) {
         if (p.topic != 0 && p.topic !in topics) continue
-        val v = VOLUME.matchEntire(p.name); val m = v ?: PIECE.matchEntire(p.name)
+        val v = if (p.name.endsWith(".rar", true)) VOLUME.matchEntire(p.name) else null; val m = v ?: if (piece(p.name)) PIECE.matchEntire(p.name) else null
         if (m == null) add(p.name, p.topic, listOf(p)) else split.getOrPut(Triple(p.topic, m.groupValues[1] + if (v == null) "" else ".rar", v != null)) { ArrayList() } += m.groupValues[2].toInt() to p
     }
     for ((k, l) in split) {
@@ -77,8 +79,12 @@ private fun stem(g: Game) = g.console + "/" + g.file.substringBeforeLast('.').lo
 internal fun blend(local: List<Game>, cloud: Collection<Remote>, got: Map<String, String>): List<Game> {
     if (cloud.isEmpty()) return local
     val names = local.mapTo(HashSet(local.size * 2), ::stem); val uris = local.mapTo(HashSet(local.size * 2)) { it.uri }
-    val rest = cloud.mapNotNull { r -> r.game.takeIf { stem(it) !in names && got[it.uri]?.let(uris::contains) != true } }
-    return (local + rest.sortedWith(Library.ORDER)).sortedWith(Library.ORDER)
+    // Dos archivos que se llaman igual tienen también el mismo título: solo hay que comparar los nombres de esos pocos.
+    val keys = local.mapTo(HashSet(local.size * 2)) { it.key }
+    val all = ArrayList<Game>(local.size + cloud.size); all += local
+    for (r in cloud) { val g = r.game; if ((g.key !in keys || stem(g) !in names) && got[g.uri]?.let(uris::contains) != true) all += g }
+    // Las dos partes suelen venir ya ordenadas, y entonces ordenar es solo intercalarlas.
+    all.sortWith(Library.ORDER); return all
 }
 
 /** Lo que hay que sacar de un archivo comprimido: el juego y las pistas de su disco. */

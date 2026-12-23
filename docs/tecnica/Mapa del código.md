@@ -16,12 +16,13 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Ui.kt`, `CloudUi.kt`, `Icons.kt` | Las pantallas y los iconos | [[Pantallas y navegación]] |
 | `Model.kt` | Consolas, marcas, juegos y cómo se reconocen | [[Consolas y marcas]] |
 | `Library.kt` | Lee la carpeta de juegos | [[Biblioteca de juegos]] |
+| `Index.kt` | La biblioteca ya repartida por consolas, la búsqueda y las filas | [[Biblioteca de juegos]] |
 | `Names.kt` | Compara nombres para encontrar la carátula y da su nombre a los de Arcade | [[Nombres de los juegos]] |
 | `Covers.kt`, `Art.kt` | Carátulas y fotos de las consolas | [[Carátulas]] |
 | `Emulators.kt` | Qué núcleo usa cada consola, su descarga y sus ajustes | [[Emuladores]] |
 | `Loader.kt` | Prepara el juego para el núcleo: descomprime, busca discos y BIOS | [[Partida]] |
 | `PlayActivity.kt`, `PlayUi.kt`, `States.kt` | La partida, su menú y las partidas guardadas | [[Partida]] |
-| `Pads.kt` | Qué jugador es cada mando | [[Mandos]] |
+| `Pads.kt` | Qué jugador es cada mando y qué hace el joystick derecho | [[Mandos]] |
 | `Puente.kt`, `cpp/puente.c` | Arreglos entre LibretroDroid y los núcleos | [[Puente]] |
 | `Cloud.kt` | Las reglas de la nube, sin red: qué es un juego, qué grupos valen | [[Nube]] |
 | `Td.kt` | Habla con TDLib. Tiene la lista cerrada de lo que se le puede pedir | [[Telegram]] |
@@ -33,10 +34,10 @@ El código está en `app/src/main/java/app/cartucho/`.
 ## Fuera de esa carpeta
 | Dónde | Qué hay |
 |---|---|
-| `app/src/debug/` | El Telegram de mentira. Solo en la versión de pruebas → [[Pruebas]] |
+| `app/src/debug/` | El Telegram de mentira y el aviso de tirones (`Stalls.kt`). Solo en la versión de pruebas → [[Pruebas]] |
 | `app/src/test/` | Las pruebas automáticas |
 | `app/src/main/assets/` | Las listas de nombres de carátulas y los nombres de Arcade |
-| `app/src/main/baseline-prof.txt` | Lo que Android prepara al instalar para arrancar antes → [[Rendimiento]] |
+| `app/src/main/baseline-prof.txt` | Lo que Android prepara al instalar → [[D27 Preparar la app al instalarla]] |
 | `herramientas/` | Publicar, renovar listas y revisar estas notas |
 | `pruebas/` | Fabrica juegos de prueba propios |
 | `.github/workflows/tdlib.yml` | Fabrica TDLib en GitHub → [[D16 TDLib fabricada en GitHub]] |

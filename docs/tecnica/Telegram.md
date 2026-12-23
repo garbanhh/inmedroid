@@ -27,6 +27,11 @@ La sesión se abre cuando hace falta y se cierra a los 20 segundos de no usarla,
 - Después solo lo nuevo, un par de veces al día o al pulsar «Buscar nuevos».
 - Si Telegram pide esperar, se espera lo que diga.
 
+Con un grupo enorme, además:
+- Lo leído se escribe en el disco desde una cola aparte, nunca desde el hilo que dibuja.
+- Mientras se lee, la pantalla se renueva como mucho cada 2,5 segundos, y más despacio si juntar la lista cuesta.
+- El tamaño total, y qué se ha descargado ya, se guardan calculados.
+
 Un tema cuyo nombre no se reconoce se puede asignar a mano en «Temas y consolas».
 
 ## Qué se guarda

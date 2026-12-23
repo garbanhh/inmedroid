@@ -3,7 +3,6 @@ package app.cartucho
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -48,8 +47,11 @@ private val ICONS = mapOf(
     "image" to "M4 5H20V19H4ZM4 16.5L9 11.5L13 15.5L15.5 13L20 17M15.5 8.7V8.8",
 )
 
+/** Interpretar el dibujo cuesta, y la nube sale en cada carátula: se hace una sola vez. Solo se usa al montar la pantalla, en su hilo. */
+private val PATHS = HashMap<String, Path>()
+
 @Composable fun Icon(id: String, c: Color, size: Dp = 20.dp, m: Modifier = Modifier) {
-    val p = remember(id) { PathParser().parsePathString(ICONS.getValue(id)).toPath() }
+    val p = PATHS.getOrPut(id) { PathParser().parsePathString(ICONS.getValue(id)).toPath() }
     Canvas(m.size(size)) { scale(this.size.width / 24, Offset.Zero) { drawPath(p, c, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
 }
 

@@ -16,7 +16,7 @@ actualizada: 2026-12-23
 - Un juego de 3DS cifrado se avisa antes de intentarlo.
 
 ## El menú
-Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas: seguir, guardar y cargar en huecos con miniatura, disco, velocidad, imagen, tamaño, definición, colocación de las pantallas o tipo de mando, emulador, cambiar A/B y X/Y, empezar de nuevo y salir.
+Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas: seguir, guardar y cargar en huecos con miniatura, disco, velocidad, imagen, tamaño, definición, colocación de las pantallas o tipo de mando, joystick derecho (en PSP y Dreamcast), emulador, cambiar A/B y X/Y, empezar de nuevo y salir.
 
 ## Guardar
 - **Al salir** se guarda sola y al volver sigue donde estaba.

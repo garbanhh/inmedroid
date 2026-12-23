@@ -15,9 +15,10 @@ import java.io.File
 /** Donde se publican las versiones de Inmedroid. */
 internal const val PAGE = "https://github.com/garbanhh/inmedroid/releases/"
 
-/** Una versión publicada: [code] es su número interno, que siempre sube, y [name] el que se enseña. */
-class Release(val code: Long, val name: String, val file: String, val sha256: String, val notes: List<String>) {
-    val url get() = PAGE + "download/v$name/$file"
+/** Una versión publicada: [code] es su número interno, que siempre sube, y [name] el que se enseña. [ready] es la lista de lo que conviene dejar preparado, con su comprobación; puede faltar. */
+class Release(val code: Long, val name: String, val file: String, val sha256: String, val notes: List<String>, val ready: Pair<String, String>? = null) {
+    val url get() = at(file)
+    fun at(file: String) = PAGE + "download/v$name/$file"
 }
 
 /**
@@ -31,6 +32,7 @@ internal fun release(text: String): Release? {
         get("codigo", "\\d{1,9}")?.toLong() ?: return null, get("nombre", "\\d+(\\.\\d+)+") ?: return null,
         get("archivo", "[A-Za-z0-9._-]+\\.apk") ?: return null, get("sha256", "[0-9a-f]{64}") ?: return null,
         lines.filter { it.startsWith("- ") }.map { it.drop(2) },
+        get("lista", "[A-Za-z0-9._-]+\\.dm")?.let { f -> get("lista_sha256", "[0-9a-f]{64}")?.let { f to it } },
     )
 }
 
@@ -41,6 +43,8 @@ class Updater(private val ctx: Context) {
     val name: String = info.versionName.orEmpty()
     val code = PackageInfoCompat.getLongVersionCode(info)
     private val apk = File(ctx.cacheDir, "cartucho-nueva.apk")
+    private val dm = File(ctx.cacheDir, "cartucho-nueva.dm")
+    val ready get() = dm.exists()
 
     /** Lo que se publicó con la última versión. */
     fun latest(): String = Web.text(PAGE + "latest/download/version.txt").also { release(it) ?: throw java.io.IOException("version.txt no se entiende") }
@@ -53,6 +57,8 @@ class Updater(private val ctx: Context) {
 
     /** La descarga y comprueba que ha llegado entera. Si ya estaba, no la baja otra vez. */
     fun download(r: Release, progress: (Float) -> Unit) {
+        // La lista es un extra: si no llega bien, se instala sin ella.
+        dm.delete(); if (Build.VERSION.SDK_INT >= 31 && !Installed.plain) r.ready?.let { (f, sha) -> runCatching { Web.file(r.at(f), dm) {} }; if (dm.exists() && sum(dm) != sha) dm.delete() }
         if (good(r)) return
         Web.file(r.url, apk, progress)
         if (!good(r)) { apk.delete(); throw Problem("La descarga ha llegado mal. Prueba otra vez") }
@@ -74,12 +80,14 @@ class Updater(private val ctx: Context) {
         })
         pi.openSession(id).use { s ->
             s.openWrite("cartucho", 0, apk.length()).use { o -> apk.inputStream().use { it.copyTo(o) }; s.fsync(o) }
+            // Con la lista al lado y el mismo nombre, Android deja la app preparada al instalarla; sin ella lo hace otro día, mientras carga.
+            if (dm.exists() && !Installed.plain) s.openWrite("cartucho.dm", 0, dm.length()).use { o -> dm.inputStream().use { it.copyTo(o) }; s.fsync(o) }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
             s.commit(PendingIntent.getBroadcast(ctx, id, Intent(ctx, Installed::class.java).setAction("app.cartucho.INSTALAR"), flags).intentSender)
         }
     }
 
-    fun clean() { apk.delete() }
+    fun clean() { apk.delete(); dm.delete() }
 }
 
 /** Recibe de Android cómo va la instalación. */
@@ -97,9 +105,12 @@ class Installed : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_ABORTED -> tell?.invoke("No se ha instalado. Puedes hacerlo cuando quieras")
             else -> {
                 android.util.Log.w("Cartucho", "actualizar: $s ${i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                // Si iba con la lista, puede ser culpa suya: se prueba otra vez sin ella, sin molestar a nadie.
+                val u = Updater(ctx.applicationContext)
+                if (u.ready && !plain) { plain = true; kotlin.concurrent.thread { runCatching { u.install() }.onFailure { tell?.invoke("Android no ha podido instalarla") } }; return }
                 tell?.invoke(if (s == PackageInstaller.STATUS_FAILURE_STORAGE) "No queda espacio en la consola" else "Android no ha podido instalarla")
             }
         }
     }
-    companion object { var tell: ((String) -> Unit)? = null }
+    companion object { var tell: ((String) -> Unit)? = null; @Volatile var plain = false }
 }
