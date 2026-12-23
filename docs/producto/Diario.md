@@ -17,7 +17,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Joystick derecho en PSP y repaso de las demás consolas. → [[D25 El joystick derecho según la consola]]
 - Segunda optimización, para bibliotecas de 41.000 juegos. → [[Rendimiento]]
 - Se descubre que la lista de lo que Android prepara estaba caducada. → [[D27 Preparar la app al instalarla]]
-- Todo junto es la [[v0.13 Ligera y con joystick derecho]].
+- Todo junto es la [[v0.13 Ligera y con joystick derecho]]. Se dio el visto bueno para publicarla con las notas, y se comprobó la actualización desde la 0.12.
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]
