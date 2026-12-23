@@ -102,6 +102,18 @@ Versión final ya preparada, en la consola virtual recién encendida, a 640×480
 - Con la consola virtual encendida desde hacía horas, el dibujo salía varias veces más caro en los dos temas. Se apagó, se encendió y se midió otra vez.
 - Falta la consola real: [[Límites y pendientes]].
 
+## Con las versiones juntas (D34)
+Versión final, a 640×480, con la biblioteca de verdad: 127.280 archivos en la lista y 56.025 que valen. Tres aperturas de cada una:
+
+| | 0.16 | 0.17 |
+|---|---|---|
+| Juegos de la nube que salen en las listas | 56.089 | 28.434 |
+| Nube a la vista al abrir | 1,7 · 2,2 · 2,0 s | 1,8 · 2,1 · 1,7 s |
+| La primera vez después de actualizar | 2,6 s | 3,2 s |
+
+- Abrir cuesta lo mismo, porque el número que une las versiones va en la lista guardada: [[Versiones de un juego]].
+- Estos tiempos son de una versión recién instalada, sin lo que Android prepara por la noche. Por eso son más altos que los de las tablas de arriba, y bailan de una vez a otra.
+
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
     adb shell dumpsys gfxinfo app.cartucho reset             # antes de moverse

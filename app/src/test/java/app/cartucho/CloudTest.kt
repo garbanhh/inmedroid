@@ -109,4 +109,21 @@ class CloudTest {
         assertNull(standing("chatMemberStatusLeft", false, false, false))
         assertNull(standing("chatMemberStatusBanned", false, false, false))
     }
+
+    @Test fun zipDentroDeOtro() = kotlinx.coroutines.runBlocking {
+        fun zip(vararg l: String) = java.io.ByteArrayOutputStream().also { o -> java.util.zip.ZipOutputStream(o).use { z -> l.forEach { z.putNextEntry(java.util.zip.ZipEntry(it)); if (!it.endsWith("/")) z.write(it.toByteArray()); z.closeEntry() } } }.toByteArray()
+        suspend fun pass(id: String, peek: Boolean, vararg l: String) = ArrayList<Pair<String, String>>().also { r -> nested(c(id), zip(*l).inputStream(), peek) { n, i -> r += n to i().use { it.readBytes().decodeToString() } } }
+        assertEquals(listOf("leeme.txt" to "leeme.txt", "Juego/Juego (EU).iso" to "Juego/Juego (EU).iso"), pass("gc", true, "Juego/", "leeme.txt", "Juego/Juego (EU).iso", "otro.txt"))
+        assertEquals(4, pass("ps1", false, "a.bin", "b.bin", "a.cue", "nota.txt").size)
+        // Las pistas de antes también cuentan: por ellas se sabe que hace falta una carpeta.
+        assertEquals(listOf("a.bin", "b.bin", "a.cue"), pass("ps1", true, "a.bin", "b.bin", "a.cue", "nota.txt").map { it.first })
+    }
+
+    @Test fun partesConLaMarcaDeLaPagina() = try {
+        Marks.known = setOf("pagina")
+        val t = mapOf(1 to c("gc"))
+        val r = remotes(listOf(p(1, "Mi_Juego_EU_zip_Pagina_es_part2.rar", 3), p(1, "Mi_Juego_EU_zip_Pagina_es_part1.rar", 4), p(1, "Otro (EU)_zip.part1 - Pagina.es.rar", 5), p(1, "Otro (EU)_zip.part2 - Pagina.es.rar", 6), p(1, "Falta (EU)_zip.part2 - Pagina.es.rar", 6)), t)
+        assertEquals(listOf("Mi Juego" to 7L, "Otro" to 11L), r.map { it.game.title to it.size }.sortedBy { it.first })
+        assertEquals(listOf(4L, 3L), r.first { it.game.title == "Mi Juego" }.posts.map { it.size })
+    } finally { Marks.known = emptySet() }
 }

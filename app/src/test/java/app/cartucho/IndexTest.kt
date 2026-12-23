@@ -12,6 +12,8 @@ class IndexTest {
         Game(listOf("nes", "snes", "psp").random(r), t, (if (r.nextInt(5) == 0) "content://" else "tg:") + i, "$t.zip")
     }.sortedWith(Library.ORDER)
     private fun index(l: List<Game>) = Index(l.filter { !it.remote }, l)
+    /** El que representa a cada juego, buscado uno a uno: primero los de la consola y luego el que más interesa. */
+    private fun heads(l: List<Game>) = l.groupBy { it.console to bondOf(it.key) }.values.map { f -> f.minWith(compareBy<Game>({ it.remote }, { it.rank }).then(Library.ORDER)) }.sortedWith(Library.ORDER)
 
     @Test fun elPuestoEsElMismoQueRecorriendoLaLista() {
         val l = many(3000); for (g in l) assertSame(g, l[l.place(g)])
@@ -20,20 +22,41 @@ class IndexTest {
 
     @Test fun repartoPorConsolas() {
         val l = many(3000); val x = index(l); assertTrue(x.cloudy); assertFalse(Index(l.filter { !it.remote }).cloudy)
-        for (c in listOf("nes", "snes", "psp")) for (s in 0..2) assertEquals(l.filter { it.console == c && (s == 0 || it.remote == (s == 2)) }, x.of(c, s))
+        val h = heads(l); assertTrue(h.size in 100 until l.size); assertEquals(h.filter { !it.remote }, x.own)
+        for (c in listOf("nes", "snes", "psp")) for (s in 0..2) assertEquals(h.filter { it.console == c && (s == 0 || it.remote == (s == 2)) }, x.of(c, s))
         assertEquals(emptyList<Game>(), x.of("gba", 0)); assertSame(l[9], x[l[9].uri]); assertNull(x["nada"])
     }
 
     @Test fun buscar() {
         val l = many(3000); val x = index(l)
         for (q in listOf("M", "SUPER", "ZELDA 3", "ANGEL", "THE", "Z", "NOHAY", "X")) {
-            val slow = l.filter { q in it.key }.sortedBy { !it.key.startsWith(q) }.take(30); assertEquals(q, slow, x.search(q, 30))
-            assertEquals(q, l.filter { q in it.key && !it.remote }.sortedBy { !it.key.startsWith(q) }.take(30), x.search(q, 30) { !it.remote })
+            val slow = l.filter { q in it.key }.sortedBy { !it.key.startsWith(q) }.map(x::head).distinct(); assertEquals(q, slow.take(30), x.search(q, 30))
+            assertEquals(q, slow.filter { !it.remote }.take(30), x.search(q, 30) { !it.remote })
         }
         assertEquals(emptyList<Game>(), x.search("", 30))
         // Con miles que lo llevan por el medio, el que empieza así sale igual.
         val big = (List(2000) { Game("nes", "Gran Zorro $it", "tg:$it", "") } + Game("nes", "Zorro", "tg:z", "")).sortedWith(Library.ORDER)
         assertEquals("Zorro", index(big).search("ZORRO", 30)[0].title)
+    }
+
+    @Test fun versionesDeUnJuego() {
+        val l = many(3000); val x = index(l); val f = l.groupBy { it.console to bondOf(it.key) }; val h = heads(l).associateBy { it.console to bondOf(it.key) }
+        for (g in l) { val k = g.console to bondOf(g.key); assertEquals(f.getValue(k).toSet(), x.files(g).toSet()); assertEquals(f.getValue(k).size, x.files(g).size); assertSame(h.getValue(k), x.head(g)); assertSame(h.getValue(k), x.head(g.uri)) }
+        assertNull(x.head("nada"))
+    }
+
+    @Test fun elQueRepresenta() {
+        fun g(uri: String, file: String, c: String = "psp") = Game(c, Classifier.title(file, c), uri, file)
+        val eu = g("tg:1", "Juego (EU) (EN - FR).iso"); val es = g("tg:2", "Juego (EU) (EN - ES).iso"); val us = g("content://3", "Juego (US).iso"); val fr = g("content://4", "Juego (FR).iso"); val other = g("tg:5", "Juego 2 (ES).iso")
+        fun x(l: List<Game>, origins: Map<String, Game> = emptyMap(), picks: Set<String> = emptySet()) = l.sortedWith(Library.ORDER).let { Index(it.filter { g -> !g.remote }, it, origins, picks) }
+        // En la nube, el que está en español. En la consola, el que ya se tiene; y entre los que se tienen, el que se haya elegido.
+        assertSame(es, x(listOf(eu, es, other)).head(eu)); assertSame(us, x(listOf(eu, es, us)).head(eu)); assertSame(us, x(listOf(es, us, fr)).head(es)); assertSame(fr, x(listOf(es, us, fr), picks = setOf(fr.uri)).head(es))
+        assertEquals(listOf(us, other), x(listOf(eu, es, us, fr, other)).of("psp", 0)); assertEquals(listOf(us), x(listOf(eu, es, us, fr, other)).of("psp", 1)); assertEquals(listOf(other), x(listOf(eu, es, us, fr, other)).of("psp", 2))
+        // El mismo título en otra consola es otro juego.
+        assertEquals(1, x(listOf(es, g("tg:9", "Juego (ES).iso", "ps1"))).files(es).size)
+        // Uno descargado que dentro del .zip se llamaba de otra manera sigue siendo de su juego, y se sabe qué versión es.
+        val odd = g("content://6", "SLES-01234.iso"); val y = x(listOf(es, odd, other), mapOf(odd.uri to eu)); assertSame(odd, y.head(es)); assertEquals(listOf("ES", "EU"), y.versions(es).map { it.edition.badge })
+        assertEquals(listOf(false, true), y.versions(es).map { it.here })
     }
 
     @Test fun filas() {

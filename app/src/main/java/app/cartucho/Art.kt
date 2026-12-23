@@ -43,7 +43,7 @@ private val PHOTOS = mapOf(
 
 const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons.\n\n" +
     "Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set) y Dreamcast (Dreamcast-Console-Set), " +
-    "con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, y a las de NES y Nintendo 3DS les hemos quitado el fondo nosotros.\n\nIlustración de Arcade: publicdomainq, licencia CC0, también sin su fondo.\n\nCarátulas: archivo de Libretro (github.com/libretro-thumbnails). Pertenecen a los dueños de cada juego. Nombres de los juegos de Arcade: listas de FinalBurn Neo y MAME 2003-Plus.\n\nTelegram: TDLib (Boost 1.0) con OpenSSL (Apache 2.0). Código para el móvil: ZXing (Apache 2.0). Archivos .rar: libarchive, de Tim Kientzle (BSD). Inmedroid no es una app oficial de Telegram."
+    "con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, y a las de NES y Nintendo 3DS les hemos quitado el fondo nosotros.\n\nIlustración de Arcade: publicdomainq, licencia CC0, también sin su fondo.\n\nCarátulas: archivo de Libretro (github.com/libretro-thumbnails). Pertenecen a los dueños de cada juego. Nombres de los juegos de Arcade, NES y Game Gear: listas de FinalBurn Neo y MAME 2003-Plus.\n\nTelegram: TDLib (Boost 1.0) con OpenSSL (Apache 2.0). Código para el móvil: ZXing (Apache 2.0). Archivos .rar: libarchive, de Tim Kientzle (BSD). Inmedroid no es una app oficial de Telegram."
 
 /** Las fotos ya preparadas para la tarjeta gráfica. Leerlas mientras se dibuja daba un tirón cada vez que se cambiaba de pantalla. */
 internal object Photos {

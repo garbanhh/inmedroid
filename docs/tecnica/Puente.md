@@ -16,6 +16,7 @@ actualizada: 2026-12-23
 | Pantalla negra en Dreamcast y otros | Quita los ajustes gráficos que el núcleo deja puestos y pinta con sus propios búferes |
 | LibretroDroid destruye la pantalla del núcleo al cambiar de tamaño | Le da una pantalla fija que solo crece |
 | Dolphin no asigna botones si no sabe qué mandos hay | Se lo dice |
+| Dolphin no deja cambiar de disco: lo ofrece de una forma más moderna que LibretroDroid no conoce | La traduce a la antigua, que empieza igual |
 | Sonido a tirones y juegos a cámara lenta si la pantalla no llega a tiempo | Hace algún paso de más sin pintarlo, y sigue los cambios de 60 a 50 imágenes por segundo |
 
 ## Lo que hay que saber antes de tocarlo

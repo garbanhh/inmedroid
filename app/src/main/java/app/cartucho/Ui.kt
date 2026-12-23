@@ -139,6 +139,7 @@ internal fun Modifier.plate(l: Look, r: Dp = 12.dp) = if (!l.rich) background(l.
         }
         Screen.EMUS -> Emulators(app)
         Screen.COVER -> CoverPicker(app)
+        Screen.VERSIONS -> Versions(app)
         Screen.CLOUD -> CloudScreen(app)
         Screen.PASS -> Secret(app)
         Screen.TOPICS -> Topics(app)
@@ -166,6 +167,7 @@ internal fun titleOf(app: App, s: Screen, wide: Boolean) = when (s) {
     Screen.UPDATE -> "Actualizar"
     Screen.SEARCH -> if (app.naming) "Buscar carátula" else "Buscar"
     Screen.COVER -> if (wide) "Carátula de " + app.game?.title.orEmpty() else "Carátula"
+    Screen.VERSIONS -> app.game?.title.orEmpty()
     Screen.EMUS -> "Emuladores"
     Screen.OPTIONS -> "Ajustes de ${app.console.emulator}"
     Screen.APP -> "Apps"
@@ -316,6 +318,8 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         Screen.WELCOME -> listOf("A" to "ACEPTAR")
         Screen.TOPICS -> listOfNotNull(("L R" to "MÁS").takeIf { app.topicPages() > 1 }, "A" to "CAMBIAR", "B" to "VOLVER")
         Screen.PASS -> listOf("L R" to "TECLAS", "A" to "ESCRIBIR", "B" to "BORRAR")
+        Screen.VERSIONS -> app.versionOf(app.sel).let { v -> val busy = v?.games?.any { it.uri in app.cloud.queue } == true
+            listOfNotNull(("X" to "QUITAR").takeIf { v?.games?.any { app.cloud.canDrop(it.uri) } == true }, "A" to if (busy) "CANCELAR" else if (v?.here == true) "JUGAR" else "DESCARGAR", "B" to "VOLVER") }
         Screen.COVER -> listOfNotNull(("L R" to "MÁS").takeIf { app.pages() > 1 }, "A" to "ELEGIR", "B" to "VOLVER")
         else -> listOf("A" to "ACEPTAR", "B" to "VOLVER")
     }
@@ -559,19 +563,19 @@ private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(a
 
 /** Una nube si el juego solo está en Telegram, o cuánto lleva descargado. */
 @Composable internal fun Waiting(app: App, g: Game, c: Color, size: Dp) {
-    val q = app.cloud.queue; val i = if (g.remote) q.indexOf(g.uri) else -1
+    val i = if (g.remote) app.turn(g) else -1
     if (i == 0) T("${(app.cloud.progress * 100).toInt()} %", size = 12.sp, w = FontWeight.Bold, c = c) else Icon(if (i > 0) "clock" else "cloud", c, size)
 }
 
 /** El botón principal de un juego: jugar o, si está en Telegram, descargarlo. */
 @Composable private fun Main(app: App, g: Game, icon: Boolean = true) {
-    val on = g.uri in app.cloud.queue
+    val on = app.turn(g) >= 0
     Pill(app, "play", if (!g.remote) "Jugar" else if (on) "Cancelar" else "Descargar", icon = if (!icon) null else if (!g.remote) "play" else if (on) null else "down")
 }
 /** [short]: en poco sitio, donde la carátula ya lleva la nube. */
 private fun state(app: App, g: Game, short: Boolean = false): String {
-    val r = app.cloud.remotes[g.uri]; val i = app.cloud.queue.indexOf(g.uri)
-    return if (r == null || !g.remote) ago(app.played[g.uri]) else when { i == 0 -> "${app.cloud.phase}: ${(app.cloud.progress * 100).toInt()} % de ${size(r.size)}"; i > 0 -> "En la cola, el ${i + 1}º • ${size(r.size)}"; short -> size(r.size); else -> "En tu Telegram • ${size(r.size)}" }
+    val r = app.cloudSize(g)?.let(::size) ?: ""; val i = app.turn(g); val n = app.versionCount(g)
+    return when { i == 0 -> "${app.doing(g)}: ${(app.cloud.progress * 100).toInt()} % de $r"; i > 0 -> "En la cola, el ${i + 1}º • $r"; !g.remote -> ago(app.playedOf(g)); n > 1 -> if (short) "$n versiones" else "En tu Telegram • $n versiones"; short -> r; else -> "En tu Telegram • $r" }
 }
 
 /** Carátula de un juego; mientras no la tenga, una de color con el título. */
@@ -583,7 +587,7 @@ private fun state(app: App, g: Game, short: Boolean = false): String {
             T(g.title, Modifier.align(Alignment.Center).padding(if (tiny) 3.dp else 8.dp), size, FontWeight.Black, Color.White, 4, TextAlign.Center)
         }
         if (g.remote) Box(Modifier.align(Alignment.TopEnd).padding(if (tiny) 3.dp else 6.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xB0000000)).padding(if (tiny) 4.dp else 5.dp, if (tiny) 2.dp else 3.dp)) { Waiting(app, g, Color.White, if (tiny) 12.dp else 16.dp) }
-        if (g.uri in app.favs) T("♥", Modifier.align(Alignment.BottomEnd).padding(5.dp).clip(RoundedCornerShape(9.dp)).background(if (a != null) Color(0xB3000000) else Color.Transparent).padding(6.dp, 1.dp), 16.sp, c = Color(0xFFFF6B84))
+        if (app.liked(g)) T("♥", Modifier.align(Alignment.BottomEnd).padding(5.dp).clip(RoundedCornerShape(9.dp)).background(if (a != null) Color(0xB3000000) else Color.Transparent).padding(6.dp, 1.dp), 16.sp, c = Color(0xFFFF6B84))
     }
 }
 
@@ -796,7 +800,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
                 val on by remember(g.uri) { derivedStateOf { app.game?.uri == g.uri } }
                 Row(Modifier.item(app, "g:" + g.uri, 7.dp, false, false).fillMaxWidth().background(if (on) look.accent.copy(alpha = if (inList) 1f else .45f) else Color.Transparent).padding(if (slim) 9.dp else 12.dp, 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     T(g.title, Modifier.weight(1f), if (slim) 15.sp else 17.sp, if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) Color.White else look.mut)
-                    if (g.uri in app.favs) T("♥", c = Color(0xFFFF6B84))
+                    if (app.liked(g)) T("♥", c = Color(0xFFFF6B84))
                     if (g.remote) Box(Modifier.padding(start = 6.dp)) { Waiting(app, g, if (on) Color.White else look.mut, 18.dp) }
                 }
             }
@@ -809,11 +813,11 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
 @Composable private fun Beside(app: App, l: List<Game>, at: State<Int>, m: Modifier) {
     val i = at.value; val look = LocalLook.current; val g = l.getOrNull(i) ?: return
     Ahead(app, remember(l, i) { listOf(i + 1, i + 2, i - 1, i + 3, i + 4).mapNotNull(l::getOrNull) }, bigCut())
-    BoxWithConstraints(m.fillMaxHeight()) { val slim = maxWidth < 260.dp; val fav = g.uri in app.favs; Column(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(look.dark, look.card))).padding(14.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
+    BoxWithConstraints(m.fillMaxHeight()) { val slim = maxWidth < 260.dp; val fav = app.liked(g); Column(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(look.dark, look.card))).padding(14.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
         BigCover(app, g, Modifier.weight(1f), 22.sp)
         // En la lista los nombres largos se cortan: aquí tiene que caber entero.
         T(g.title, Modifier.padding(top = 4.dp), if (slim || g.title.length > 28) 16.sp else 19.sp, FontWeight.Bold, lines = 3, italic = true, align = TextAlign.Center)
-        T(state(app, g), size = 14.sp, c = look.mut)
+        T(state(app, g, slim), size = 14.sp, c = look.mut)
         Row { Main(app, g, !slim); Pill(app, "fav", if (slim) "" else if (fav) "Quitar" else "Favorito", true, if (slim && fav) Color(0xFFC23B5A) else null, "heart") }
     } }
 }
@@ -823,13 +827,15 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     BoxWithConstraints(m.fillMaxWidth(), Alignment.Center) { val w = minOf(maxWidth, maxHeight * ratio); content(Modifier.size(w, w / ratio)) }
 
 @Composable private fun GameDetail(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val slim = app.emuColumns < 3; val tight = maxWidth < 680.dp
-    val g = app.game ?: return@BoxWithConstraints; val c = app.console; val fav = g.uri in app.favs
+    val slim = app.emuColumns < 3; val tight = maxWidth < 680.dp; val narrow = maxWidth < 380.dp
+    val g = app.game ?: return@BoxWithConstraints; val c = app.console; val fav = app.liked(g)
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(LocalLook.current.accent.copy(alpha = .45f), Color.Transparent)))) { ConsolePhoto(c.id, Modifier.fillMaxSize().alpha(.13f), Alignment.CenterEnd) }
     // En pantallas estrechas los botones van abajo, a todo el ancho.
     val drop = app.cloud.canDrop(g.uri)
     val buttons = @Composable { Row {
-        Main(app, g, !slim); Pill(app, "fav", if (fav) "Quitar" else "Favorito", true, icon = if (tight) null else "heart"); Pill(app, "cover", "Carátula", true, icon = if (tight) null else "image")
+        // Con el botón de versiones, en pantallas estrechas los de favoritos y carátula se quedan en el dibujo.
+        val more = app.choosy(g); val bare = more && slim
+        Main(app, g, !slim); if (more) Pill(app, "versions", if (narrow) "" else "Versiones", true, icon = if (tight && !narrow) null else "cards"); if (bare) Pill(app, "fav", "", true, if (fav) Color(0xFFC23B5A) else null, "heart") else Pill(app, "fav", if (fav) "Quitar" else "Favorito", true, icon = if (tight) null else "heart"); Pill(app, "cover", if (bare) "" else "Carátula", true, icon = if (tight && !bare) null else "image")
         if (drop && slim) Pill(app, "drop", "", true, icon = "trash")
     } }
     Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(6.dp)) { Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(if (slim) 14.dp else 28.dp), Alignment.CenterVertically) {
@@ -839,7 +845,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
             T(g.title, size = if (!slim) 32.sp else if (g.title.length > 36) 18.sp else if (g.title.length > 18) 21.sp else 24.sp, w = FontWeight.Bold, lines = 3, italic = true)
             T(c.name, Modifier.padding(top = if (slim) 5.dp else 8.dp).clip(RoundedCornerShape(12.dp)).background(LocalLook.current.accent).padding(10.dp, 3.dp), 14.sp, FontWeight.Bold, Color.White)
             T(state(app, g), Modifier.padding(top = if (slim) 5.dp else 8.dp, bottom = if (slim) 4.dp else 10.dp), if (slim) 14.sp else 15.sp, lines = 2)
-            if (app.cloud.queue.firstOrNull() == g.uri) Bar(app.cloud.progress, Modifier.padding(bottom = 10.dp).fillMaxWidth(.9f))
+            if (app.turn(g) == 0) Bar(app.cloud.progress, Modifier.padding(bottom = 10.dp).fillMaxWidth(.9f))
             if (!slim) { buttons(); if (drop) Row { Pill(app, "drop", "Quitar de la consola", true, icon = "trash") } }
         }
     }; if (slim) buttons() }
@@ -911,7 +917,7 @@ internal val SETTING_ICONS = mapOf("theme" to "brush", "look" to "contrast", "co
             "quick" -> Line(app, id, "Ajustes rápidos", "Wifi, Bluetooth, volumen y brillo", "Abrir", "tune")
             "sys" -> Line(app, id, "Ajustes de Android", "Cuentas, almacenamiento…", "Abrir", "phone")
             "folder" -> Line(app, id, "Carpeta de juegos", app.folder?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "Toda la memoria" } } ?: "Sin elegir", "Cambiar", "folder")
-            "rescan" -> Line(app, id, "Buscar juegos nuevos", "También lo hacemos al abrir la app", count(app.games.size), "refresh")
+            "rescan" -> Line(app, id, "Buscar juegos nuevos", "También lo hacemos al abrir la app", count(app.titles.size), "refresh")
             "covers" -> Line(app, id, "Buscar las que faltan", app.covers.trouble.ifEmpty { if (app.covers.left > 0) "Descargando, quedan ${app.covers.left}" else "Juegos que ya tienen carátula" }, if (app.covers.trouble.isEmpty()) "${app.covers.got} de ${app.games.size}" else "", "refresh")
             "cloud" -> Line(app, id, "Telegram", app.cloud.group?.name ?: "Trae los juegos que guardas en un grupo", if (app.cloud.group == null) "Conectar" else "Ver", "cloud")
             "emus" -> Line(app, id, "Emuladores", "El recomendado para cada consola", "Ver", "pad")

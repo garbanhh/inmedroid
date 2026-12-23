@@ -1,5 +1,7 @@
 package app.cartucho
 
+import java.io.InputStream
+
 /** Un archivo del grupo de Telegram. [topic] es 0 cuando el grupo no está dividido en temas. */
 class Post(val topic: Int, val id: Long, val size: Long, val name: String)
 class Topic(val id: Int, val name: String)
@@ -13,12 +15,19 @@ val Game.remote get() = uri.startsWith(CLOUD)
 
 private val PIECE = Regex("""(.+)\.(\d{3})""")
 /** Una parte de un .rar: «Juego.part1.rar». Al contrario que los trozos, no se pegan: se abren todas a la vez. */
-private val VOLUME = Regex("""(.+)\.part(\d{1,3})\.rar""", RegexOption.IGNORE_CASE)
-internal fun volume(name: String) = name.endsWith(".rar", true) && VOLUME.matches(name)
+private val VOLUME = Regex("""(.+)[._]part(\d{1,3})""", RegexOption.IGNORE_CASE)
+/** El nombre sin el número de su parte, y qué parte es. Puede llevar detrás la marca de una página: «Juego (EU)_zip.part2 - Pagina.es.rar». */
+internal fun volumeOf(name: String): Pair<String, Int>? {
+    if (!name.endsWith(".rar", true) || !name.contains("part", true)) return null
+    // La marca puede ir delante del número o detrás, y al quitarla del final se llevaría también el número.
+    val b = name.dropLast(4); val m = VOLUME.matchEntire(b) ?: VOLUME.matchEntire(Marks.strip(b)) ?: return null
+    return Marks.strip(m.groupValues[1]).let { if (it.endsWith("_zip", true) || it.endsWith(".zip", true)) it.dropLast(4) else it } + ".rar" to m.groupValues[2].toInt()
+}
+internal fun volume(name: String) = volumeOf(name) != null
 /** Casi ningún nombre es de un trozo: se descarta mirando solo el final. */
 private fun piece(n: String) = n.length > 4 && n[n.length - 4] == '.' && (n.length - 3 until n.length).all { n[it] in '0'..'9' }
 private val ARCHIVES = setOf("zip", "7z", "rar")
-private fun ext(name: String) = name.substringAfterLast('.', "").lowercase()
+internal fun ext(name: String) = name.substringAfterLast('.', "").lowercase()
 
 /** Viene comprimido y el emulador de su consola no lo abre así: hay que sacar lo de dentro. */
 internal fun packed(c: Console, name: String) = ext(name) in ARCHIVES && ext(name) !in c.shared
@@ -62,8 +71,9 @@ internal fun remotes(posts: Collection<Post>, topics: Map<Int, Console>, mame: S
     }
     for (p in posts.sortedWith(compareBy<Post> { it.topic in mame }.thenByDescending { it.id })) {
         if (p.topic != 0 && p.topic !in topics) continue
-        val v = if (p.name.endsWith(".rar", true)) VOLUME.matchEntire(p.name) else null; val m = v ?: if (piece(p.name)) PIECE.matchEntire(p.name) else null
-        if (m == null) add(p.name, p.topic, listOf(p)) else split.getOrPut(Triple(p.topic, m.groupValues[1] + if (v == null) "" else ".rar", v != null)) { ArrayList() } += m.groupValues[2].toInt() to p
+        val v = volumeOf(p.name); val m = if (v == null && piece(p.name)) PIECE.matchEntire(p.name) else null
+        if (v != null) split.getOrPut(Triple(p.topic, v.first, true)) { ArrayList() } += v.second to p
+        else if (m == null) add(p.name, p.topic, listOf(p)) else split.getOrPut(Triple(p.topic, m.groupValues[1], false)) { ArrayList() } += m.groupValues[2].toInt() to p
     }
     for ((k, l) in split) {
         val s = l.distinctBy { it.first }.sortedBy { it.first }
@@ -75,13 +85,13 @@ internal fun remotes(posts: Collection<Post>, topics: Map<Int, Console>, mame: S
 
 /** Un juego del grupo en una línea, para no tener que volver a sacarlo de la lista de archivos. */
 internal fun line(r: Remote) = buildString {
-    val g = r.game; append(g.console).append('\t').append(g.title).append('\t').append(g.key).append('\t').append(g.file).append('\t').append(r.size).append('\t').append(r.posts[0].topic)
+    val g = r.game; append(g.console).append('\t').append(g.title).append('\t').append(g.key).append('\t').append(g.file).append('\t').append(r.size).append('\t').append(r.posts[0].topic).append('\t').append(g.bond.toString(36)).append('\t').append(g.rank)
     for (p in r.posts) append('\t').append(p.id).append('\t').append(p.size).append('\t').append(if (p.name == g.file) "" else p.name)
 }
 internal fun unline(s: String): Remote {
     val f = s.split('\t'); val topic = f[5].toInt(); val file = f[3]
-    val posts = if (f.size == 9) listOf(Post(topic, f[6].toLong(), f[7].toLong(), f[8].ifEmpty { file })) else List((f.size - 6) / 3) { Post(topic, f[6 + it * 3].toLong(), f[7 + it * 3].toLong(), f[8 + it * 3].ifEmpty { file }) }
-    return Remote(Game(f[0], f[1], "$CLOUD$topic/${posts[0].id}", file, f[2]), f[4].toLong(), posts)
+    val posts = if (f.size == 11) listOf(Post(topic, f[8].toLong(), f[9].toLong(), f[10].ifEmpty { file })) else List((f.size - 8) / 3) { Post(topic, f[8 + it * 3].toLong(), f[9 + it * 3].toLong(), f[10 + it * 3].ifEmpty { file }) }
+    return Remote(Game(f[0], f[1], "$CLOUD$topic/${posts[0].id}", file, f[2]).also { it.bond = f[6].toLong(36); it.rank = f[7].toInt() }, f[4].toLong(), posts)
 }
 
 private fun stem(g: Game) = g.console + "/" + g.file.substringBeforeLast('.').lowercase()
@@ -99,6 +109,16 @@ internal fun blend(local: List<Game>, cloud: Collection<Remote>, got: Map<String
 }
 
 /** Lo que hay que sacar de un archivo comprimido: el juego y las pistas de su disco. */
+/**
+ * Un .zip que va dentro de otro archivo comprimido, sin guardarlo antes. Con [peek] se para en cuanto da con el juego:
+ * para ver lo siguiente habría que leer el juego entero.
+ */
+internal suspend fun nested(c: Console, i: InputStream, peek: Boolean, use: suspend (String, () -> InputStream) -> Unit) {
+    // Quien lee uno de los archivos lo cierra al acabar, y eso no puede cerrar el .zip entero.
+    val z = java.util.zip.ZipInputStream(i)
+    while (true) { val e = z.nextEntry ?: return; if (e.isDirectory) continue; use(e.name) { object : java.io.FilterInputStream(z) { override fun close() {} } }; if (peek && Classifier.file(baseName(e.name), c) == c) return }
+}
+
 internal fun wanted(c: Console, name: String) = baseName(name).let { n -> !n.startsWith(".") && (Classifier.file(n, c) == c || ext(n) in TRACKS) }
 private val TRACKS = setOf("bin", "img", "raw", "wav", "ogg", "iso", "sub", "ccd", "sbi", "mds", "mdf")
 

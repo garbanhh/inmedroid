@@ -1,34 +1,67 @@
 package app.cartucho
 
 /**
- * Todos los juegos ya repartidos por consolas. Con 41.000 juegos, recorrerlos en cada pulsación se nota, así que se prepara
+ * Todos los juegos ya repartidos por consolas. Con 56.000 archivos, recorrerlos en cada pulsación se nota, así que se prepara
  * entero fuera del hilo que dibuja y se cambia de golpe por el siguiente: nunca se modifica.
- * [here] son los que están en la consola y [all], esos y los que solo están en la nube. Las dos van por orden ([Library.ORDER]).
+ * [here] son los archivos que están en la consola y [all], esos y los que solo están en la nube. Las dos van por orden ([Library.ORDER]).
+ *
+ * Un juego puede tener muchos archivos, uno por versión. En las listas sale una vez, con el que mejor lo representa: ver [head].
+ * [origins] dice, de cada juego descargado, qué archivo de la nube era. [picks] son los que el usuario ha preferido entre los suyos.
  */
-class Index(val here: List<Game> = emptyList(), val all: List<Game> = here) {
+class Index(val here: List<Game> = emptyList(), val all: List<Game> = here, private val origins: Map<String, Game> = emptyMap(), picks: Set<String> = emptySet()) {
     private val byUri = HashMap<String, Game>(all.size * 4 / 3 + 1)
     /** De cada consola: todos, los instalados y los de la nube, como en el ajuste «Mostrar juegos». */
     private class Lists { val all = ArrayList<Game>(); val here = ArrayList<Game>(); val cloud = ArrayList<Game>() }
     private val lists = HashMap<String, Lists>()
+    /** Los juegos con más de un archivo, por su número ([Game.bond]) de menor a mayor, y los archivos de cada uno: el primero lo representa. */
+    private val shared: LongArray
+    private val families: Array<Array<Game>>
+    /** Los juegos que hay en la consola, sin contar aparte sus versiones. */
+    val own: List<Game>
     /** Hay juegos en la nube sin descargar. */
     val cloudy: Boolean
 
     init {
-        for (g in all) { byUri[g.uri] = g; val l = lists.getOrPut(g.console) { Lists() }; l.all += g; (if (g.remote) l.cloud else l.here) += g }
-        cloudy = lists.values.any { it.cloud.isNotEmpty() }
+        val bonds = LongArray(all.size) { bondOf(all[it]) }.also { it.sort() }
+        var n = 0; val twice = LongArray(bonds.size / 2)
+        for (i in 1 until bonds.size) if (bonds[i] == bonds[i - 1] && (n == 0 || twice[n - 1] != bonds[i])) twice[n++] = bonds[i]
+        shared = twice.copyOf(n)
+        val sets = arrayOfNulls<ArrayList<Game>>(n)
+        for (g in all) { byUri[g.uri] = g; val i = shared.binarySearch(bondOf(g)); if (i >= 0) (sets[i] ?: ArrayList<Game>(4).also { sets[i] = it }) += g }
+        // Primero los que ya están en la consola; de ellos, el que el usuario prefiere, y si no, el que más interesa.
+        val order = compareBy<Game>({ it.remote }, { it.uri !in picks }, { (origins[it.uri] ?: it).rank }).then(Library.ORDER)
+        families = Array(n) { i -> sets[i]!!.let { l -> val h = l.minWith(order); Array(l.size) { k -> if (k == 0) h else l[k] }.also { a -> var k = 1; for (g in l) if (g !== h) a[k++] = g } } }
+        val mine = ArrayList<Game>()
+        for (g in all) {
+            if (head(g) !== g) continue
+            val l = lists.getOrPut(g.console) { Lists() }; l.all += g; (if (g.remote) l.cloud else l.here) += g; if (!g.remote) mine += g
+        }
+        own = mine; cloudy = lists.values.any { it.cloud.isNotEmpty() }
     }
 
+    /** El de uno descargado es el que tenía en la nube: al sacarlo de su .zip puede haber cambiado de nombre. */
+    private fun bondOf(g: Game) = (if (g.remote) g else origins[g.uri] ?: g).bond
+    private fun family(g: Game): Array<Game>? = shared.binarySearch(bondOf(g)).let { if (it < 0) null else families[it] }
+
     operator fun get(uri: String): Game? = byUri[uri]
+    /** El que sale en las listas por [g] y por las demás versiones de su juego. */
+    fun head(g: Game): Game = family(g)?.get(0) ?: g
+    fun head(uri: String): Game? = byUri[uri]?.let(::head)
+    /** Todos los archivos del juego de [g], también él. */
+    fun files(g: Game): List<Game> = family(g)?.asList() ?: listOf(g)
+    fun versions(g: Game): List<Version> = versionsOf(files(g)) { origins[it.uri] ?: it }
     fun of(console: String, show: Int): List<Game> = lists[console]?.let { if (show == 0) it.all else if (show == 1) it.here else it.cloud }.orEmpty()
 
     /** Los que tienen [q] en el nombre: primero los que empiezan así. [q] va en mayúsculas y sin acentos, como [Game.key]. */
     fun search(q: String, max: Int, ok: (Game) -> Boolean = { true }): List<Game> {
-        val out = ArrayList<Game>(max); if (q.isEmpty()) return out
+        if (q.isEmpty()) return emptyList()
+        // Se mira el nombre de todas las versiones, que a veces cambia un poco, pero cada juego sale una vez.
+        val out = LinkedHashSet<Game>(); fun add(g: Game) { head(g).let { if (ok(it)) out += it } }
         // Por orden, los que empiezan igual están juntos.
         var i = all.binarySearch { if (it.key < q) -1 else 1 }.let { -it - 1 }
-        while (i < all.size && out.size < max && all[i].key.startsWith(q)) { if (ok(all[i])) out += all[i]; i++ }
-        for (g in all) { if (out.size >= max) break; if (q in g.key && !g.key.startsWith(q) && ok(g)) out += g }
-        return out
+        while (i < all.size && out.size < max && all[i].key.startsWith(q)) add(all[i++])
+        for (g in all) { if (out.size >= max) break; if (q in g.key && !g.key.startsWith(q)) add(g) }
+        return out.toList()
     }
 }
 

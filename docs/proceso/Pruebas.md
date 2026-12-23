@@ -8,7 +8,7 @@ actualizada: 2026-12-23
 # Pruebas
 
 ## Las automáticas
-`gradle testDebugUnitTest`. Cubren lo que decide sin pantalla: reconocer juegos y temas, emparejar nombres, mezclar la nube, qué grupos salen, leer la clave, versiones, mandos, joystick derecho y marcas. `IndexTest.kt` compara cada atajo para bibliotecas grandes con la forma lenta de hacerlo.
+`gradle testDebugUnitTest`. Cubren lo que decide sin pantalla: reconocer juegos y temas, emparejar nombres, mezclar la nube, qué grupos salen, leer la clave, versiones de la app y de los juegos (`EditionsTest.kt`), mandos, joystick derecho y marcas. `IndexTest.kt` compara cada atajo para bibliotecas grandes con la forma lenta de hacerlo.
 
 `OptionsTest.kt` compara cada ajuste del menú con los que tienen de verdad los emuladores para ARM: que exista, que sus valores sean esos y que el de fábrica coincida. La lista está en `app/src/test/resources/opciones.txt` y se renueva así, con los emuladores descargados en una carpeta:
 
@@ -34,6 +34,13 @@ Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
 - **El Clásico no debe cambiar** al tocar el otro. Se comprueba con las mismas pantallas capturadas en la versión publicada y en la nueva, comparadas punto por punto: solo puede cambiar el reloj.
 - **Botones al azar.** Unos cientos de pulsaciones seguidas, sin A (para no descargar ni abrir nada) ni Start (el panel rápido puede abrir los ajustes de Android). Al acabar, el proceso tiene que ser el mismo.
 
+## Juegos de varios discos
+Que el menú diga «2 de 2» no basta: hay que mirar qué archivo tiene abierto el emulador. Se cambia de disco, se sale, se vuelve, y otra vez se mira:
+
+    adb shell 'ls -l /proc/$(pidof app.cartucho:game)/fd'
+
+Probado así en PlayStation, Dreamcast y GameCube.
+
 ## Reglas
 - **Con copias.** La colección de verdad solo se lee; se copia a la consola virtual lo que haga falta.
 - Se borra después lo que se puso para probar, y solo eso.
@@ -50,6 +57,12 @@ La versión de pruebas lleva uno (`FakeTelegram.kt`), para no necesitar una cuen
 | `lista.tsv` | tema, tamaño y nombre de cada archivo |
 | `archivos/` | los que se pueden descargar de verdad |
 | `movil` | si existe, el QR se da por leído |
+
+Sirve también para lo que no cabe o no conviene bajar: un `.rar` en partes con un `.zip` dentro, siete versiones de un mismo juego o uno de dos discos, con archivos de pocos megas.
+
+Con `cortes.tsv` (nombre y cuántas veces, separados por un tabulador) una descarga se corta a la mitad las veces que se diga.
+
+Si la consola virtual tiene una sesión de verdad, se aparta antes `no_backup/telegram/` y se devuelve después.
 
 Contesta de cien en cien, con retraso, y una vez pide esperar, como hace Telegram. No va en la versión publicada, y se comprueba antes de publicar.
 

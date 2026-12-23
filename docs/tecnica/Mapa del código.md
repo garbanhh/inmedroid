@@ -19,8 +19,10 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Model.kt` | Consolas, marcas, juegos y cómo se reconocen | [[Consolas y marcas]] |
 | `Library.kt` | Lee la carpeta de juegos | [[Biblioteca de juegos]] |
 | `Index.kt` | La biblioteca ya repartida por consolas, la búsqueda y las filas | [[Biblioteca de juegos]] |
+| `Editions.kt` | Qué archivos son el mismo juego, y el idioma y la versión de cada uno | [[Versiones de un juego]] |
+| `VersionsUi.kt` | La pantalla para elegir versión, la misma en los dos temas | [[Versiones de un juego]] |
 | `Titles.kt` | Limpia los nombres de los archivos y aprende las marcas que se repiten | [[Nombres de los juegos]] |
-| `Names.kt` | Compara nombres para encontrar la carátula y da su nombre a los de Arcade | [[Nombres de los juegos]] |
+| `Names.kt` | Compara nombres para encontrar la carátula, y da su nombre a los que lo llevan corto | [[Nombres de los juegos]] |
 | `Covers.kt`, `Art.kt` | Carátulas y fotos de las consolas | [[Carátulas]] |
 | `Emulators.kt` | Qué núcleo usa cada consola, su descarga y los ajustes que lleva siempre | [[Emuladores]] |
 | `Options.kt` | Los ajustes que se pueden elegir en cada emulador | [[Ajustes de los emuladores]] |
@@ -42,8 +44,8 @@ El código está en `app/src/main/java/app/cartucho/`.
 |---|---|
 | `app/src/debug/` | El Telegram de mentira y el aviso de tirones (`Stalls.kt`). Solo en la versión de pruebas → [[Pruebas]] |
 | `app/src/test/` | Las pruebas automáticas |
-| `app/src/main/assets/` | Las listas de nombres de carátulas y los nombres de Arcade |
+| `app/src/main/assets/` | Las listas de nombres de carátulas y los nombres de Arcade, NES y Game Gear |
 | `app/src/main/baseline-prof.txt` | Lo que Android prepara al instalar → [[D27 Preparar la app al instalarla]] |
-| `herramientas/` | Publicar, renovar listas, sacar los ajustes de los emuladores (`opciones.js`) y revisar estas notas |
+| `herramientas/` | Publicar, renovar listas (`listas.sh` y `cortos.js`), sacar los ajustes de los emuladores (`opciones.js`) y revisar estas notas |
 | `pruebas/` | Fabrica juegos de prueba propios |
 | `.github/workflows/tdlib.yml` | Fabrica TDLib en GitHub → [[D16 TDLib fabricada en GitHub]] |

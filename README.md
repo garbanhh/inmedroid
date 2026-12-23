@@ -66,6 +66,6 @@ Las imágenes no llevan la licencia del código:
 - Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set) y Dreamcast (Dreamcast-Console-Set), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, y a las de NES y Nintendo 3DS se les ha quitado el fondo.
 - Ilustración de Arcade: publicdomainq, licencia CC0, sin su fondo.
 
-Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus.
+Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus, y los nombres cortos de NES y Game Gear, de las de FinalBurn Neo.
 
 Inmedroid no tiene relación con los fabricantes de las consolas ni con los autores de los emuladores. Usa la API de Telegram, pero no es una app oficial de Telegram.

@@ -225,6 +225,7 @@ class Telegram private constructor(private val ctx: Context) {
         e !is TdError -> if (e is IOException) "Se ha cortado. Prueba otra vez." else "Algo ha fallado. Prueba otra vez."
         "API_ID" in e.text || "api_id" in e.text || "api_hash" in e.text -> "Telegram no acepta la clave. Repasa los dos datos de telegram.txt."
         "PASSWORD_HASH_INVALID" in e.text -> "Esa no es la contraseña."
+        "download has failed" in e.text -> "Se ha cortado. Prueba otra vez."
         e.wait > 0 -> "Telegram pide esperar ${if (e.wait < 90) "${e.wait} segundos" else "${e.wait / 60 + 1} minutos"} antes de seguir."
         else -> "Telegram ha contestado: ${e.text}"
     }
@@ -403,6 +404,16 @@ class Telegram private constructor(private val ctx: Context) {
         while (true) try { return t.ask(type, *p) } catch (e: TdError) { if (e.wait !in 1..900) throw e; android.util.Log.i("Cartucho", "$e"); delay(e.wait * 1000 + 500) }
     }
 
+    /** Telegram corta a veces una descarga larga. Lo que ya ha llegado no se pierde, así que se sigue desde ahí; a la tercera sin avanzar, se deja. */
+    private suspend fun fetch(t: Td, id: Int): JSONObject {
+        var tries = 0; var at = progress
+        while (true) try { return patient(t, "downloadFile", "file_id" to id, "priority" to 16, "offset" to 0, "limit" to 0, "synchronous" to true).getJSONObject("local") } catch (e: TdError) {
+            if (progress > at) { at = progress; tries = 0 }
+            if ("download has failed" !in e.text || ++tries > 3) throw e
+            android.util.Log.i("Cartucho", "descarga cortada, se sigue: $e"); delay(tries * 2000L)
+        }
+    }
+
     private suspend fun readTopics(t: Td, chat: Long): List<Topic> {
         val out = LinkedHashMap<Int, Topic>(); var a = 0; var b = 0L; var c = 0
         while (true) {
@@ -459,7 +470,7 @@ class Telegram private constructor(private val ctx: Context) {
         try {
             val g = session { t -> phase = "Descargando"; bring(t, r) }
             own(gotten + (u to g)); queue = queue - u; save(); saveGot()
-            tell("${r.game.title}: listo para jugar"); arrived(u, g.at)
+            arrived(u, g.at)
         } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "descargar ${r.game.file}", e); tell("${r.game.title}: ${explain(e)}") }
     }
 
@@ -511,7 +522,7 @@ class Telegram private constructor(private val ctx: Context) {
         val id = f.getInt("id"); fileId = id
         try {
             advance(f.getJSONObject("local").optLong("downloaded_size"))
-            val done = patient(t, "downloadFile", "file_id" to id, "priority" to 16, "offset" to 0, "limit" to 0, "synchronous" to true).getJSONObject("local")
+            val done = fetch(t, id)
             if (!done.optBoolean("is_downloading_completed")) throw IOException("descarga a medias")
             fileId = 0; before += p.size; advance(0)
             return use(File(done.getString("path"))).also { runCatching { t.ask("deleteFile", "file_id" to id) } }
@@ -537,18 +548,20 @@ class Telegram private constructor(private val ctx: Context) {
         suspend fun open(l: List<File>): Got {
             phase = "Descomprimiendo"
             val f = l[0]; val names = ArrayList<String>(); val zip = r.game.file.endsWith(".zip", true); var cia = false
-            suspend fun each(use: suspend (String, () -> InputStream) -> Unit) {
+            suspend fun each(peek: Boolean = false, act: suspend (String, () -> InputStream) -> Unit) {
+                // Algunos llevan dentro otro .zip, y el juego está en ese.
+                val use: suspend (String, () -> InputStream) -> Unit = { n, i -> if (n.endsWith(".zip", true) && !wanted(c, n)) nested(c, i(), peek, act) else act(n, i) }
                 if (r.game.file.endsWith(".rar", true)) Rar.each(l, use)
                 else if (zip) java.util.zip.ZipFile(f).use { z -> for (e in z.entries()) if (!e.isDirectory) use(e.name) { z.getInputStream(e) } }
                 else SevenZFile.builder().setFile(f).get().use { z -> while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) use(e.name) { object : InputStream() { override fun read() = z.read(); override fun read(b: ByteArray, i: Int, n: Int) = z.read(b, i, n) } } } }
             }
             try {
-                each { n, _ -> if (wanted(c, n)) names += n else if (n.endsWith(".cia", true)) cia = true }
+                each(true) { n, _ -> if (wanted(c, n)) names += n else if (n.endsWith(".cia", true)) cia = true }
                 if (names.none { Classifier.file(baseName(it), c) == c }) throw Problem(if (cia && c.id == "3ds") "viene en .cia, y ${c.emulator} necesita .3ds o .cci." else "Dentro no hay ningún juego de ${c.name}.")
                 // Con varias pistas o discos, cada juego va en su propia carpeta.
-                val to = if (names.size > 1) out.folder(r.game.file.substringBeforeLast('.')) else out
+                val to = if (names.size > 1 || ext(names[0]) in setOf("cue", "gdi", "m3u")) out.folder(r.game.file.substringBeforeLast('.')) else out
                 val at = LinkedHashMap<String, Uri>()
-                each { n, i -> if (n in names) baseName(n).let { b -> at[b] = to.put(b) { o -> i().use { flow(it, o) } } } }
+                each { n, i -> if (wanted(c, n)) baseName(n).let { b -> at[b] = to.put(b) { o -> i().use { flow(it, o) } } } }
                 val main = at.keys.filter { Classifier.file(it, c) == c }.sortedBy { listOf("m3u", "cue", "gdi").indexOf(it.substringAfterLast('.').lowercase()).let { i -> if (i < 0) 9 else i } }[0]
                 usable(c, out, at.getValue(main))
                 return Got(at.getValue(main).toString(), out.made.map { it.toString() })

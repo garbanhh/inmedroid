@@ -24,6 +24,8 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Tema «Con detalle», que se elige en Aspecto. El Clásico sigue de fábrica. → [[D33 Un tema con más detalle]]
 - Al medirlo salió un cierre al abrir, muy poco frecuente, que ya podía pasar en la 0.15. → [[Problemas y soluciones]]
 - Con las dos cosas sale la [[v0.16 Un tema con más detalle]]. Iba a esperar a las copias del mismo juego, y se decidió publicarla antes. Comprobada la actualización desde la 0.15.
+- **Un juego, todas sus versiones.** Cada juego sale una vez y al descargarlo se elige idioma y versión: de 56.025 archivos a 28.434 juegos. → [[D34 Un juego, todas sus versiones]]
+- Al probarlo salieron fallos de antes: los `.rar` en partes con la marca delante del número, los que llevan otro `.zip` dentro, las descargas que Telegram corta a medias y el cambio de disco en GameCube. → [[Problemas y soluciones]]
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]

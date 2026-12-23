@@ -187,7 +187,7 @@ private val TAB_ICONS = mapOf(Screen.HOME to "home", Screen.CONSOLES to "pad", S
     if (p.tab != null) Tabs(app, p, Modifier.weight(1f)) else Row(Modifier.weight(1f).padding(start = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         when (p) {
             Screen.GAME, Screen.LIBRARY, Screen.EMPTY, Screen.EMU, Screen.OPTIONS -> Toy(app.console.id, Modifier.size(52.dp, 39.dp), 2)
-            Screen.SEARCH -> Icon("search", l.fg, 24.dp); Screen.APP -> Icon("games", l.fg, 24.dp); Screen.COVER -> Icon("image", l.fg, 24.dp)
+            Screen.SEARCH -> Icon("search", l.fg, 24.dp); Screen.APP -> Icon("games", l.fg, 24.dp); Screen.COVER -> Icon("image", l.fg, 24.dp); Screen.VERSIONS -> Icon("cards", l.fg, 24.dp)
             Screen.CLOUD, Screen.PASS, Screen.TOPICS, Screen.TOPIC -> Icon("cloud", l.fg, 24.dp); Screen.EMUS -> Icon("pad", l.fg, 24.dp)
             Screen.UPDATE -> Icon("down", l.fg, 24.dp); Screen.CREDITS -> Icon("info", l.fg, 24.dp)
             else -> {}

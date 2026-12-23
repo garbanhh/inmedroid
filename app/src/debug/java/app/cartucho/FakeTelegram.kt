@@ -23,7 +23,7 @@ class FakeStart : ContentProvider() {
 
 /**
  * Contesta como TDLib, para probar sin cuenta. En la carpeta [dir]: «temas.txt» (un tema por línea), «lista.tsv» (tema, tamaño y nombre)
- * y, si se quiere que un archivo tenga contenido de verdad, «archivos/nombre». «movil» existe cuando ya se ha leído el código QR.
+ * y, si se quiere que un archivo tenga contenido de verdad, «archivos/nombre». «cortes.tsv» (nombre y cuántas veces) son los que se cortan a la mitad. «movil» existe cuando ya se ha leído el código QR.
  */
 class FakeTelegram(private val dir: File) : Wire {
     private val out = LinkedBlockingQueue<String>()
@@ -34,6 +34,7 @@ class FakeTelegram(private val dir: File) : Wire {
     private class F(val id: Long, val topic: Int, val size: Long, val name: String)
     private val topics by lazy { File(dir, "temas.txt").readLines().filter { it.isNotBlank() } }
     private val all by lazy { File(dir, "lista.tsv").readLines().mapIndexedNotNull { i, l -> l.split('\t').takeIf { it.size == 3 }?.let { F((i + 1) * 1048576L, it[0].toInt(), it[1].toLong(), it[2]) } }.reversed() }
+    private val cuts by lazy { HashMap<String, Int>().apply { File(dir, "cortes.tsv").takeIf { it.exists() }?.forEachLine { l -> l.split('\t').takeIf { it.size == 2 }?.let { put(it[0], it[1].toInt()) } } } }
     private val stop = HashSet<Int>()
     /** Grupos de mentira: número, nombre, cómo está en él, si tiene temas, si es público, si es canal, personas (0 = no se sabe) y las de verdad. */
     private class G(val id: Long, val name: String, val status: String, val forum: Boolean, val public: Boolean = false, val channel: Boolean = false, val count: Int = 0, val real: Int = count)
@@ -90,7 +91,7 @@ class FakeTelegram(private val dir: File) : Wire {
             "downloadFile" -> thread { val f = all.first { (it.id / 1048576).toInt() == q.getInt("file_id") }; val n = q.getInt("file_id"); synchronized(stop) { stop -= n }
                 val p = part(f).apply { parentFile!!.mkdirs() }; val real = File(dir, "archivos/${f.name}").takeIf { it.exists() }
                 RandomAccessFile(p, "rw").use { o -> val src = real?.let { RandomAccessFile(it, "r") }; val b = ByteArray(maxOf(65536, (f.size / 40).toInt())); var at = o.length(); o.seek(at); src?.seek(at)
-                    while (at < f.size) { if (synchronized(stop) { n in stop }) return@thread ok(file(f, at)); val k = minOf(b.size.toLong(), f.size - at).toInt(); src?.readFully(b, 0, k); o.write(b, 0, k); at += k; say(c, json("updateFile", "file" to file(f, at))); Thread.sleep(150) } }
+                    while (at < f.size) { if (synchronized(stop) { n in stop }) return@thread ok(file(f, at)); val left = synchronized(cuts) { cuts[f.name] ?: 0 }; if (left > 0 && at >= f.size / 2) { synchronized(cuts) { cuts[f.name] = left - 1 }; return@thread bad(400, "File download has failed or was canceled") }; val k = minOf(b.size.toLong(), f.size - at).toInt(); src?.readFully(b, 0, k); o.write(b, 0, k); at += k; say(c, json("updateFile", "file" to file(f, at))); Thread.sleep(150) } }
                 val d = File(files, "documents/${f.name}"); d.parentFile!!.mkdirs(); p.renameTo(d); ok(file(f, f.size)) }
             "cancelDownloadFile" -> { synchronized(stop) { stop += q.getInt("file_id") }; ok() }
             "deleteFile" -> { val f = all.first { (it.id / 1048576).toInt() == q.getInt("file_id") }; part(f).delete(); File(files, "documents/${f.name}").delete(); ok() }

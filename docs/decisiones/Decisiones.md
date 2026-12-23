@@ -48,6 +48,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D17 Qué grupos de Telegram se enseñan]]
 - [[D18 Descomprimir al descargar]]
 - [[D19 Los 3DS cifrados no se abren]]
+- [[D34 Un juego, todas sus versiones]]
 
 ## Rendimiento
 - [[D26 La biblioteca repartida de antemano]]

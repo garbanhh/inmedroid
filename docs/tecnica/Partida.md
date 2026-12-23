@@ -12,6 +12,7 @@ actualizada: 2026-12-23
 - `.zip` y `.7z` se descomprimen a la memoria de la app.
 - Los discos **no se copian**: se leen donde están, con los archivos huecos del [[Puente]].
 - `.cue`, `.gdi` y `.m3u`: se buscan los archivos que nombran, aunque estén en otra carpeta. Si falta uno, se dice cuál.
+- **Un juego en varios discos sin `.m3u`:** `Loader` hace la lista en la memoria de la app y abre todos los discos a la vez, para cambiarlos en el menú de la partida. Cada partida guardada recuerda qué disco estaba puesto. En GameCube se espera un segundo a que entre antes de cargarla. → [[D34 Un juego, todas sus versiones]]
 - En Arcade se añaden la BIOS de la placa y el juego original del que deriva.
 - Un juego de 3DS cifrado se avisa antes de intentarlo.
 

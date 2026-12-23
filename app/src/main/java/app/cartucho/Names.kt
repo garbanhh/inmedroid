@@ -2,8 +2,8 @@ package app.cartucho
 
 import kotlin.math.ln
 
-/** Nombre de verdad de los juegos de Arcade, cuyos archivos se llaman «sf2» o «kof96». Sale de las listas de FinalBurn Neo y MAME. */
-object Arcade {
+/** Nombre de verdad de los juegos cuyos archivos van en corto: «sf2» o «kof96». Sale de las listas de FinalBurn Neo y MAME. */
+open class ShortNames {
     class Entry(val parent: String, val name: String)
     @Volatile private var all: Map<String, Entry> = emptyMap()
     val ready get() = all.isNotEmpty()
@@ -12,14 +12,33 @@ object Arcade {
     fun load(lines: Sequence<String>) { all = lines.mapNotNull { l -> l.split('\t').takeIf { it.size == 3 }?.let { it[0] to Entry(it[1], it[2]) } }.toMap(HashMap(16000)) }
     /** La lista es larga y casi nunca hace falta: se lee la primera vez que se pregunta por un juego. */
     @Volatile var source: (() -> Unit)? = null
-    private fun entry(file: String): Entry? {
+    protected fun entry(file: String): Entry? {
         if (source != null) synchronized(this) { source?.let { source = null; runCatching(it) } }
         return all[file.substringBeforeLast('.').lowercase()]
     }
     fun title(file: String) = entry(file)?.let { bare(it.name).substringBefore(" / ") }
+    /** No sale de ningún otro: es la variante principal. */
+    fun first(file: String) = entry(file)?.parent?.isEmpty() == true
     /** Su nombre y el del juego original, por si solo hay carátula de ese. */
     fun names(file: String) = entry(file)?.let { listOfNotNull(it.name, all[it.parent]?.name) }.orEmpty()
 }
+
+/** Los de Arcade, todos. */
+object Arcade : ShortNames()
+/** Algunas colecciones llaman igual a los de Game Gear y NES: «aliensynj». Aquí van con su consola delante: «gg/aliensynj». */
+object Pocket : ShortNames() {
+    private val HAS = setOf("gg", "nes")
+    /** El nombre entero, con sus señas; null si no es uno de estos. Los prototipos van numerados y no están en la lista: «tazmarsp12». */
+    fun full(base: String, console: String): String? {
+        if (console !in HAS || base.length < 2 || !base.all { it in 'a'..'z' || it in '0'..'9' }) return null
+        entry("$console/$base.")?.let { return it.name }
+        val n = base.trimEnd { it in '0'..'9' }; if (!n.endsWith('p')) return null
+        val e = entry("$console/$n.") ?: entry("$console/${n.dropLast(1)}.") ?: return null
+        return bare(e.name) + (e.name.substringAfter('(', "").substringBefore(')').split(", ").filter { it != "Prototype" }.joinToString(", ").let { if (it.isEmpty()) "" else " ($it)" }) + " (Proto ${base.drop(n.length).trimStart('0')})"
+    }
+}
+/** El nombre de un archivo con sus señas entre paréntesis, sea cual sea la forma en que venga escrito. */
+internal fun labelOf(file: String, console: String): String = file.substringBeforeLast('.').let { b -> Pocket.full(Marks.strip(b), console) ?: tidy(b) }
 
 private val TAGS = Regex("""\s*[(\[][^)\]]*[)\]]""")
 private val DROP = Regex("""['’.]""")

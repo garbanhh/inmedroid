@@ -12,7 +12,14 @@ class Console(
 )
 
 /** [key] es el título en mayúsculas y sin acentos: sirve para ordenar y buscar rápido entre miles de juegos. */
-data class Game(val console: String, val title: String, val uri: String, val file: String, val key: String = plain(title))
+data class Game(val console: String, val title: String, val uri: String, val file: String, val key: String = plain(title)) {
+    /** De qué juego es una versión: ver [bond]. Se calcula la primera vez que hace falta, o viene de la lista preparada. */
+    @Volatile var bond = 0L
+        get() { if (field == 0L) field = bond(console, key); return field }
+    /** Lo que interesa esta versión, menos cuanto más: ver [Edition.rank]. */
+    @Volatile var rank = -1
+        get() { if (field < 0) field = Edition.of(this).rank; return field }
+}
 
 private val MARKS = Regex("\\p{M}")
 fun plain(s: String): String {
@@ -81,13 +88,13 @@ val CONSOLES = listOf(
         emptySet(), setOf("cue", "chd", "pbp", "m3u", "iso"), setOf("ps1", "psx", "ps", "psone", "playstation", "sonyplaystation", "playstation1")),
     Console("dc", "Dreamcast", "DREAMCAST", "Dreamcast", 0xFFC65A1C, 0xFF6F2F0A, 1f, "Flycast",
         "Activo, abierto y con muy buena compatibilidad.",
-        setOf("gdi", "cdi"), setOf("chd", "cue"), setOf("dc", "dreamcast", "segadreamcast")),
+        setOf("gdi", "cdi"), setOf("chd", "cue", "m3u"), setOf("dc", "dreamcast", "segadreamcast")),
     Console("gc", "GameCube y Wii", "GAMECUBE", "GameCube", 0xFF5148AD, 0xFF2B2568, .71f, "Dolphin",
         "No tiene rival. Necesita una consola potente.",
-        setOf("rvz", "gcm", "wbfs", "wia", "dol"), setOf("iso", "ciso"), setOf("gc", "gamecube", "ngc", "wii", "nintendogamecube", "nintendowii")),
+        setOf("rvz", "gcm", "wbfs", "wia", "dol"), setOf("iso", "ciso", "m3u"), setOf("gc", "gamecube", "ngc", "wii", "nintendogamecube", "nintendowii")),
     Console("ps2", "PlayStation 2", "PS2", "PS2", 0xFF2B4A9B, 0xFF14265A, .71f, "ARMSX2",
         "Es el que sigue en desarrollo. Necesita una consola potente y la BIOS de tu PS2.",
-        emptySet(), setOf("iso", "chd"), setOf("ps2", "playstation2", "sonyplaystation2")),
+        emptySet(), setOf("iso", "chd", "m3u"), setOf("ps2", "playstation2", "sonyplaystation2")),
     Console("nds", "Nintendo DS", "DS", "Nintendo DS", 0xFF187F80, 0xFF0C4E50, 1.12f, "melonDS DS",
         "Abierto y mantenido. DraStic ya no se desarrolla.",
         setOf("nds"), ZIP, setOf("nds", "ds", "nintendods")),
@@ -132,7 +139,7 @@ object Classifier {
     fun title(file: String, console: String = ""): String {
         if (console == "arcade") Arcade.title(file)?.let { return it }
         val base = file.substringBeforeLast('.')
-        val clean = unbracket(tidy(base)).replace(" _ ", " & ").replace('_', ' ').trim()
+        val clean = unbracket(labelOf(file, console)).replace(" _ ", " & ").replace('_', ' ').trim()
         return clean.ifEmpty { base }
     }
 }

@@ -34,5 +34,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.14 Ajustes de cada emulador]] | 23-12-2026 | Pestañas de ajustes en cada consola |
 | [[v0.15 Miles de juegos bien puestos]] | 23-12-2026 | Títulos limpios y menos memoria con 110.000 archivos |
 | [[v0.16 Un tema con más detalle]] | 23-12-2026 | Tema «Con detalle» en Aspecto |
+| [[v0.17 Un juego, todas sus versiones]] | 23-12-2026 | Cada juego sale una vez y se elige versión |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

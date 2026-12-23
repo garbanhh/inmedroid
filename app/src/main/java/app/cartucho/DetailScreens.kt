@@ -137,7 +137,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.light(at: Offset, r
     }) {
         Case(app, g, h, w, Modifier.align(Alignment.BottomCenter).padding(bottom = board * .47f).graphicsLayer { scaleX = grow; scaleY = grow; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) }, app.coverCut)
         extra()
-        if (g.uri in app.favs) Tag(Modifier.align(Alignment.BottomStart).padding(6.dp)) { Icon("heart", HEART, 15.dp, full = true) }
+        if (app.liked(g)) Tag(Modifier.align(Alignment.BottomStart).padding(6.dp)) { Icon("heart", HEART, 15.dp, full = true) }
         if (g.remote) Tag(Modifier.align(Alignment.TopEnd).padding(6.dp)) { Waiting(app, g, Color.White, 15.dp) }
     }
 }
@@ -336,7 +336,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
             Fit(g.title, Modifier.padding(bottom = 4.dp).heightIn(max = 50.dp), 26.sp, 17.sp, lines = 2)
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Bead(null, "${number(l.place(g) + 1)} de ${number(l.size)}")
-                val p = app.played[g.uri]; if (g.remote) Bead("cloud", app.cloud.remotes[g.uri]?.let { size(it.size) } ?: "En la nube") else if (p != null) Bead("clock", since(p)) else Bead(null, "Sin jugar")
+                val p = app.playedOf(g); if (g.remote) Bead("cloud", cloudy(app, g)) else if (p != null) Bead("clock", since(p)) else Bead(null, "Sin jugar")
             }
         }
     }
@@ -370,7 +370,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
                 Box(Modifier.padding(bottom = 8.dp).spot(app, gid(g), 4.dp, 5.dp, true, tap = false)) {
                     Case(app, g, w.height - 17.dp, cell - 14.dp, cut = w.cut, on = { app.sel == gid(g) })
                     if (g.remote) Tag(Modifier.align(Alignment.BottomEnd).offset(3.dp, (-2).dp)) { Waiting(app, g, Color.White, 15.dp) }
-                    if (g.uri in app.favs) Tag(Modifier.align(Alignment.BottomStart).offset((-3).dp, (-2).dp)) { Icon("heart", HEART, 15.dp, full = true) }
+                    if (app.liked(g)) Tag(Modifier.align(Alignment.BottomStart).offset((-3).dp, (-2).dp)) { Icon("heart", HEART, 15.dp, full = true) }
                 }
             }
         }
@@ -401,7 +401,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
                     Row(Modifier.fillMaxWidth().height(h).tap(app, gid(g)).drawBehind { if (on) { val a = look.accent; val q = CornerRadius(11.dp.toPx())
                         if (inside) drawRoundRect(Brush.verticalGradient(listOf(mix(a, Color.White, .16f), a)), cornerRadius = q) else drawRoundRect(a.copy(alpha = .6f), cornerRadius = q) } }.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         T(g.title, Modifier.weight(1f), 18.sp, if (on) FontWeight.Bold else FontWeight.Normal, if (on) Color.White else look.mut)
-                        if (g.uri in app.favs) Icon("heart", HEART, 16.dp, full = true)
+                        if (app.liked(g)) Icon("heart", HEART, 16.dp, full = true)
                         if (g.remote) Waiting(app, g, if (on) Color.White else look.mut, 19.dp)
                     }
                 }
@@ -410,14 +410,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
         }
         val g = l.getOrNull(i.value) ?: return@Row; val cut = bigCut()
         Ahead(app, remember(l, i.value) { listOf(1, 2, -1, 3, 4).mapNotNull { l.getOrNull(i.value + it) } }, cut)
-        val a = art(app, g, cut); val fav = g.uri in app.favs
+        val a = art(app, g, cut); val fav = app.liked(g)
         Shell(g.console, Modifier.weight(.93f).fillMaxHeight(), under = { if (a != null) haze(a, .28f, .5f) }) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)) { val wide = maxWidth; val tall = maxHeight
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Case(app, g, tall - 140.dp, wide - 30.dp, cut = cut, on = { true }) }
                     // En la lista los nombres largos se cortan: aquí tiene que caber entero.
                     Fit(g.title, Modifier.padding(top = 8.dp).heightIn(max = 48.dp), 21.sp, 15.sp, lines = 3, align = TextAlign.Center)
-                    Row(Modifier.padding(top = 5.dp, bottom = 10.dp)) { val p = app.played[g.uri]; if (g.remote) Fact("cloud", app.cloud.remotes[g.uri]?.let { size(it.size) } ?: "En la nube", 16.sp) else Fact("clock", p?.let(::since) ?: "Sin jugar", 16.sp) }
+                    Row(Modifier.padding(top = 5.dp, bottom = 10.dp)) { val p = app.playedOf(g); if (g.remote) Fact("cloud", cloudy(app, g), 16.sp) else Fact("clock", p?.let(::since) ?: "Sin jugar", 16.sp) }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Go(app, g, 44.dp); Button(app, "fav", "", "heart", tint = if (fav) HEART else null, full = fav, h = 44.dp) }
                 }
             }
@@ -425,13 +425,16 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
     }
 }
 
+/** De un juego de la nube, cuántas versiones hay para elegir; si solo hay una, lo que ocupa. */
+private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1 && app.turn(g) < 0) "$n versiones" else app.cloudSize(g)?.let(::size) ?: "En la nube" }
+
 /** El botón principal de un juego: jugar o, si está en la nube, descargarlo. */
-@Composable private fun Go(app: App, g: Game, h: Dp = 48.dp) { val on = g.uri in app.cloud.queue; Button(app, "play", if (!g.remote) "Jugar" else if (on) "Cancelar" else "Descargar", if (!g.remote) "play" else if (on) "stop" else "down", true, full = !g.remote || on, h = h) }
+@Composable private fun Go(app: App, g: Game, h: Dp = 48.dp) { val on = app.turn(g) >= 0; Button(app, "play", if (!g.remote) "Jugar" else if (on) "Cancelar" else "Descargar", if (!g.remote) "play" else if (on) "stop" else "down", true, full = !g.remote || on, h = h) }
 
 // ---- La ficha de un juego ----
 
 @Composable internal fun Card(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val g = app.game ?: return@BoxWithConstraints; val c = consoleOf(g); val cut = bigCut(); val a = art(app, g, cut); val fav = g.uri in app.favs; val q = app.cloud.queue.indexOf(g.uri)
+    val g = app.game ?: return@BoxWithConstraints; val c = consoleOf(g); val cut = bigCut(); val a = art(app, g, cut); val fav = app.liked(g); val q = app.turn(g)
     val left = maxWidth * .39f; val tall = maxHeight - 90.dp
     Shell(c.id, Modifier.fillMaxSize(), under = { if (a != null) haze(a, .28f, .5f) }) {
         Toy(c.id, Modifier.align(Alignment.TopEnd).offset(34.dp, (-20).dp).size(400.dp, 300.dp).alpha(.16f), shade = 0f)
@@ -439,7 +442,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
         // Al entrar, la caja se gira hacia uno.
         val t = remember(g.uri.takeIf { false }) { Animatable(0f) }; LaunchedEffect(Unit) { t.animateTo(1f, tween(420, easing = EASE)) }
         Box(Modifier.padding(start = 16.dp, top = 20.dp).size(left, tall).graphicsLayer { alpha = t.value; rotationY = (1 - t.value) * -38; translationX = (1 - t.value) * -30.dp.toPx(); cameraDistance = 12f }, Alignment.Center) {
-            Case(app, g, tall - 12.dp, left - 14.dp, cut = cut, deep = true, filled = if (g.remote) ({ if (app.cloud.queue.firstOrNull() == g.uri) app.cloud.progress else 0f }) else null)
+            Case(app, g, tall - 12.dp, left - 14.dp, cut = cut, deep = true, filled = if (g.remote) ({ if (app.turn(g) == 0) app.cloud.progress else 0f }) else null)
         }
         Column(Modifier.padding(start = left + 36.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(tall), Arrangement.Center) {
             val busy = q >= 0
@@ -448,23 +451,25 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
                 Toy(c.id, Modifier.size(42.dp, 32.dp), 8); T(c.name, size = 18.sp, w = FontWeight.Bold, c = Color.White)
             }
             Row(Modifier.padding(top = if (busy) 10.dp else 16.dp).fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-                val p = app.played[g.uri]; val r = app.cloud.remotes[g.uri]
-                if (g.remote) { Datum("cloud", "Está en", "la nube", 1f); Datum("chip", "Ocupa", r?.let { size(it.size) } ?: "—", 1f) }
+                val p = app.playedOf(g); val n = app.versionCount(g)
+                if (g.remote) { Datum("cloud", "Está en", "la nube", 1f); if (n > 1 && !busy) Datum("cards", "Para elegir", "$n versiones", 1f) else Datum("chip", "Ocupa", app.cloudSize(g)?.let(::size) ?: "—", 1f) }
                 else { Datum("clock", "Jugado", p?.let(::since) ?: "nunca", 1.06f); Datum("play", "Partidas", "${p?.times ?: 0}", 1.06f, true); weigh(app, g)?.let { Datum("chip", "Ocupa", it, .88f) } }
             }
             if (q == 0) {
                 Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x73000000)).drawBehind { val v = app.cloud.progress; drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8FF0AA), Color(0xFF3FB565))), size = Size(size.width * v, size.height), cornerRadius = CornerRadius(6.dp.toPx())) })
-                Row(Modifier.padding(top = 5.dp), Arrangement.spacedBy(8.dp)) { val all = app.cloud.remotes[g.uri]?.size ?: 0; T("${(app.cloud.progress * 100).toInt()} %", Modifier.widthIn(min = 48.dp), 17.sp, FontWeight.Bold, Color.White, shade = true); T("${app.cloud.phase} • ${size(all)}", size = 17.sp, c = Color.White, shade = true) }
+                Row(Modifier.padding(top = 5.dp), Arrangement.spacedBy(8.dp)) { val all = app.cloudSize(g) ?: 0; T("${(app.cloud.progress * 100).toInt()} %", Modifier.widthIn(min = 48.dp), 17.sp, FontWeight.Bold, Color.White, shade = true); T("${app.doing(g)} • ${size(all)}", size = 17.sp, c = Color.White, shade = true) }
             } else if (q > 0) Box(Modifier.padding(top = 12.dp)) { Fact("clock", "Espera su turno: es el ${q + 1}º", 17.sp) }
         }
         Row(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 17.dp), Arrangement.spacedBy(10.dp)) {
-            Go(app, g); Button(app, "fav", "Favorito", "heart", tint = if (fav) HEART else null, full = fav); Button(app, "cover", "Carátula", "image")
+            // Con el de versiones no caben todos con su nombre: el corazón y la imagen se entienden solos.
+            val more = app.choosy(g)
+            Go(app, g); if (more) Button(app, "versions", "Versiones", "cards"); Button(app, "fav", if (more) "" else "Favorito", "heart", tint = if (fav) HEART else null, full = fav); Button(app, "cover", if (more) "" else "Carátula", "image")
             if (app.cloud.canDrop(g.uri)) Button(app, "drop", "", "trash")
         }
     }
 }
-/** Lo que ocupa un juego que está en la consola. Se mira una vez, aparte. */
-@Composable private fun weigh(app: App, g: Game): String? { var n by remember(g.uri) { mutableStateOf<Long?>(null) }; LaunchedEffect(g.uri) { n = app.weightOf(g) }; return n?.takeIf { it > 0 }?.let(::size) }
+/** Lo que ocupa un juego que está en la consola. Se mira aparte, y otra vez si llega o se quita alguno de sus discos. */
+@Composable private fun weigh(app: App, g: Game): String? { var n by remember(g.uri) { mutableStateOf<Long?>(null) }; LaunchedEffect(g.uri, app.copies(g)) { n = app.weightOf(g) }; return n?.takeIf { it > 0 }?.let(::size) }
 
 @Composable private fun RowScope.Datum(icon: String, a: String, b: String, part: Float, full: Boolean = false) = Column(Modifier.weight(part).clip(RoundedCornerShape(13.dp)).background(Color(0x5C000000)).padding(start = 9.dp, end = 6.dp, top = 9.dp, bottom = 10.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, Color(0xD6FFFFFF), 16.dp, full = full); T(a, size = 15.sp, c = Color(0xD6FFFFFF)) }
@@ -601,7 +606,7 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
     "quick" -> Strip(app, id, "tune", "Ajustes rápidos", "Wifi, volumen y brillo", c)
     "sys" -> Strip(app, id, "phone", "Ajustes de Android", "Cuentas, memoria…", c)
     "folder" -> Strip(app, id, "folder", "Carpeta de juegos", app.folder?.let { android.net.Uri.decode(it).substringAfterLast(':').ifEmpty { "Toda la memoria" } } ?: "Sin elegir", c)
-    "rescan" -> Strip(app, id, "refresh", "Buscar juegos nuevos", if (app.scanning) "Buscando…" else count(app.games.size), c)
+    "rescan" -> Strip(app, id, "refresh", "Buscar juegos nuevos", if (app.scanning) "Buscando…" else count(app.titles.size), c)
     "covers" -> Strip(app, id, "refresh", "Buscar las que faltan", app.covers.trouble.ifEmpty { if (app.covers.left > 0) "Quedan ${number(app.covers.left)}" else "${number(app.covers.got)} de ${number(app.games.size)}" }, c)
     "cloud" -> Strip(app, id, "cloud", "Telegram", app.cloud.group?.name ?: "Sin conectar", c, dot = app.cloud.group != null)
     "emus" -> Strip(app, id, "pad", "Emuladores", if (app.updates.isNotEmpty()) "Hay novedades" else app.missingCores().size.let { if (it == 0) "Todos instalados" else "Faltan $it por instalar" }, c, dot = app.updates.isEmpty() && app.missingCores().isEmpty())

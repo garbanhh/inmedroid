@@ -19,7 +19,7 @@ Arriba hay cinco pestañas: **Inicio, Consolas, Favoritos, Apps y Ajustes**, má
 | X | En Inicio y Favoritos, buscar. En una consola, cambia entre carátulas y lista. En Consolas, juego al azar |
 | Y | Favorito. En Consolas, cambia entre todos los juegos, los instalados y los de la nube |
 | L1 / R1 | Pestaña o consola anterior y siguiente |
-| L2 / R2 | Salta a la letra anterior o siguiente en listas largas |
+| L2 / R2 | Salta a la letra anterior o siguiente en listas largas. En las versiones de un juego, de apartado en apartado |
 | Start | Panel rápido: wifi, Bluetooth, volumen, brillo y modo avión |
 | Select | Vuelve a Inicio |
 
@@ -29,6 +29,7 @@ Dentro de un juego los botones son del juego: ver [[Partida]].
 - **Inicio.** El último juego en grande, los siguientes debajo, «Al azar», «Favoritos», las partidas de las dos últimas semanas y el espacio: lo que queda, lo que ocupan los juegos y lo que ocupan las carátulas.
 - **Consolas.** A la izquierda, la lista de marcas; a la derecha, las fotos de sus consolas. Al entrar en una marca, la lista pasa a ser la de sus consolas y a la derecha salen los juegos. Un paso más a la derecha y ya se eligen. → [[D21 Menú por marcas]]
 - **Ficha de un juego.** Jugar o descargar, favorito, cambiar la carátula y quitarlo de la consola si vino de la nube.
+- **Versiones de un juego.** Sale al descargar un juego que tiene varias, y con el botón «Versiones» de su ficha cuando ya se tiene alguna. A descarga o juega, X la quita de la consola. → [[D34 Un juego, todas sus versiones]]
 - **Favoritos**, con un filtro por consola.
 - **Apps.** Las de Android, por nombre o por uso. Con Y se ocultan.
 - **Ajustes.** Secciones a la izquierda y sus opciones a la derecha: Consola, Juegos, Nube, Carátulas, Aspecto, Apps e Información.

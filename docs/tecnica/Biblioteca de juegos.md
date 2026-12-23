@@ -13,17 +13,18 @@ actualizada: 2026-12-23
 1. Por la carpeta: `SNES`, `Super Nintendo` y `sfc` son lo mismo (`aliases` en `Model.kt`).
 2. Por la extensión, si es exclusiva de una consola. Ver [[Consolas y marcas]].
 
-El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se limpia: [[Nombres de los juegos]]. En Arcade sale de una lista: `dkong` es «Donkey Kong».
+El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se limpia: [[Nombres de los juegos]]. En Arcade sale de una lista: `dkong` es «Donkey Kong». En NES y Game Gear, también, si el nombre es de los cortos.
 
 ## Casos que se cuidan
-- **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta.
+- **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta. Sin `.m3u` también sale una vez, y los discos se pasan juntos al emulador (`Loader` fabrica la lista) en PlayStation, PlayStation 2, Dreamcast, GameCube y Wii.
+- **Varias versiones:** el juego sale una vez. → [[Versiones de un juego]]
 - **Carpeta BIOS:** no se busca ningún juego dentro.
 - **BIOS de placas de Arcade** entre los juegos: no salen en la lista.
 - **Una sola consola:** se puede elegir directamente su carpeta.
 - **Colecciones de Batocera y parecidas:** sus imágenes, vídeos y fichas no cuentan como juegos ni suman en el espacio.
 
 ## La lista en memoria
-`Index` reparte los juegos por consolas, y aparte los instalados y los de la nube. Se rehace en segundo plano cuando cambia la lista, nunca al pulsar un botón. → [[D26 La biblioteca repartida de antemano]]
+`Index` deja un archivo por juego ([[Versiones de un juego]]) y reparte los juegos por consolas, y aparte los instalados y los de la nube. Se rehace en segundo plano cuando cambia la lista, nunca al pulsar un botón. → [[D26 La biblioteca repartida de antemano]]
 
 - `place` dice el puesto de un juego buscando por mitades.
 - `search` encuentra primero los que empiezan por lo escrito, y después los que lo llevan por el medio.

@@ -3,8 +3,8 @@
 // 1. Los juegos de disco pesan varios gigas y Android solo nos los da ya abiertos, sin una ruta que el emulador pueda usar.
 //    Se le da la ruta de un archivo hueco del mismo tamaño y, en cuanto lo abre, se cambia por el juego de verdad (solo lectura).
 // 2. Algunos emuladores dejan activos ajustes gráficos con los que LibretroDroid pinta la pantalla en negro. Se quitan antes de pintar.
-// 3. LibretroDroid no hace tres cosas que sí hace RetroArch y con las que cuentan los emuladores grandes:
-//    decirles qué mandos hay, darles una pantalla fija donde dibujar imágenes de cualquier tamaño y seguir los cambios de 60 a 50 imágenes por segundo.
+// 3. LibretroDroid no hace cuatro cosas que sí hace RetroArch y con las que cuentan los emuladores grandes: decirles qué mandos hay,
+//    darles una pantalla fija donde dibujar imágenes de cualquier tamaño, seguir los cambios de 60 a 50 imágenes por segundo y cambiar de disco en todos.
 //
 // Para todo ello se sustituyen unas pocas funciones en la tabla de enlaces (GOT) de cada biblioteca.
 #include <android/log.h>
@@ -85,9 +85,11 @@ typedef struct {
     int type; void (*reset)(void); uintptr_t (*screen)(void); void *(*proc)(const char *); bool depth, stencil, bottom_left; unsigned major, minor;
 } HwRender;
 enum { GLES2 = 2, GLES3 = 4, GLES_VERSION = 5 };
+#define SET_DISKS 13
 #define SET_HW_RENDER 14
 #define SET_AV_INFO 32
 #define SET_GEOMETRY 37
+#define SET_DISKS_EXT 58
 #define DRAWN ((const void *) -1)
 #define JOYPAD 1
 
@@ -145,6 +147,8 @@ static bool hw_render(HwRender *h) {
 
 static bool my_env(unsigned cmd, void *data) {
     if (cmd == SET_HW_RENDER && data) return hw_render(data);
+    // Dolphin solo ofrece cambiar de disco de la forma moderna, que LibretroDroid no conoce. Empieza por lo mismo que la antigua.
+    if (cmd == SET_DISKS_EXT && data) return core.env(SET_DISKS, data);
     if ((cmd != SET_AV_INFO && cmd != SET_GEOMETRY) || !data) return core.env(cmd, data);
     AvInfo i = {0}; i.g = *(const Geometry *) data;
     if (cmd == SET_AV_INFO) { i = *(const AvInfo *) data; if (i.t.fps > 1) core.now = i.t.fps; }

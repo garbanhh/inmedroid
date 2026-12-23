@@ -80,6 +80,9 @@ class PlayActivity : ComponentActivity() {
     val items get() = if (error.isNotEmpty()) listOf("exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "emu".takeIf { main.alt != null }, "reset", "exit")
 
     private var frames = 0
+    /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
+    private var busy = 0
+    private var waiting = false
     private var state: ByteArray? = null
     private var shot: Bitmap? = null
     private var sram: ByteArray? = null
@@ -100,7 +103,7 @@ class PlayActivity : ComponentActivity() {
         if (!available(core)) return fail(noEmulator(console))
         lifecycleScope.launch {
             try {
-                val g = withContext(Dispatchers.IO) { Loader(this@PlayActivity, console, core, Uri.parse(intent.getStringExtra("uri")), file) { progress = it }.load() }
+                val g = withContext(Dispatchers.IO) { Loader(this@PlayActivity, console, core, Uri.parse(intent.getStringExtra("uri")), file, (intent.getStringArrayExtra("names").orEmpty() zip intent.getStringArrayExtra("discs").orEmpty().map(Uri::parse))) { progress = it }.load() }
                 progress = null; loaded = g; start(g)
             } catch (e: Problem) { fail(e.message!!) } catch (e: Exception) { android.util.Log.e("Cartucho", "carga", e); fail("No se puede leer el juego. ¿Está puesta la tarjeta?") }
         }
@@ -201,7 +204,7 @@ class PlayActivity : ComponentActivity() {
         if (!Cores(this).has(other)) return say("${other.name} no está instalado. Actualiza el emulador en Ajustes")
         val v = game; game = null; owner.reg.currentState = Lifecycle.State.STARTED
         if (v != null) root.removeView(v); owner.reg.currentState = Lifecycle.State.DESTROYED; owner = Owner()
-        discs = 0; inserted = 0; frames = 0; state = null; shot = null; sram = null; menu = false; error = ""; speed = 1
+        discs = 0; inserted = 0; frames = 0; busy = 0; waiting = false; state = null; shot = null; sram = null; menu = false; error = ""; speed = 1
         use(other); prefs.edit { putBoolean(altKey, other !== main) }
         slot = (1..SLOTS).maxByOrNull { slotFile(it).lastModified() } ?: 1; saves++
         say("Abriendo con ${other.name}…"); start(loaded)
@@ -312,7 +315,12 @@ class PlayActivity : ComponentActivity() {
 
     private fun discKey(n: String) = "disc_${console.id}/${base.name}.$n"
     private fun keepDisc(n: String) { if (discs > 1) prefs.edit { putInt(discKey(n), inserted) } }
-    private fun insert(i: Int) { if (discs > 1 && i != inserted && i in 0 until discs) { game?.changeDisk(i); inserted = i } }
+    private fun insert(i: Int) { if (discs > 1 && i != inserted && i in 0 until discs) { game?.changeDisk(i); inserted = i; if (console.id == "gc") busy = frames + SPIN } }
+    /** Dolphin mete el disco un segundo de juego después de pedírselo. Si en ese momento se carga una partida, se queda sin ninguno. */
+    private fun settled(f: () -> Unit) {
+        if (frames >= busy) return f()
+        val v = game; waiting = true; lifecycleScope.launch { while (game === v && frames < busy) delay(16); if (game === v) { waiting = false; f() } }
+    }
 
     /** Pone la partida automática en un hueco libre, para que no la pise la siguiente. Devuelve cuál. */
     private fun aside(f: File): Int? {
@@ -330,14 +338,17 @@ class PlayActivity : ComponentActivity() {
             return say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "La última partida no se pudo abrir. Está en el hueco $free")
         }
         trying().writeText("x".repeat(tries + 1)); insert(prefs.getInt(discKey("auto"), inserted))
-        if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) return say("Sigues donde lo dejaste")
-        trying().delete(); val free = aside(f)
-        say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "Con estos ajustes no se puede seguir la partida. Está en el hueco $free")
+        settled {
+            if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) say("Sigues donde lo dejaste") else {
+                trying().delete(); val free = aside(f)
+                say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "Con estos ajustes no se puede seguir la partida. Está en el hueco $free")
+            }
+        }
     }
 
     private fun capture() {
         val v = game ?: return
-        if (frames < WARM) return
+        if (frames < WARM || waiting) return // Esperando, aún no se ha vuelto a la partida: guardar ahora la pisaría.
         state = runCatching { v.serializeState() }.getOrNull()?.takeIf { it.isNotEmpty() }; keepSram()
     }
 
@@ -354,8 +365,7 @@ class PlayActivity : ComponentActivity() {
         val f = slotFile(slot); if (!f.exists()) return say("El hueco $slot está vacío")
         writer?.join(); val d = prefs.getInt(discKey("$slot"), inserted)
         playing {
-            insert(d)
-            say(if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) "Partida cargada" else "No se ha podido cargar esta partida")
+            insert(d); settled { say(if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) "Partida cargada" else "No se ha podido cargar esta partida") }
         }
     }
 
@@ -367,7 +377,7 @@ class PlayActivity : ComponentActivity() {
     fun toggleMenu() { if (error.isNotEmpty()) return exit(); if (!menu) openMenu() else if (board!!.pick >= 0) board!!.press(Key.B) else close() }
 
     private fun openMenu() {
-        val v = game; if (v == null || frames < WARM || menu) { if (v == null) exit(); return }
+        val v = game; if (v == null || frames < WARM || frames < busy || menu) { if (v == null) exit(); return }
         release(); capture()
         val w = 480; val small = Bitmap.createBitmap(w, (w * v.height / v.width).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         shake(0f); board!!.open(); sel = 0; disc = inserted; menu = true
@@ -541,6 +551,8 @@ class PlayActivity : ComponentActivity() {
         const val SLOTS = 4
         /** Fotogramas que se dejan pasar antes de tocar la partida: algunos núcleos aún no están listos. */
         private const val WARM = 10
+        /** Imágenes que se espera a que entre un disco: algo más de un segundo, también a 50 por segundo. */
+        private const val SPIN = 80
         /** Fotogramas que tiene que aguantar un juego con unos ajustes nuevos para darlos por buenos. */
         private const val PROOF = WARM + 180
         private fun shaderOf(v: String?) = when (v) { "soft" -> ShaderConfig.Default; "edge" -> ShaderConfig.CUT2(); "crt" -> ShaderConfig.CRT; "lcd" -> ShaderConfig.LCD; else -> ShaderConfig.Sharp }

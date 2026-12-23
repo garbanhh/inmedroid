@@ -52,7 +52,7 @@ internal fun biosFor(console: String, file: String): String? {
     }
 }
 
-class Loader(private val ctx: Context, private val console: Console, private val core: Core, private val uri: Uri, private val name: String, private val progress: (Float) -> Unit) {
+class Loader(private val ctx: Context, private val console: Console, private val core: Core, private val uri: Uri, private val name: String, private val discs: List<Pair<String, Uri>> = emptyList(), private val progress: (Float) -> Unit) {
     private val cr = ctx.contentResolver
     private val dir = File(ctx.cacheDir, "juego").apply { deleteRecursively(); mkdirs() }
 
@@ -72,25 +72,27 @@ class Loader(private val ctx: Context, private val console: Console, private val
             throw Problem("Este juego está cifrado: conserva la protección original de Nintendo, y ${console.emulator} solo abre los que no la llevan. No tiene que ver con que viniera comprimido.")
         if (!core.stream && !core.link) return Loaded(copy(uri, name).path)
         // Los discos no se copian: pueden ocupar más de 1 GB.
-        val out = LinkedHashMap<String, () -> ParcelFileDescriptor?>(); val near = Library.Near(cr, uri)
-        fun add(n: String, u: Uri, at: List<String>) {
+        val out = LinkedHashMap<String, () -> ParcelFileDescriptor?>()
+        fun add(n: String, u: Uri, near: Library.Near, at: List<String> = near.start) {
             if (n in out) return
             out[n] = { cr.openFileDescriptor(u, "r") }
             // Algunos juegos protegidos llevan al lado un .sbi con el mismo nombre.
             near.find(at, n.substringBeforeLast('.') + ".sbi")?.let { (s, _) -> out[n.substringBeforeLast('.') + ".sbi"] = { cr.openFileDescriptor(s, "r") } }
             if (n.substringAfterLast('.').lowercase() !in SHEETS) return
             val text = open(u).bufferedReader().use { it.readText() }; val l = sheetFiles(n, text)
-            for (x in l) near.find(at, x)?.let { (f, dir) -> add(baseName(x), f, dir) } ?: throw Problem("Falta el archivo «${baseName(x)}», que hace falta para «$n».")
+            for (x in l) near.find(at, x)?.let { (f, dir) -> add(baseName(x), f, near, dir) } ?: throw Problem("Falta el archivo «${baseName(x)}», que hace falta para «$n».")
             // El núcleo los ve todos juntos, así que el índice no puede nombrar otras carpetas.
             if (l.any { it != baseName(it) }) { val t = File(dir, n).apply { writeText(flatten(text, l)) }; out[n] = { ParcelFileDescriptor.open(t, ParcelFileDescriptor.MODE_READ_ONLY) } }
         }
-        add(name, uri, near.start)
-        if (core.link) return link(out)
+        val whole = if (discs.size > 1) name.substringBeforeLast('.') + ".m3u" else name
+        if (discs.size > 1) File(dir, whole).let { t -> t.writeText(discs.joinToString("\n") { it.first }); out[whole] = { ParcelFileDescriptor.open(t, ParcelFileDescriptor.MODE_READ_ONLY) } }
+        for ((n, u) in if (discs.size > 1) discs else listOf(name to uri)) add(n, u, Library.Near(cr, u))
+        if (core.link) return link(out, whole)
         return Loaded(files = out.map { (n, f) -> VirtualFile("/juego/$n", f() ?: throw Problem("No se puede abrir «$n»")) })
     }
 
     /** Por cada archivo del juego deja uno hueco con el mismo nombre y tamaño, que no ocupa nada: al abrirlo, [Puente] pone el de verdad. */
-    private fun link(all: Map<String, () -> ParcelFileDescriptor?>): Loaded {
+    private fun link(all: Map<String, () -> ParcelFileDescriptor?>, name: String): Loaded {
         val links = LinkedHashMap<String, () -> ParcelFileDescriptor?>()
         for ((n, f) in all) {
             val t = File(dir, n); if (t.exists()) continue

@@ -331,7 +331,7 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
         // Los juegos de disquete de Famicom y los de Wii comparten consola con otros, pero tienen su propio estante.
         if (g.file.endsWith(".fds", true) || g.uri.contains("fds%2F", true) || g.file.endsWith(".wbfs", true)) l.reversed() else l
     }
-    private fun namesOf(g: Game) = if (g.console == "arcade") Arcade.names(g.file).ifEmpty { listOf(g.title) } else listOf(tidy(g.file.substringBeforeLast('.')).let { n -> if (n.substringAfterLast('.', "").lowercase() in EXTENSIONS) n.substringBeforeLast('.') else n })
+    private fun namesOf(g: Game) = if (g.console == "arcade") Arcade.names(g.file).ifEmpty { listOf(g.title) } else listOf(labelOf(g.file, g.console).let { n -> if (n.substringAfterLast('.', "").lowercase() in EXTENSIONS) n.substringBeforeLast('.') else n })
 
     /** La carátula de un juego: primero la del mismo nombre, luego una casi igual y, si no, su pantalla de título. */
     private suspend fun find(g: Game): Choice? {

@@ -37,6 +37,13 @@ Antes de investigar algo raro, mira si está aquí.
 | Tirones con miles de juegos | Cada pulsación recorría la biblioteca entera | [[D26 La biblioteca repartida de antemano]] |
 | Lenta recién instalada, y rápida al día siguiente | La lista de lo que Android prepara estaba caducada y llegaba tarde | [[D27 Preparar la app al instalarla]] |
 | La nube tardaba el doble en salir al abrir | Miles de expresiones regulares al limpiar los nombres | [[D32 La lista de la nube se guarda preparada]] |
+| Un juego de GameCube, Wii o 3DS partido en `.rar` salía como dos juegos, y ninguno se podía abrir | La marca de la página iba delante del número de la parte, y al quitarla se perdía el número | Se busca el número antes de quitar la marca. En la colección real eran 117 archivos de más |
+| Un `.zip` dentro de un `.rar` se quedaba en «Dentro no hay ningún juego» | Solo se miraba el primer nivel | [[Descargas de la nube]] |
+| «Telegram ha contestado: File download has failed or was canceled» a media descarga | Telegram corta de vez en cuando una descarga larga, y la app se rendía a la primera | Se sigue sola desde donde iba. Si no puede: «Se ha cortado. Prueba otra vez.» |
+| Si solo llegaba el primer disco, no había forma de pedir el segundo | La ficha solo ofrecía «Versiones» si había más de una | También sale si falta algún disco |
+| GameCube no dejaba cambiar de disco | Dolphin lo ofrece de una forma moderna que LibretroDroid no conoce | El [[Puente]] la traduce a la antigua |
+| Al volver a un juego de GameCube guardado con el disco 2, no había ningún disco puesto, aunque el menú decía «2 de 2» | Dolphin tarda un segundo de juego en meter el disco, y cargar la partida en ese momento lo cancela | Se espera a que entre antes de cargar (`settled`, en `PlayActivity.kt`). El menú no se abre durante ese segundo |
+| Al leer ese `.zip`: «Stream closed» | Quien leía un archivo de dentro cerraba el `.zip` entero | Cada archivo se da con un cierre que no hace nada |
 | Al arreglar el teclado en una pantalla cuadrada se cortó en la de 640×480 | El límite de ancho contaba sin los márgenes | Mirar siempre los tres tamaños después de tocar uno: [[Pruebas]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
 | Se cerraba al abrir, muy de vez en cuando, hasta la 0.15 | Si la lista de juegos y la de carátulas acababan de leerse antes de tiempo, el arranque seguía con `App` a medio crear | Un `yield()` obliga a esperar a que esté entera. Se comprobó parando el arranque a propósito: sin él se cierra siempre, con él nunca |
@@ -65,6 +72,7 @@ Antes de investigar algo raro, mira si está aquí.
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |
 | Medidas sin sentido | El ordenador estaba compilando a la vez. Se repiten |
 | Todo va tres veces más lento, también lo que no se ha tocado | La consola virtual lleva horas encendida. Se apaga, se enciende y se mide otra vez |
+| Ajustes de la app vacíos después de cambiar una opción desde fuera dos veces seguidas | Se borraba la línea entera del archivo, y con ella el cierre. Se cambia solo la opción |
 | `speed-profile` acaba en `verify` y todo sale lento | La app entrega su lista unos segundos después de abrirse. Hay que pedírsela antes: ver [[Rendimiento]] |
 | Rutas demasiado largas en Windows | La carpeta de compilación va fuera del repositorio |
 | Las órdenes de `adb` cambian las rutas en Git Bash | Convierte `/sdcard` en una ruta de Windows. Se evita con `MSYS_NO_PATHCONV=1` |
