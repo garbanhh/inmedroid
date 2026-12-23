@@ -41,6 +41,9 @@ Que el menú diga «2 de 2» no basta: hay que mirar qué archivo tiene abierto 
 
 Probado así en PlayStation, Dreamcast y GameCube.
 
+## Medir el arranque
+«Juegos a la vista en…» cuenta desde que empezó el proceso, y al actualizar Android lo empieza antes de que se abra la app: sale un número enorme que no es verdad. Se cierra, se abre y se mide otra vez, o se mira `Displayed` en `logcat`.
+
 ## Reglas
 - **Con copias.** La colección de verdad solo se lee; se copia a la consola virtual lo que haga falta.
 - Se borra después lo que se puso para probar, y solo eso.
