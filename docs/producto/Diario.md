@@ -32,6 +32,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Con las dos cosas sale la [[v0.18 La BIOS con un botón]]. Comprobada la actualización desde la 0.17.
 - Tres vídeos más de la consola real: juegos de PlayStation 2 que no se abrían, sitio que se perdía y el marco del tema «Con detalle». De ahí salen la [[v0.19 Los juegos grandes se abren]], [[D37 Las marcas con su logotipo]] y [[D38 El marco se queda arriba]].
 - El buscador no encontraba «Pokemon Esmeralda». → [[D39 Se busca por palabras]]
+- Publicada la 0.19 y comprobada la actualización desde la 0.18.
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]
