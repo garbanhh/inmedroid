@@ -29,7 +29,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Al probarlo salieron fallos de antes: los `.rar` en partes con la marca delante del número, los que llevan otro `.zip` dentro, las descargas que Telegram corta a medias y el cambio de disco en GameCube. → [[Problemas y soluciones]]
 - Un vídeo de la consola real enseña que un juego descargado perdía el nombre y la carátula. → [[D35 El juego se llama como en la nube]]
 - «Instalar BIOS», en los ajustes de cada consola y al abrir un juego que la pide; y los ajustes, a un botón desde Consolas. → [[D36 Instalar la BIOS con un botón]]
-- Con las dos cosas sale la [[v0.18 La BIOS con un botón]].
+- Con las dos cosas sale la [[v0.18 La BIOS con un botón]]. Comprobada la actualización desde la 0.17.
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]
