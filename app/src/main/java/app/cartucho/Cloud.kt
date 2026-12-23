@@ -73,6 +73,17 @@ internal fun remotes(posts: Collection<Post>, topics: Map<Int, Console>, mame: S
     return out.values.toList()
 }
 
+/** Un juego del grupo en una línea, para no tener que volver a sacarlo de la lista de archivos. */
+internal fun line(r: Remote) = buildString {
+    val g = r.game; append(g.console).append('\t').append(g.title).append('\t').append(g.key).append('\t').append(g.file).append('\t').append(r.size).append('\t').append(r.posts[0].topic)
+    for (p in r.posts) append('\t').append(p.id).append('\t').append(p.size).append('\t').append(if (p.name == g.file) "" else p.name)
+}
+internal fun unline(s: String): Remote {
+    val f = s.split('\t'); val topic = f[5].toInt(); val file = f[3]
+    val posts = if (f.size == 9) listOf(Post(topic, f[6].toLong(), f[7].toLong(), f[8].ifEmpty { file })) else List((f.size - 6) / 3) { Post(topic, f[6 + it * 3].toLong(), f[7 + it * 3].toLong(), f[8 + it * 3].ifEmpty { file }) }
+    return Remote(Game(f[0], f[1], "$CLOUD$topic/${posts[0].id}", file, f[2]), f[4].toLong(), posts)
+}
+
 private fun stem(g: Game) = g.console + "/" + g.file.substringBeforeLast('.').lowercase()
 
 /** Junta los juegos de la consola con los del grupo que aún no están en ella. [got]: los ya descargados y dónde quedó cada uno. */

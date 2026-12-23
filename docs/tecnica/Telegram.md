@@ -19,7 +19,7 @@ Todo lo que se le puede pedir a Telegram está en una lista cerrada, `ALLOWED`, 
 2. Se entra con un código QR desde el móvil y, si la hay, con la contraseña, que no se guarda.
 3. Se elige el grupo. Qué grupos salen: [[D17 Qué grupos de Telegram se enseñan]].
 
-La sesión se abre cuando hace falta y se cierra a los 20 segundos de no usarla, para no gastar memoria mientras se juega.
+La sesión se abre cuando hace falta y se cierra a los 20 segundos de no usarla, para no gastar memoria mientras se juega. También si se sigue en su pantalla, una vez elegido el grupo.
 
 ## Leer la lista
 - Primero los temas; después, los archivos de cien en cien, del más nuevo al más viejo.
@@ -28,8 +28,10 @@ La sesión se abre cuando hace falta y se cierra a los 20 segundos de no usarla,
 - Si Telegram pide esperar, se espera lo que diga.
 
 Con un grupo enorme, además:
+- Se lee por tandas de unos 15.000 archivos, y entre una y otra se cierra la conexión para soltar la memoria. → [[D31 Telegram se lee por tandas]]
 - Lo leído se escribe en el disco desde una cola aparte, nunca desde el hilo que dibuja.
 - Mientras se lee, la pantalla se renueva como mucho cada 2,5 segundos, y más despacio si juntar la lista cuesta.
+- La lista de archivos solo está en el disco. En la memoria quedan los juegos que salen de ella.
 - El tamaño total, y qué se ha descargado ya, se guardan calculados.
 
 Un tema cuyo nombre no se reconoce se puede asignar a mano en «Temas y consolas».

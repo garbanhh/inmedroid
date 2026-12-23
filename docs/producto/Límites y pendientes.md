@@ -18,13 +18,18 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
 | Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
 | Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
-| La velocidad de los menús con 41.000 juegos | Solo hay medidas de la consola virtual: [[Rendimiento]] |
-| Telegram con una cuenta y un grupo de verdad | Se probó con uno de mentira y contra el servidor real con una clave inventada |
+| La velocidad y la memoria con más de 100.000 archivos en la nube | Solo hay medidas de la consola virtual, aunque ya con un grupo de verdad: [[Rendimiento]] |
 
 ## Lo que no hacen los ajustes
 - Desde el launcher solo salen los del emulador principal. Los de MAME 2003-Plus y Citra, jugando.
 - Saltar imágenes «solo cuando haga falta» existe en PSP y Dreamcast. En las demás haría falta ampliar LibretroDroid: [[Ajustes de los emuladores]].
 - La vibración de PlayStation 2 no se ha puesto, porque no se pudo confirmar.
+
+## Lo que se queda en la consola
+- Un juego de Arcade puede traer consigo otro del que depende. Al quitarlo, ese otro se queda, porque pueden usarlo más juegos, y no se puede quitar desde la app: [[Descargas de la nube]].
+
+## Por decidir
+- **Copias del mismo juego.** En una colección real, 55.370 juegos de la nube son unos 30.700 títulos distintos. En Super Nintendo, 18.188 son 4.550. Lo que se propone: que cada juego salga una vez, con la versión en español delante, y un botón «Versiones» para elegir otra. El idioma se puede saber sin descargar nada, porque suele estar en el nombre: «(Spain)», «(S)», «(En,Fr,Es)». Pega: «(Europe)» no dice si trae español.
 
 ## Ideas apuntadas
 - Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.

@@ -35,6 +35,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D10 Carátulas del archivo de Libretro]]
 - [[D11 Las listas de carátulas van dentro]]
 - [[D12 La carpeta de juegos solo se lee]]
+- [[D30 Las marcas de los nombres se aprenden]]
 
 ## Publicación
 - [[D13 Nombre nuevo, identificador de siempre]]
@@ -50,6 +51,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 ## Rendimiento
 - [[D26 La biblioteca repartida de antemano]]
 - [[D27 Preparar la app al instalarla]]
+- [[D31 Telegram se lee por tandas]]
+- [[D32 La lista de la nube se guarda preparada]]
 
 ## Trabajo
 - [[D24 Documentar en docs con enlaces]]

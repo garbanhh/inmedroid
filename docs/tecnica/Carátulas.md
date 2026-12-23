@@ -24,7 +24,7 @@ El nombre del archivo es un resumen (SHA-1) de la consola y el nombre del juego:
 ## Cuando algo falla
 - Un fallo suelto no para a las demás. Se reintenta a los 2, 4, 8… segundos.
 - Con seis fallos seguidos se entiende que el servidor no responde, y se dice en Ajustes.
-- Lo que no se encuentra se apunta en `sin.tsv` y no se vuelve a buscar en 30 días.
+- Lo que no se encuentra se apunta en `sin.tsv` y no se vuelve a buscar en 30 días. La excepción es cuando la app aprende una marca nueva: con el nombre ya limpio merece la pena volver a mirar ([[D30 Las marcas de los nombres se aprenden]]).
 - Si la red cambia, por ejemplo de datos a wifi, sigue sola.
 
 ## Cómo se dibujan

@@ -19,6 +19,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Se descubre que la lista de lo que Android prepara estaba caducada. → [[D27 Preparar la app al instalarla]]
 - Todo junto es la [[v0.13 Ligera y con joystick derecho]]. Se dio el visto bueno para publicarla con las notas, y se comprobó la actualización desde la 0.12.
 - Ajustes de cada emulador, en pestañas. → [[D28 Ajustes por pestañas]] y [[D29 Un ajuste nunca deja un juego sin abrir]]. Es la [[v0.14 Ajustes de cada emulador]], publicada y comprobada la actualización desde la 0.13.
+- Primera prueba con una cuenta y un grupo de Telegram de verdad: 110.137 archivos. Conecta, lee y descarga. De ahí sale la [[v0.15 Miles de juegos bien puestos]]: títulos limpios, mucha menos memoria y la lista de la nube al momento.
 
 ## 22 de diciembre de 2026
 - La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]

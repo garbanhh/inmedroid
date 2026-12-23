@@ -100,7 +100,7 @@ private val Ink = Color(0xFF1D1A16)
         BoxWithConstraints(Modifier.fillMaxSize().background(look.bg).displayCutoutPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
             val wide = maxWidth > 560.dp
             app.columns = if (wide) 5 else 3; app.appColumns = if (wide) 7 else 4
-            app.emuColumns = if (wide) 3 else 2; app.keyColumns = if (wide) 10 else if (maxHeight < 400.dp) 8 else 7; app.homeSlots = if (wide) 6 else 4
+            app.emuColumns = if (wide) 3 else 2; app.keyColumns = if (wide) 10 else if (maxHeight < 400.dp && maxWidth >= 370.dp) 8 else 7; app.homeSlots = if (wide) 6 else 4
             app.coverCut = cutFor(constraints.maxWidth / app.columns)
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Top(app, wide)
@@ -367,7 +367,7 @@ internal fun vivid(c: Long): Color {
         }
     }
 
-private fun count(n: Int) = "$n " + if (n == 1) "juego" else "juegos"
+private fun count(n: Int) = "${number(n)} " + if (n == 1) "juego" else "juegos"
 
 private fun ago(p: Played?): String {
     if (p == null) return "Sin jugar todavía"
@@ -492,12 +492,12 @@ private class Wares(val games: List<Game>, val columns: Int, val height: Dp, val
         Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
             if (g == null) T(c.name, size = name, w = FontWeight.Bold, c = Color.White, italic = true, shade = true)
             else T(g.title, size = if (narrow) 16.sp else 19.sp, w = FontWeight.Bold, c = Color.White, lines = 2, italic = true, shade = true)
-            T(if (g != null) "${l.place(g) + 1} de ${l.size} • ${state(app, g)}" else when {
+            T(if (g != null) "${number(l.place(g) + 1)} de ${number(l.size)} • ${state(app, g, true)}" else when {
                 here + cloud == 0 -> "Sin juegos todavía"
-                app.show == 1 -> "Solo instalados: $here"
-                app.show == 2 -> "Solo la nube: $cloud"
+                app.show == 1 -> "Solo instalados: ${number(here)}"
+                app.show == 2 -> "Solo la nube: ${number(cloud)}"
                 cloud == 0 -> count(here)
-                else -> "$here ${if (here == 1) "instalado" else "instalados"} y $cloud en la nube"
+                else -> "${number(here)} ${if (here == 1) "instalado" else "instalados"} y ${number(cloud)} en la nube"
             }, Modifier.padding(top = 1.dp), 13.sp, FontWeight.Medium, Color.White, if (g == null) 2 else 1, shade = true)
         }
         if (g == null || !narrow) ConsolePhoto(c.id, Modifier.fillMaxHeight().width(photo))
@@ -548,9 +548,10 @@ private suspend fun asking(app: App, l: List<Game>): Nothing = try { l.forEach(a
     val on = g.uri in app.cloud.queue
     Pill(app, "play", if (!g.remote) "Jugar" else if (on) "Cancelar" else "Descargar", icon = if (!icon) null else if (!g.remote) "play" else if (on) null else "down")
 }
-private fun state(app: App, g: Game): String {
+/** [short]: en poco sitio, donde la carátula ya lleva la nube. */
+private fun state(app: App, g: Game, short: Boolean = false): String {
     val r = app.cloud.remotes[g.uri]; val i = app.cloud.queue.indexOf(g.uri)
-    return if (r == null || !g.remote) ago(app.played[g.uri]) else when { i == 0 -> "${app.cloud.phase}: ${(app.cloud.progress * 100).toInt()} % de ${size(r.size)}"; i > 0 -> "En la cola, el ${i + 1}º • ${size(r.size)}"; else -> "En tu Telegram • ${size(r.size)}" }
+    return if (r == null || !g.remote) ago(app.played[g.uri]) else when { i == 0 -> "${app.cloud.phase}: ${(app.cloud.progress * 100).toInt()} % de ${size(r.size)}"; i > 0 -> "En la cola, el ${i + 1}º • ${size(r.size)}"; short -> size(r.size); else -> "En tu Telegram • ${size(r.size)}" }
 }
 
 /** Carátula de un juego; mientras no la tenga, una de color con el título. */
@@ -768,12 +769,13 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     fun top() = (i.value - 3).coerceAtLeast(0)
     val st = rememberLazyListState(Snapshot.withoutReadObservation { top() })
     LaunchedEffect(l) { snapshotFlow { top() }.collect { st.scrollToItem(it) } }
+    val slim = app.emuColumns < 3
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight(), st) {
             items(l, key = { it.uri }) { g ->
                 val on by remember(g.uri) { derivedStateOf { app.game?.uri == g.uri } }
-                Row(Modifier.item(app, "g:" + g.uri, 7.dp, false, false).fillMaxWidth().background(if (on) look.accent.copy(alpha = if (inList) 1f else .45f) else Color.Transparent).padding(12.dp, 9.dp)) {
-                    T(g.title, Modifier.weight(1f), 17.sp, if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) Color.White else look.mut)
+                Row(Modifier.item(app, "g:" + g.uri, 7.dp, false, false).fillMaxWidth().background(if (on) look.accent.copy(alpha = if (inList) 1f else .45f) else Color.Transparent).padding(if (slim) 9.dp else 12.dp, 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    T(g.title, Modifier.weight(1f), if (slim) 15.sp else 17.sp, if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) Color.White else look.mut)
                     if (g.uri in app.favs) T("♥", c = Color(0xFFFF6B84))
                     if (g.remote) Box(Modifier.padding(start = 6.dp)) { Waiting(app, g, if (on) Color.White else look.mut, 18.dp) }
                 }
@@ -787,12 +789,13 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
 @Composable private fun Beside(app: App, l: List<Game>, at: State<Int>, m: Modifier) {
     val i = at.value; val look = LocalLook.current; val g = l.getOrNull(i) ?: return
     Ahead(app, remember(l, i) { listOf(i + 1, i + 2, i - 1, i + 3, i + 4).mapNotNull(l::getOrNull) }, bigCut())
-    Column(m.fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(look.dark, look.card))).padding(14.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
+    BoxWithConstraints(m.fillMaxHeight()) { val slim = maxWidth < 260.dp; val fav = g.uri in app.favs; Column(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(look.dark, look.card))).padding(14.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
         BigCover(app, g, Modifier.weight(1f), 22.sp)
-        T(g.title, Modifier.padding(top = 4.dp), 19.sp, FontWeight.Bold, italic = true)
+        // En la lista los nombres largos se cortan: aquí tiene que caber entero.
+        T(g.title, Modifier.padding(top = 4.dp), if (slim || g.title.length > 28) 16.sp else 19.sp, FontWeight.Bold, lines = 3, italic = true, align = TextAlign.Center)
         T(state(app, g), size = 14.sp, c = look.mut)
-        Row { Main(app, g); Pill(app, "fav", if (g.uri in app.favs) "Quitar" else "Favorito", true, icon = "heart") }
-    }
+        Row { Main(app, g, !slim); Pill(app, "fav", if (slim) "" else if (fav) "Quitar" else "Favorito", true, if (slim && fav) Color(0xFFC23B5A) else null, "heart") }
+    } }
 }
 
 /** El rectángulo más grande con esa proporción que cabe en el hueco. */
@@ -812,9 +815,10 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
     Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(6.dp)) { Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(if (slim) 14.dp else 28.dp), Alignment.CenterVertically) {
         BigCover(app, g, Modifier.weight(.7f).fillMaxHeight(), 24.sp)
         Column(Modifier.weight(1f)) {
-            T(g.title, size = if (slim) 24.sp else 32.sp, w = FontWeight.Bold, lines = 3, italic = true)
-            T(c.name, Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(LocalLook.current.accent).padding(10.dp, 3.dp), 14.sp, FontWeight.Bold, Color.White)
-            T(state(app, g), Modifier.padding(top = 8.dp, bottom = 10.dp), lines = 2)
+            // En pantallas pequeñas, cuanto más largo el nombre, más pequeño: debajo tiene que caber lo demás.
+            T(g.title, size = if (!slim) 32.sp else if (g.title.length > 36) 18.sp else if (g.title.length > 18) 21.sp else 24.sp, w = FontWeight.Bold, lines = 3, italic = true)
+            T(c.name, Modifier.padding(top = if (slim) 5.dp else 8.dp).clip(RoundedCornerShape(12.dp)).background(LocalLook.current.accent).padding(10.dp, 3.dp), 14.sp, FontWeight.Bold, Color.White)
+            T(state(app, g), Modifier.padding(top = if (slim) 5.dp else 8.dp, bottom = if (slim) 4.dp else 10.dp), if (slim) 14.sp else 15.sp, lines = 2)
             if (app.cloud.queue.firstOrNull() == g.uri) Bar(app.cloud.progress, Modifier.padding(bottom = 10.dp).fillMaxWidth(.9f))
             if (!slim) { buttons(); if (drop) Row { Pill(app, "drop", "Quitar de la consola", true, icon = "trash") } }
         }
@@ -902,9 +906,14 @@ private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "ga
     val l = LocalLook.current; val r = app.results()
     T(app.query.ifEmpty { if (app.naming) "Escribe el nombre del juego, mejor en inglés" else "Escribe el nombre de un juego" }, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(l.card).padding(14.dp, 9.dp), w = FontWeight.Bold)
     Row(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            app.keyboard.forEach { row -> Row { row.forEach { k -> KeyCap(app, "k:$k", k, Modifier.weight(1f)) }; repeat(app.keyColumns - row.size) { Spacer(Modifier.weight(1f)) } } }
-            Row { KeyCap(app, "k: ", "Espacio", Modifier.weight(1f)); KeyCap(app, "k:del", "Borrar", Modifier.weight(1f)) }
+        BoxWithConstraints(Modifier.weight(if (app.keyColumns < 8) 1.25f else 1f)) {
+            // Las filas se reparten la altura: tiene que verse el teclado entero. Con letra muy grande no cabe, y entonces se desplaza.
+            val keys = app.keyboard; val each = minOf(maxHeight / (keys.size + 1), 42.dp); val fits = each > 20.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale + 6.dp
+            val line = if (fits) Modifier.height(each) else Modifier; val cap = if (fits) Modifier.fillMaxHeight() else Modifier
+            Column(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())) {
+                keys.forEach { row -> Row(line) { row.forEach { k -> KeyCap(app, "k:$k", k, cap.weight(1f), fits) }; repeat(app.keyColumns - row.size) { Spacer(Modifier.weight(1f)) } } }
+                Row(line) { KeyCap(app, "k: ", "Espacio", cap.weight(1f), fits); KeyCap(app, "k:del", "Borrar", cap.weight(1f), fits) }
+            }
         }
         if (app.naming || r.isEmpty()) Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (app.naming) app.found.forEachIndexed { i, c -> Column(Modifier.item(app, "x:$i", 9.dp).fillMaxWidth().padding(10.dp, 4.dp)) {
@@ -921,5 +930,5 @@ private val SETTING_ICONS = mapOf("look" to "contrast", "covers" to "image", "ga
     }
 }
 
-@Composable internal fun KeyCap(app: App, id: String, t: String, m: Modifier) =
-    Box(m.item(app, id, 8.dp).background(LocalLook.current.card).padding(vertical = 7.dp), Alignment.Center) { T(t, w = FontWeight.Bold) }
+@Composable internal fun KeyCap(app: App, id: String, t: String, m: Modifier, fits: Boolean = false) =
+    Box(m.item(app, id, 8.dp).background(LocalLook.current.card).padding(vertical = if (fits) 0.dp else 7.dp), Alignment.Center) { T(t, w = FontWeight.Bold) }

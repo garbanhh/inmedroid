@@ -26,4 +26,15 @@ Con **Y** en Consolas, en el panel rápido o en Ajustes → Nube: todos, solo in
 - de un disco en varios archivos sale su índice, con el tamaño de todos;
 - si está repetido, vale el último subido; en Arcade, antes el de FinalBurn Neo que el de MAME.
 
-Está pensada para bibliotecas enormes: 41.000 juegos y 10 TB. Ver [[Rendimiento]] y [[Descargas de la nube]].
+## Por qué salen menos juegos que archivos
+En un grupo de prueba real, de 110.137 archivos salieron 55.370 juegos:
+- 48.363 estaban en temas de consolas que la app aún no lleva;
+- unos 6.300 se llamaban igual que otro, casi todos de Arcade, repetidos en varios temas;
+- el resto eran trozos de un mismo juego, o archivos que no son juegos.
+
+La pantalla de Telegram lo cuenta, porque si no parece que faltan juegos.
+
+Las copias del mismo juego con **distinto** nombre (otro idioma, otra versión) salen por separado. Juntarlas está sin decidir: [[Límites y pendientes]].
+
+## Tamaño
+Está pensada para bibliotecas enormes: unos 140.000 archivos y más de 10 TB. Al abrir la app se lee la lista ya hecha: [[D32 La lista de la nube se guarda preparada]]. Ver [[Rendimiento]] y [[Descargas de la nube]].

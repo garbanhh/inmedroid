@@ -36,6 +36,8 @@ Antes de investigar algo raro, mira si está aquí.
 | Tirones al cambiar de pestaña (65–117 ms) | Se leían las fotos al dibujar | [[v0.8 Inmedroid]] |
 | Tirones con miles de juegos | Cada pulsación recorría la biblioteca entera | [[D26 La biblioteca repartida de antemano]] |
 | Lenta recién instalada, y rápida al día siguiente | La lista de lo que Android prepara estaba caducada y llegaba tarde | [[D27 Preparar la app al instalarla]] |
+| La nube tardaba el doble en salir al abrir | Miles de expresiones regulares al limpiar los nombres | [[D32 La lista de la nube se guarda preparada]] |
+| Al arreglar el teclado en una pantalla cuadrada se cortó en la de 640×480 | El límite de ancho contaba sin los márgenes | Mirar siempre los tres tamaños después de tocar uno: [[Pruebas]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
 
 ## Carátulas
@@ -50,6 +52,8 @@ Antes de investigar algo raro, mira si está aquí.
 |---|---|---|
 | Un `.iso` no salía | Sin tema, no se sabe de qué consola es | Crear el tema. Falta avisar en la app |
 | «Tiene que estar descifrado» con cualquier fallo de 3DS | Un solo aviso para todo | Ahora se mira el archivo |
+| La memoria subía a 500 MB al leer un grupo enorme, y no bajaba | TDLib no olvida lo que lee, y al cerrarla la app se quedaba esa memoria | [[D31 Telegram se lee por tandas]] |
+| Las tandas no soltaban nada | La conexión con la que se eligió el grupo seguía abierta | Se cierra al elegirlo |
 | Un `.rar` incompleto parecía bueno | Si falta la última parte, los datos se acaban sin error | Se cuentan los bytes |
 
 ## Al trabajar
@@ -59,6 +63,7 @@ Antes de investigar algo raro, mira si está aquí.
 | La consola virtual se cierra | Añadirle una tarjeta SD falsa |
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |
 | Medidas sin sentido | El ordenador estaba compilando a la vez. Se repiten |
+| Todo va tres veces más lento, también lo que no se ha tocado | La consola virtual lleva horas encendida. Se apaga, se enciende y se mide otra vez |
 | `speed-profile` acaba en `verify` y todo sale lento | La app entrega su lista unos segundos después de abrirse. Hay que pedírsela antes: ver [[Rendimiento]] |
 | Rutas demasiado largas en Windows | La carpeta de compilación va fuera del repositorio |
 | Las órdenes de `adb` cambian las rutas en Git Bash | Convierte `/sdcard` en una ruta de Windows. Se evita con `MSYS_NO_PATHCONV=1` |

@@ -16,6 +16,17 @@ actualizada: 2026-12-23
 
 Si hay varias ediciones, gana la de la misma región que el archivo; si no, la española, la europea y la mundial, por ese orden.
 
+## Antes de comparar
+El nombre se limpia (`tidy`, en `Titles.kt`), tanto para el título como para la carátula:
+- se quita la marca de la página de la que viene, si la lleva: [[D30 Las marcas de los nombres se aprenden]];
+- si los paréntesis se cambiaron por guiones bajos, se recomponen: `Juego_USA_Rev_1` es «Juego (USA) (Rev 1)»;
+- la versión del disco no es del título: «Juego_v1_001_1999» y «Juego v1.001 (1999)» son «Juego». Sin esto, 266 de los 267 juegos de Dreamcast de un grupo real salían con «v1 000» detrás y sin carátula;
+- si detrás de la letra del país («J», «U», «E») viene una seña de copia («V1», «b1», «T+»), ahí acaba el título. Es el último recurso, cuando lo demás no ha podido con el nombre: arregló otros 544;
+- « _ » suelto era un «&», que muchos sistemas no admiten: «Uno _ Otro» es «Uno & Otro».
+
+En 110.000 nombres reales tarda 0,1 segundos en un ordenador, y solo cuatro conservan la marca. Se dejan los nombres de juegos modificados por aficionados («Super Metroid - Zero Mission V2.3»): ahí la versión distingue uno de otro. Va sin expresiones regulares porque en Android son lentas.
+
+## Qué pesa más
 Las palabras raras pesan más que las comunes: «Spinball» distingue un juego mejor que «Sonic».
 
 ## Cuánto acierta

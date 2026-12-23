@@ -65,6 +65,27 @@ Trabajo del hilo que dibuja por cada pulsación, en milésimas. Media de tres ro
 ### Qué se probó y no compensó
 - Dejar montada la fila siguiente y pintar la marca aparte apenas se nota en las medidas. Se queda porque no estorba.
 
+## Tercera vuelta: la 0.15, con un grupo de verdad de 110.137 archivos
+| En la consola virtual, a 640×480 | 0.14 | 0.15 |
+|---|---|---|
+| Memoria máxima al leer el grupo entero | 498 MB | 201 MB |
+| Memoria al acabar de leer | 448 MB | 134 MB |
+| Leer el grupo entero | sin medir | 6 min |
+| Leer y repartir la lista guardada al abrir | — | 0,18 s |
+| Nube a la vista al abrir | 0,54 s | 0,44 s |
+
+- Leyéndolo dos veces, las dos listas salieron idénticas: ningún archivo perdido ni repetido.
+- Con la cruceta apretada en una lista de 18.190 juegos, el 99 % de las imágenes tarda 21 ms o menos, y la app ocupa 127 MB con las carátulas a la vista.
+- La primera vez después de actualizar, la lista se reparte de nuevo: 0,5 segundos.
+
+### Qué se hizo
+- **Leer por tandas y devolver memoria.** → [[D31 Telegram se lee por tandas]]
+- **Guardar la lista ya preparada.** → [[D32 La lista de la nube se guarda preparada]]
+- **Limpiar nombres sin expresiones regulares.** En Android pasan por otra biblioteca (ICU) y cada una cuesta. Con ellas la nube tardaba 1,1 segundos en salir.
+
+### Lo que despistó
+- `dumpsys meminfo` enseña tres números para la memoria nativa: la que se tiene, la que se usa y la libre. Mirar solo el total hacía pensar que TDLib perdía memoria. No era eso: estaba libre y sin devolver.
+
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
     adb shell dumpsys gfxinfo app.cartucho reset             # antes de moverse

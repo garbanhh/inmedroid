@@ -17,6 +17,7 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Model.kt` | Consolas, marcas, juegos y cómo se reconocen | [[Consolas y marcas]] |
 | `Library.kt` | Lee la carpeta de juegos | [[Biblioteca de juegos]] |
 | `Index.kt` | La biblioteca ya repartida por consolas, la búsqueda y las filas | [[Biblioteca de juegos]] |
+| `Titles.kt` | Limpia los nombres de los archivos y aprende las marcas que se repiten | [[Nombres de los juegos]] |
 | `Names.kt` | Compara nombres para encontrar la carátula y da su nombre a los de Arcade | [[Nombres de los juegos]] |
 | `Covers.kt`, `Art.kt` | Carátulas y fotos de las consolas | [[Carátulas]] |
 | `Emulators.kt` | Qué núcleo usa cada consola, su descarga y los ajustes que lleva siempre | [[Emuladores]] |

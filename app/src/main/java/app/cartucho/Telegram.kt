@@ -48,6 +48,8 @@ class Telegram private constructor(private val ctx: Context) {
     private val dir = File(ctx.noBackupFilesDir, "telegram")
     private val stateFile = File(dir, "conexion.json")
     private val listFile = File(dir, "lista.tsv")
+    /** Los juegos que salieron de esa lista, ya con su título y por orden. */
+    private val doneFile = File(dir, "preparada.tsv")
     private val gotFile = File(dir, "bajados.tsv")
     private val cr = ctx.contentResolver
     private val prefs = ctx.getSharedPreferences("cartucho", Context.MODE_PRIVATE)
@@ -74,6 +76,8 @@ class Telegram private constructor(private val ctx: Context) {
     var seen by mutableIntStateOf(0); private set
     /** Todos los juegos del grupo, por su dirección, estén o no en la consola. */
     var remotes by mutableStateOf<Map<String, Remote>>(emptyMap()); private set
+    /** Archivos que no se enseñan por estar en temas sin consola. */
+    var apart = 0; private set
     /** Lo que ocupan todos juntos. */
     var bytes = 0L; private set
     /** Lo que hay en temas de consolas que sí van, pero en un formato que no se sabe abrir: cuántos de cada. */
@@ -96,7 +100,6 @@ class Telegram private constructor(private val ctx: Context) {
     var changed: () -> Unit = {}
     var arrived: (from: String, to: String) -> Unit = { _, _ -> }
 
-    private val posts = ArrayList<Post>()
     /** Por dónde iba la primera lectura: -1 sin empezar, 0 terminada. */
     private var cursor = -1L
     private var lastRead = 0L
@@ -108,17 +111,26 @@ class Telegram private constructor(private val ctx: Context) {
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private fun write(f: () -> Unit) { scope.launch(disk) { try { f() } catch (e: IOException) { android.util.Log.w("Cartucho", "guardar: $e") } } }
 
-    private fun post(x: String): Post? {
+    private fun post(x: String, topic: (Int) -> Boolean): Post? {
         val a = x.indexOf('\t'); val b = x.indexOf('\t', a + 1); val c = x.indexOf('\t', b + 1); if (a < 0 || b < 0 || c < 0) return null
-        return Post(x.substring(0, a).toIntOrNull() ?: return null, x.substring(a + 1, b).toLongOrNull() ?: return null, x.substring(b + 1, c).toLongOrNull() ?: return null, x.substring(c + 1))
+        return Post(x.substring(0, a).toIntOrNull()?.takeIf(topic) ?: return null, x.substring(a + 1, b).toLongOrNull() ?: return null, x.substring(b + 1, c).toLongOrNull() ?: return null, x.substring(c + 1))
+    }
+
+    /**
+     * Los archivos del grupo, de los temas que diga [topic]. Solo están en el disco: son muchos, y en la memoria
+     * basta con los juegos que salen de ellos. En [seen] queda cuántos hay en total.
+     */
+    private suspend fun posts(topic: (Int) -> Boolean = { true }): List<Post> {
+        var n = 0
+        val l = withContext(disk) { runCatching { listFile.useLines { s -> s.mapNotNull { n++; post(it, topic) }.toList() } }.getOrDefault(emptyList()) }
+        seen = n; return l
     }
 
     /** Lee lo guardado. No conecta con nadie. */
     suspend fun load() {
         if (loaded) return
-        val (o, l, g) = withContext(Dispatchers.IO) {
-            Triple(runCatching { JSONObject(stateFile.readText()) }.getOrNull(),
-                runCatching { listFile.useLines { s -> s.mapNotNull(::post).toList() } }.getOrDefault(emptyList()),
+        val (o, g) = withContext(Dispatchers.IO) {
+            Pair(runCatching { JSONObject(stateFile.readText()) }.getOrNull(),
                 runCatching { gotFile.readLines() }.getOrDefault(emptyList()).mapNotNull { x -> x.split('\t').takeIf { it.size == 3 }?.let { it[0] to Got(it[1], it[2].split(' ').filter(String::isNotEmpty)) } }.toMap())
         }
         if (loaded) return; loaded = true
@@ -129,7 +141,7 @@ class Telegram private constructor(private val ctx: Context) {
         chosen = o.optJSONObject("chosen")?.let { c -> c.keys().asSequence().associate { it.toInt() to c.getString(it) } }.orEmpty()
         cursor = o.optLong("cursor", -1); lastRead = o.optLong("read")
         queue = o.optJSONArray("queue")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
-        own(g); posts += l; sort()
+        own(g); if (!prepared()) sort()
         queue = queue.filter { it in remotes }; pump()
     }
 
@@ -233,13 +245,17 @@ class Telegram private constructor(private val ctx: Context) {
         val t = td ?: return@withLock
         runCatching { t.ask("close") }; withTimeoutOrNull(8000) { while (td === t) delay(50) }
         if (td === t) { td = null; set(Link.NONE) }
+        // TDLib suelta lo suyo al cerrarse, pero Android lo deja apartado para la app si no se le dice que ya no hace falta.
+        scope.launch(Dispatchers.Default) { delay(1500); runCatching { Puente.trim() } }
     }
 
     /** Hace algo con la sesión abierta. Al rato de no usarla se cierra, para no gastar memoria mientras se juega. */
     private suspend fun <T> session(f: suspend (Td) -> T): T {
         users++
-        try { return f(open()) } finally { users--; scope.launch { delay(20_000); if (users == 0 && !linking) shut() } }
+        try { return f(open()) } finally { users--; rest() }
     }
+    /** Con el grupo ya elegido no hace falta seguir conectado, aunque se esté viendo su pantalla. */
+    private fun rest() { scope.launch { delay(20_000); if (users == 0 && (!linking || group != null)) shut() } }
 
     private var linkJob: Job? = null
     /** Se entra en la pantalla de Telegram: conecta y, si aún no hay grupo, busca los suyos. */
@@ -255,7 +271,7 @@ class Telegram private constructor(private val ctx: Context) {
     fun leave() {
         if (!linking) return
         linking = false; linkJob?.cancel(); note = ""; groups = null
-        if (state.value != Link.READY) scope.launch { shut() } else if (users == 0) scope.launch { delay(20_000); if (users == 0 && !linking) shut() }
+        if (state.value != Link.READY) scope.launch { shut() } else if (users == 0) rest()
     }
     fun retry() { scope.launch { linking = false; linkJob?.cancel(); shut(); connect() } }
 
@@ -287,11 +303,12 @@ class Telegram private constructor(private val ctx: Context) {
 
     /** Vuelve a buscar los grupos, para elegir otro. */
     fun other() { forget(); group = null; save(); linking = false; linkJob?.cancel(); connect() }
-    fun choose(g: Group) { group = g; forget(); save(); read() }
+    // Con el grupo elegido ya no hace falta la conexión con la que se buscó: si sigue abierta, la lectura no puede descansar.
+    fun choose(g: Group) { group = g; forget(); save(); linkJob?.cancel(); read() }
 
     /** Olvida lo leído del grupo; lo ya descargado se queda. */
     private fun forget() {
-        readJob?.cancel(); worker?.cancel(); posts.clear(); write { listFile.delete() }; topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); bytes = 0; strange = ""; seen = 0; queue = emptyList(); cursor = -1; lastRead = 0; changed()
+        readJob?.cancel(); worker?.cancel(); write { listFile.delete(); doneFile.delete() }; topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); bytes = 0; strange = ""; seen = 0; queue = emptyList(); cursor = -1; lastRead = 0; changed()
     }
 
     /** Cierra la sesión también en Telegram y borra de la consola todo lo que se guardaba de ella. */
@@ -308,15 +325,39 @@ class Telegram private constructor(private val ctx: Context) {
     /** La consola de un tema: la que ha elegido el usuario o, si no, la que dice su nombre. */
     fun consoleOf(t: Topic): Console? = homes[t.id]
     fun assign(t: Topic, c: Console?) { chosen = chosen + (t.id to (c?.id ?: "")); save(); scope.launch { sort() } }
+    private fun homesOf() = topics.mapNotNull { t -> consoleOf(t)?.let { t.id to it } }.toMap()
+    private fun mameOf() = topics.filter { "MAME" in it.name.uppercase() }.map { it.id }.toSet()
 
-    /** Reparte los archivos entre las consolas. */
-    private suspend fun sort() {
-        val l = ArrayList(posts); val by = topics.mapNotNull { t -> consoleOf(t)?.let { t.id to it } }.toMap(); val mame = topics.filter { "MAME" in it.name.uppercase() }.map { it.id }.toSet()
+    /** De qué salió la lista preparada. Si algo de esto cambia, o se actualiza la app, ya no vale. */
+    private fun origin() = listOf(runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(0), listFile.length(),
+        homesOf().entries.joinToString(",") { "${it.key}:${it.value.id}" }, mameOf().sorted().joinToString(","), Marks.known.sorted().joinToString(",")).joinToString("|")
+
+    /** Pone la lista que quedó preparada la última vez: repartir y ordenar miles de archivos cada vez que se abre la app cuesta. */
+    private suspend fun prepared(): Boolean {
+        val from = origin(); val start = System.currentTimeMillis()
+        val (head, l) = withContext(Dispatchers.IO) { runCatching { doneFile.bufferedReader().use { r ->
+            if (r.readLine() != from) null else r.readLine().split('\t').let { it to r.lineSequence().map(::unline).toList() }
+        } }.onFailure { if (it !is java.io.FileNotFoundException) android.util.Log.w("Cartucho", "lista preparada: $it") }.getOrNull() } ?: return false
+        val m = withContext(Dispatchers.Default) { l.associateBy { it.game.uri } }
+        bytes = l.sumOf { it.size }; remotes = m; strange = head[2]; seen = head[0].toInt(); apart = head[1].toInt(); changed()
+        android.util.Log.i("Cartucho", "nube leída en ${System.currentTimeMillis() - start} ms ($seen archivos, ${m.size} juegos)"); return true
+    }
+    private fun prepare() {
+        val from = origin(); val head = "$seen\t$apart\t$strange"; val l = remotes
+        write { val part = File(dir, "preparada.parte"); part.bufferedWriter().use { w -> w.append(from).append('\n').append(head).append('\n'); l.values.forEach { w.append(line(it)).append('\n') } }; part.renameTo(doneFile) }
+    }
+
+    /** Reparte los archivos entre las consolas. [keep]: ya está entera y se guarda preparada. */
+    private suspend fun sort(keep: Boolean = true) {
+        val start = System.currentTimeMillis(); val by = homesOf(); val mame = mameOf()
+        val l = posts { it == 0 || it in by }; val all = seen
         val (r, s, n) = withContext(Dispatchers.Default) {
+            if (Marks.learn(l.view { it.name })) Marks.save(prefs)
             // Ordenados, para que juntarlos con los de la consola sea rápido.
             remotes(l, by, mame).sortedWith { a, b -> Library.ORDER.compare(a.game, b.game) }.let { r -> Triple(r.associateBy { it.game.uri }, strangers(l, by, r), r.sumOf { it.size }) }
         }
-        bytes = n; remotes = r; strange = s; seen = l.size; changed()
+        bytes = n; apart = all - l.size; remotes = r; strange = s; changed(); if (keep) prepare()
+        android.util.Log.i("Cartucho", "nube repartida en ${System.currentTimeMillis() - start} ms ($seen archivos, ${r.size} juegos)")
     }
 
     private var readJob: Job? = null
@@ -327,19 +368,21 @@ class Telegram private constructor(private val ctx: Context) {
         if (group == null || readJob?.isActive == true && reading) return
         readJob = scope.launch {
             reading = true
-            try { session { read(it) }; lastRead = System.currentTimeMillis(); save(); if (say) tell("Lista de Telegram al día") }
+            // TDLib guarda en la memoria todo lo que lee y no lo suelta hasta que se cierra: cada tanto se cierra y se sigue.
+            try { while (session { read(it) }) { android.util.Log.i("Cartucho", "tanda de Telegram leída, van $seen" + if (users == 0) "" else " (sigue abierto)"); if (users == 0) shut() }; lastRead = System.currentTimeMillis(); save(); if (say) tell("Lista de Telegram al día") }
             catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "leer grupo", e); if (linking) note = explain(e) else if (say) tell(explain(e)) }
             finally { reading = false }
         }
     }
 
-    private suspend fun read(t: Td) {
+    /** Lee lo que falta. true: se ha parado para descansar y hay que seguir. */
+    private suspend fun read(t: Td): Boolean {
         val g = group!!; know(t, g.id)
         if (g.forum) { val l = readTopics(t, g.id); if (l.isNotEmpty()) { topics = l; save() } }
         var shown = 0L; var pause = 0L
         // Repartir miles de archivos cuesta: cuanto más cueste, más se tarda en volver a hacerlo.
-        suspend fun show() { seen = posts.size; val t = System.currentTimeMillis(); if (t - shown > pause) { sort(); shown = System.currentTimeMillis(); pause = maxOf(2500, (shown - t) * 30) } }
-        val newest = posts.maxOfOrNull { it.id } ?: 0
+        suspend fun show() { val t = System.currentTimeMillis(); if (t - shown > pause) { sort(false); shown = System.currentTimeMillis(); pause = maxOf(2500, (shown - t) * 30) } }
+        val old = posts(); val newest = old.maxOfOrNull { it.id } ?: 0
         // Lo publicado desde la última vez. Se apunta todo junto, para que no quede un hueco si se corta a medias.
         if (cursor >= 0 && newest > 0) {
             val fresh = ArrayList<Post>(); var from = 0L
@@ -348,12 +391,12 @@ class Telegram private constructor(private val ctx: Context) {
         }
         // La primera vez, todo, de lo más nuevo a lo más viejo. Si se corta, sigue por donde iba.
         // Si se cortó entre apuntar los archivos y apuntar por dónde iba, esa parte vuelve a llegar y no se apunta dos veces.
-        val known = if (cursor == 0L) emptySet() else posts.mapTo(HashSet()) { it.id }
-        while (cursor != 0L) { val (l, next) = page(t, g, cursor.coerceAtLeast(0)); keep(l.filter { it.id !in known }); cursor = next; save(); show() }
-        sort()
+        val known = if (cursor == 0L) emptySet() else old.mapTo(HashSet()) { it.id }; var pages = 0
+        while (cursor != 0L) { if (++pages > LEG) return true; val (l, next) = page(t, g, cursor.coerceAtLeast(0)); keep(l.filter { it.id !in known }); cursor = next; save(); show() }
+        sort(); return false
     }
 
-    private suspend fun keep(l: List<Post>) { if (l.isEmpty()) return; posts += l; withContext(disk) { dir.mkdirs(); listFile.appendText(l.joinToString("") { "${it.topic}\t${it.id}\t${it.size}\t${it.name}\n" }) } }
+    private suspend fun keep(l: List<Post>) { if (l.isEmpty()) return; seen += l.size; withContext(disk) { dir.mkdirs(); listFile.appendText(l.joinToString("") { "${it.topic}\t${it.id}\t${it.size}\t${it.name}\n" }) } }
 
     /** Si se pregunta demasiado deprisa, Telegram dice cuánto hay que esperar. */
     private suspend fun patient(t: Td, type: String, vararg p: Pair<String, Any?>): JSONObject {
@@ -421,7 +464,7 @@ class Telegram private constructor(private val ctx: Context) {
     }
 
     /** Descarga un juego y lo deja en la carpeta de su consola. */
-    private suspend fun bring(t: Td, r: Remote): Got { val posts = ArrayList(posts); val boards = topics.filter { consoleOf(it)?.id == "arcade" }.map { it.id }.toSet(); return withContext(Dispatchers.IO) {
+    private suspend fun bring(t: Td, r: Remote): Got { val posts = if (r.game.console == "arcade" || r.game.file.substringAfterLast('.').lowercase() in SHEETS) posts() else emptyList(); val boards = topics.filter { consoleOf(it)?.id == "arcade" }.map { it.id }.toSet(); return withContext(Dispatchers.IO) {
         val folder = prefs.getString("folder", null) ?: throw Problem("Falta elegir la carpeta de juegos.")
         val c = CONSOLES.first { it.id == r.game.console }; val lib = Library(cr, Uri.parse(folder)); val name = r.game.file
         val near = posts.filter { it.topic == r.posts[0].topic }.associateBy { it.name.lowercase() }
@@ -526,6 +569,8 @@ class Telegram private constructor(private val ctx: Context) {
     }
 
     companion object {
+        /** Cuántas páginas de cien archivos se leen antes de cerrar TDLib y abrirla otra vez: son unos 55 MB. */
+        private const val LEG = 150
         @Volatile private var one: Telegram? = null
         fun of(ctx: Context) = one ?: synchronized(this) { one ?: Telegram(ctx.applicationContext).also { one = it } }
     }

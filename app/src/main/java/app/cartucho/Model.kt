@@ -132,7 +132,7 @@ object Classifier {
     fun title(file: String, console: String = ""): String {
         if (console == "arcade") Arcade.title(file)?.let { return it }
         val base = file.substringBeforeLast('.')
-        val clean = unbracket(base).replace('_', ' ').trim()
+        val clean = unbracket(tidy(base)).replace(" _ ", " & ").replace('_', ' ').trim()
         return clean.ifEmpty { base }
     }
 }

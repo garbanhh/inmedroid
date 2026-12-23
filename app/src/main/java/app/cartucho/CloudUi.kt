@@ -22,12 +22,13 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 
-private fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"), n)
+internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"), n)
 
 /** Conectar con Telegram y, una vez conectado, lo que hay en el grupo. */
 @Composable internal fun CloudScreen(app: App) {
     val t = app.cloud
-    LaunchedEffect(t.link, t.groups, t.group, t.hasKey) { app.cloudMoved() }
+    // Con el grupo ya elegido la conexión va y viene sola, y eso no cambia lo que se ve.
+    LaunchedEffect(if (t.group == null) t.link else null, t.groups, t.group, t.hasKey) { app.cloudMoved() }
     LaunchedEffect(t.topics.isEmpty()) { app.fixSelection() }
     val note = if (t.note.isEmpty()) "" else "\n\n" + t.note
     val g = t.group
@@ -55,11 +56,12 @@ private fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es"),
 @Composable private fun Connected(app: App, g: Group) {
     val t = app.cloud; val with = t.topics.count { t.consoleOf(it) != null }
     Column(Modifier.fillMaxHeight().widthIn(max = 600.dp).verticalScroll(rememberScrollState()), Arrangement.Center) {
-        T(g.name, size = 30.sp, w = FontWeight.Black, lines = 2)
+        T(g.name, size = 30.sp, w = FontWeight.Black, lines = 1)
         val lines = listOfNotNull(
             if (t.reading) "Leyendo la lista: ${number(t.seen)} archivos vistos. Puedes salir de aquí." else null,
             "${number(t.remotes.size)} juegos, ${size(t.bytes)}.",
-            if (t.topics.isEmpty()) null else "$with temas con consola" + (t.topics.size - with).let { if (it > 0) " y $it sin ella, que no se enseñan." else "." },
+            // Si no se dice por qué, parece que faltan juegos.
+            if (t.topics.isEmpty() || t.reading) null else if (t.apart == 0) "$with temas con consola." else "Hay ${number(t.seen)} archivos. No salen ${number(t.apart)}, de ${t.topics.size - with} temas sin consola, ni los que se llaman igual que otro.",
             if (t.strange.isEmpty()) null else "En un formato que no se puede abrir: ${t.strange}.",
             t.note.ifEmpty { null },
         )

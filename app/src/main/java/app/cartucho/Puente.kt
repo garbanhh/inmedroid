@@ -15,6 +15,8 @@ object Puente {
         return attach(core, files.keys.toTypedArray()) > 0
     }
 
+    /** Devuelve a Android la memoria que ya no se usa. Sin esto se la queda la app por si la vuelve a necesitar. */
+    @JvmStatic external fun trim()
     @JvmStatic private external fun prepare(): Int
     @JvmStatic private external fun attach(core: String, paths: Array<String>): Int
     /** Lo llama puente.c cada vez que el emulador abre uno de los archivos. */

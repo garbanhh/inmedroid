@@ -46,6 +46,9 @@ val SETTINGS = listOf(
     Setting("hidden", "Apps ocultas", "Las ocultas con Y en la pantalla de apps", listOf("No mostrar", "Mostrar")),
 )
 
+/** Cómo se ponen los títulos de la lista guardada. Al cambiarlo, la siguiente versión los vuelve a poner. */
+private const val LIST = 3
+
 /** Pantalla de Ajustes: secciones y las líneas de cada una. */
 val SECTIONS = listOf(
     "Consola" to listOf("sethome", "quick", "sys"),
@@ -131,7 +134,9 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     var space by mutableStateOf<Space?>(null); private set
     private var lastScan = 0L
     /** La lista guardada ya la escribió esta versión. */
-    private var fresh = prefs.getInt("lista", 0) == 2
+    private var fresh = prefs.getInt("lista", 0) == LIST
+    /** Las marcas que se conocían al poner los títulos de [local]. */
+    private var titled: Set<String>? = null
     private var scanTime = 0L
     var apps by mutableStateOf<List<AppItem>>(emptyList()); private set
     var app by mutableStateOf<AppItem?>(null); private set
@@ -230,6 +235,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         // Primero la última lista conocida, para que al encender salga todo al momento; luego se vuelve a mirar la carpeta.
         covers.on = option("covers") == 0
         scope.launch(Dispatchers.IO) { Choices.migrate(Choices.dir(ctx)) { ctx.getSharedPreferences("partida", Context.MODE_PRIVATE) } }
+        Marks.load(prefs); titled = Marks.known
         Arcade.source = { ctx.assets.open("arcade.tsv").bufferedReader().useLines(Arcade::load) }
         scope.launch {
             // La lista de la nube es larga: se va leyendo a la vez, y sale en cuanto está.
@@ -245,12 +251,12 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     }
 
     private fun load() = if (folder == null) emptyList() else runCatching {
-        // Con el título ya puesto. Las versiones anteriores a la 0.8 no lo guardaban.
-        cache.useLines { s -> s.mapNotNull { l -> l.split('\t').let { when (it.size) { 5 -> Game(it[0], it[3], it[1], it[2], it[4]); 3 -> Game(it[0], Classifier.title(it[2], it[0]), it[1], it[2]); else -> null } } }.toList() }.sortedWith(Library.ORDER)
+        // Con el título ya puesto, si lo puso esta versión.
+        cache.useLines { s -> s.mapNotNull { l -> l.split('\t').let { if (it.size == 5 && fresh) Game(it[0], it[3], it[1], it[2], it[4]) else if (it.size == 5 || it.size == 3) Game(it[0], Classifier.title(it[2], it[0]), it[1], it[2]) else null } }.toList() }.sortedWith(Library.ORDER)
     }.getOrDefault(emptyList())
 
     private fun save(l: List<Game>) = runCatching {
-        prefs.edit { putInt("lista", 2) }; cache.bufferedWriter().use { w -> l.forEach { if ('\t' !in it.file && '\n' !in it.file) w.append(it.console).append('\t').append(it.uri).append('\t').append(it.file).append('\t').append(it.title).append('\t').append(it.key).append('\n') } }
+        prefs.edit { putInt("lista", LIST) }; cache.bufferedWriter().use { w -> l.forEach { if ('\t' !in it.file && '\n' !in it.file) w.append(it.console).append('\t').append(it.uri).append('\t').append(it.file).append('\t').append(it.title).append('\t').append(it.key).append('\n') } }
     }
 
     /** Al volver de otra app: con bibliotecas grandes, solo si ha pasado un rato en proporción a lo que cuesta mirarla. */
@@ -412,11 +418,21 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     /** Vuelve a repartir los juegos si ha cambiado algo. Si cambia otra vez mientras tanto, se repite. */
     private suspend fun rebuild() = building.withLock {
         while (true) {
+            if (Marks.known !== titled) { retitle(); continue }
             val l = local; val r = cloud.remotes; val g = cloud.got
             if (madeOf.isNotEmpty() && madeOf[0] === l && madeOf[1] === r && madeOf[2] === g) break
             val n = withContext(Dispatchers.Default) { Index(l, blend(l, r.values, g)) }
             if (l === local) { madeOf = listOf(l, r, g); lib = n; settle() }
         }
+    }
+    /** Se ha aprendido una marca nueva: los títulos guardados aún la llevan. */
+    private suspend fun retitle() {
+        val m = Marks.known; val l = local; var n = 0
+        val new = withContext(Dispatchers.Default) { l.map { g -> val t = Classifier.title(g.file, g.console); if (t == g.title) g else { n++; Game(g.console, t, g.uri, g.file) } }.sortedWith(Library.ORDER) }
+        if (l !== local) return
+        titled = m; if (n > 0) { local = new; withContext(Dispatchers.IO) { save(new) } }
+        // Con el nombre limpio pueden salir carátulas que antes no se encontraban.
+        covers.forget()
     }
     /** Ha cambiado lo que hay en Telegram. */
     private fun remix() { scope.launch { rebuild(); if (!cloudTold && lib.cloudy) { cloudTold = true; android.util.Log.i("Cartucho", "nube a la vista en ${android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()} ms (${lib.all.size} juegos)") } } }
@@ -536,14 +552,14 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         val f = folder ?: return
         scanJob?.cancel()
         scanJob = scope.launch {
-            scanning = true; val t = System.currentTimeMillis()
+            scanning = true; val t = System.currentTimeMillis(); val m = Marks.known
             try {
                 val reader = Library(ctx.contentResolver, Uri.parse(f))
-                val found = withContext(Dispatchers.IO) { runCatching { val old = local; reader.scan(old.associateBy { it.uri }).also { if (it != old || !fresh) { save(it); fresh = true } } } }
+                val found = withContext(Dispatchers.IO) { runCatching { val old = local; reader.scan(old.associateBy { it.uri }).also { if (Marks.learn(it.view(Game::file))) Marks.save(prefs); if (it != old || !fresh) { save(it); fresh = true } } } }
                 lastScan = System.currentTimeMillis(); scanTime = lastScan - t; android.util.Log.i("Cartucho", "carpeta mirada en $scanTime ms")
                 found.onSuccess { l ->
                     if (reader.bytes != gameBytes) { gameBytes = reader.bytes; prefs.edit { putLong("gameBytes", gameBytes) } }
-                    if (l != local) put(l)
+                    if (l != local || Marks.known !== m) { if (Marks.known !== m) titled = null; put(l) }
                     scope.launch { covers.sync(l, console.id) }
                     if (screen == Screen.EMPTY && hereOf(console).isNotEmpty()) go(if (ready(console)) Screen.LIBRARY else Screen.CONSOLES) else fixSelection()
                     if (tell) say(when (l.size) { 0 -> "Aún no hay juegos en esa carpeta"; 1 -> "1 juego encontrado"; else -> "${l.size} juegos encontrados" })

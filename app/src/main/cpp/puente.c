@@ -15,6 +15,7 @@
 #include <GLES3/gl31.h>
 #include <jni.h>
 #include <link.h>
+#include <malloc.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -313,5 +314,8 @@ JNIEXPORT jint JNICALL Java_app_cartucho_Puente_attach(JNIEnv *env, jclass c, js
     LOG("archivos %d de %d", files, count);
     return count ? files : 1;
 }
+
+// M_PURGE existe desde Android 9; en los anteriores no hace nada.
+JNIEXPORT void JNICALL Java_app_cartucho_Puente_trim(JNIEnv *env, jclass c) { (void) env; (void) c; mallopt(-101, 0); }
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *v, void *x) { (void) x; vm = v; return JNI_VERSION_1_6; }

@@ -92,6 +92,12 @@ class CloudTest {
         assertFalse(sealed(ByteArray(0))); assertFalse(sealed(ByteArray(HEAD))); assertFalse(sealed(card(0).copyOf(0x110)))
     }
 
+    @Test fun laListaPreparadaVuelveIgual() {
+        val t = mapOf(1 to c("snes"), 2 to c("ps1"), 3 to c("ps2"))
+        val r = remotes(listOf(p(1, "Mi_Juego_Europe_!.zip", 5), p(2, "Disco (USA).cue", 1), p(2, "Disco (USA).bin", 700), p(3, "Grande (Spain).iso.001", 20), p(3, "Grande (Spain).iso.002", 7), p(3, "Otro.part1.rar", 3), p(3, "Otro.part2.rar", 4), p(0, "acción.gba", 9)), t)
+        assertEquals(5, r.size)
+        for (a in r) { val b = unline(line(a)); assertEquals(a.game, b.game); assertEquals(a.size, b.size); assertEquals(a.posts.map { listOf(it.topic, it.id, it.size, it.name) }, b.posts.map { listOf(it.topic, it.id, it.size, it.name) }) }
+    }
     @Test fun gruposQueSalen() {
         assertEquals(true, standing("chatMemberStatusCreator", false, true, true))
         assertEquals(true, standing("chatMemberStatusAdministrator", false, false, false))

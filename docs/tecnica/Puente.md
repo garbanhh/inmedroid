@@ -25,3 +25,6 @@ actualizada: 2026-12-23
 - `Puente` aparece en `proguard-rules.pro`: el código en C lo llama por su nombre y, sin eso, R8 lo quitaría.
 
 Cómo se descubrió cada cosa: [[v0.6 Todos los emuladores dentro]] y [[Problemas y soluciones]].
+
+## Devolver memoria
+`Puente.trim` no tiene que ver con los emuladores: le dice a Android que recupere la memoria que la app ha soltado. Está aquí porque solo se puede pedir desde C. La usa la nube. → [[D31 Telegram se lee por tandas]]

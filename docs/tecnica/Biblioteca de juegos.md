@@ -13,7 +13,7 @@ actualizada: 2026-12-23
 1. Por la carpeta: `SNES`, `Super Nintendo` y `sfc` son lo mismo (`aliases` en `Model.kt`).
 2. Por la extensión, si es exclusiva de una consola. Ver [[Consolas y marcas]].
 
-El título sale del nombre del archivo sin lo que va entre paréntesis. En Arcade, de una lista: `dkong` es «Donkey Kong».
+El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se limpia: [[Nombres de los juegos]]. En Arcade sale de una lista: `dkong` es «Donkey Kong».
 
 ## Casos que se cuidan
 - **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta.
@@ -32,7 +32,11 @@ El título sale del nombre del archivo sin lo que va entre paréntesis. En Arcad
 Todas las listas van en el orden de `Library.ORDER`.
 
 ## Lo que se guarda
-La lista ya preparada va a `biblioteca.tsv`: consola, dirección, archivo, título y clave de orden. Al abrir la app se enseña esa lista y después se mira la carpeta de verdad. Al volver de otra app, solo se vuelve a mirar si ha pasado un rato, en proporción a lo que tardó la última vez.
+La lista ya preparada va a `biblioteca.tsv`: consola, dirección, archivo, título y clave de orden. La de la nube va aparte: [[D32 La lista de la nube se guarda preparada]].
+
+Si se aprende una marca nueva, o cambia la forma de poner los títulos (`LIST`, en `App.kt`), se ponen todos otra vez.
+
+Al abrir la app se enseña esa lista y después se mira la carpeta de verdad. Al volver de otra app, solo se vuelve a mirar si ha pasado un rato, en proporción a lo que tardó la última vez.
 
 ## Reglas
 - La carpeta se lee; solo se escribe para guardar lo que se descarga. → [[D12 La carpeta de juegos solo se lee]]
