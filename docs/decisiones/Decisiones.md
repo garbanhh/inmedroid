@@ -1,0 +1,48 @@
+---
+tipo: indice
+tags: [indice, decision]
+resumen: "Todas las decisiones importantes, con enlace a su porqué"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Decisiones
+
+Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hacer. Para añadir otra: [[Plantilla de decisión]].
+
+## La base
+- [[D01 Una app para Android]]
+- [[D02 Launcher propio]]
+- [[D03 Kotlin, Compose y LibretroDroid]]
+- [[D04 Primero la maqueta]]
+
+## Cómo se usa
+- [[D05 Sin desplazar la pantalla]]
+- [[D06 Fotos libres de las consolas]]
+- [[D21 Menú por marcas]]
+- [[D22 La sección se llama Nube]]
+- [[D23 Selección por filas]]
+
+## Emuladores
+- [[D07 Emuladores dentro de la app]]
+- [[D08 Un puente propio]]
+- [[D09 Cada partida en su propio proceso]]
+- [[D20 El primero que pulsa es el jugador 1]]
+
+## Juegos y carátulas
+- [[D10 Carátulas del archivo de Libretro]]
+- [[D11 Las listas de carátulas van dentro]]
+- [[D12 La carpeta de juegos solo se lee]]
+
+## Publicación
+- [[D13 Nombre nuevo, identificador de siempre]]
+- [[D14 GitHub para publicar y actualizar]]
+
+## Nube
+- [[D15 Telegram con TDLib y la clave de cada uno]]
+- [[D16 TDLib fabricada en GitHub]]
+- [[D17 Qué grupos de Telegram se enseñan]]
+- [[D18 Descomprimir al descargar]]
+- [[D19 Los 3DS cifrados no se abren]]
+
+## Trabajo
+- [[D24 Documentar en docs con enlaces]]

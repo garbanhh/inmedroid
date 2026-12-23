@@ -1,0 +1,38 @@
+---
+tipo: producto
+tags: [producto]
+resumen: "Qué pantallas hay y qué hace cada botón"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Pantallas y navegación
+
+Arriba hay cinco pestañas: **Inicio, Consolas, Favoritos, Apps y Ajustes**, más la lupa y el panel rápido. L1 y R1 cambian de pestaña desde cualquiera de ellas.
+
+## Los botones
+
+| Botón | Qué hace |
+|---|---|
+| Cruceta | Mueve lo marcado |
+| A | Entrar, jugar o descargar |
+| B | Volver |
+| X | En Inicio y Favoritos, buscar. En una consola, cambia entre carátulas y lista. En Consolas, juego al azar |
+| Y | Favorito. En Consolas, cambia entre todos los juegos, los instalados y los de la nube |
+| L1 / R1 | Pestaña o consola anterior y siguiente |
+| L2 / R2 | Salta a la letra anterior o siguiente en listas largas |
+| Start | Panel rápido: wifi, Bluetooth, volumen, brillo y modo avión |
+| Select | Vuelve a Inicio |
+
+Dentro de un juego los botones son del juego: ver [[Partida]].
+
+## Las pantallas
+- **Inicio.** El último juego en grande, los siguientes debajo, «Al azar», «Favoritos», las partidas de las dos últimas semanas y el espacio: lo que queda, lo que ocupan los juegos y lo que ocupan las carátulas.
+- **Consolas.** A la izquierda, la lista de marcas; a la derecha, las fotos de sus consolas. Al entrar en una marca, la lista pasa a ser la de sus consolas y a la derecha salen los juegos. Un paso más a la derecha y ya se eligen. → [[D21 Menú por marcas]]
+- **Ficha de un juego.** Jugar o descargar, favorito, cambiar la carátula y quitarlo de la consola si vino de la nube.
+- **Favoritos**, con un filtro por consola.
+- **Apps.** Las de Android, por nombre o por uso. Con Y se ocultan.
+- **Ajustes.** Secciones a la izquierda y sus opciones a la derecha: Consola, Juegos, Nube, Carátulas, Aspecto, Apps e Información.
+- **Buscar.** Un teclado en pantalla y los resultados al lado, de todas las consolas a la vez.
+
+## Cómo funciona por dentro
+Cada pantalla se describe como **filas de elementos** (`rows()` en `App.kt`) y la cruceta mueve la marca (`sel`) por esas filas. No se usa el foco de Android. El porqué está en [[D23 Selección por filas]].

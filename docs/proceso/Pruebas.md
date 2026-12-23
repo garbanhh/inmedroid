@@ -1,0 +1,50 @@
+---
+tipo: proceso
+tags: [proceso]
+resumen: "Cómo se prueba sin tener la consola delante, y qué no se puede probar así"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Pruebas
+
+## Las automáticas
+`gradle testDebugUnitTest`. Cubren lo que decide sin pantalla: reconocer juegos y temas, emparejar nombres, mezclar la nube, qué grupos salen, leer la clave, versiones, mandos y marcas.
+
+## La consola virtual
+Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
+
+    adb shell wm size 640x480
+    adb shell wm density 240      # también 200
+
+**Hay que esperar un poco después de cambiar el tamaño y volver a abrir la app.** Hacerlo con la app abierta colgó los gráficos de la consola virtual.
+
+| Se puede | No se puede |
+|---|---|
+| Menús, tamaños de pantalla, carátulas, descargas, actualizaciones | El rendimiento de una consola real |
+| Que los juegos arranquen, guarden y suenen | PlayStation 2 y Nintendo 3DS |
+| Mandos virtuales, también dos a la vez | Cómo se notan los botones de verdad |
+
+## Reglas
+- **Con copias.** La colección de verdad solo se lee; se copia a la consola virtual lo que haga falta.
+- Se borra después lo que se puso para probar, y solo eso.
+- Una prueba automática que pulsa botones muy deprisa engaña: hay juegos que no ven una pulsación más corta que una imagen.
+- Una pantalla negra puede ser un cambio de escena. Se espera y se repite antes de darla por fallo.
+- Lo que no se ha podido probar se dice y se apunta en [[Límites y pendientes]].
+
+## El Telegram de mentira
+La versión de pruebas lleva uno (`FakeTelegram.kt`), para no necesitar una cuenta. Lee estos archivos de la zona privada de la app, en `files/falso/`:
+
+| Archivo | Qué lleva |
+|---|---|
+| `temas.txt` | un tema por línea |
+| `lista.tsv` | tema, tamaño y nombre de cada archivo |
+| `archivos/` | los que se pueden descargar de verdad |
+| `movil` | si existe, el QR se da por leído |
+
+Contesta de cien en cien, con retraso, y una vez pide esperar, como hace Telegram. No va en la versión publicada, y se comprueba antes de publicar.
+
+## Dos mandos
+Para reproducir el fallo de la 0.11 se crean dos mandos virtuales con `uinput`; el primero se queda quieto y ocupa el número 1. Ver [[Mandos]].
+
+## Con una biblioteca enorme
+Se fabrican los nombres a partir de las listas de carátulas y se mide como cuenta [[Rendimiento]].

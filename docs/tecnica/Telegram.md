@@ -1,0 +1,35 @@
+---
+tipo: tecnica
+tags: [tecnica, nube]
+resumen: "Cómo se conecta, qué puede pedir, cómo lee la lista y qué guarda"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Telegram
+
+Usa **TDLib**, la pieza oficial de Telegram, que se descarga la primera vez y se comprueba con su SHA-256. → [[D15 Telegram con TDLib y la clave de cada uno]], [[D16 TDLib fabricada en GitHub]]
+
+## Solo lee
+Todo lo que se le puede pedir a Telegram está en una lista cerrada, `ALLOWED`, en `Td.kt`. Cualquier otra petición se rechaza en la propia app. No hay ninguna que escriba, cambie o borre en un grupo. (`deleteFile` borra la copia temporal de la consola, no el mensaje.)
+
+**No se añade nada a esa lista que escriba o borre.**
+
+## Conectar
+1. La clave (`api_id` y `api_hash`) se lee de `telegram.txt`, en la carpeta de juegos.
+2. Se entra con un código QR desde el móvil y, si la hay, con la contraseña, que no se guarda.
+3. Se elige el grupo. Qué grupos salen: [[D17 Qué grupos de Telegram se enseñan]].
+
+La sesión se abre cuando hace falta y se cierra a los 20 segundos de no usarla, para no gastar memoria mientras se juega.
+
+## Leer la lista
+- Primero los temas; después, los archivos de cien en cien, del más nuevo al más viejo.
+- La primera vez se lee entera. Si se corta, sigue por donde iba.
+- Después solo lo nuevo, un par de veces al día o al pulsar «Buscar nuevos».
+- Si Telegram pide esperar, se espera lo que diga.
+
+Un tema cuyo nombre no se reconoce se puede asignar a mano en «Temas y consolas».
+
+## Qué se guarda
+En la zona privada de la app, fuera de las copias de seguridad de Android: ver [[Datos que guarda la app]].
+
+Descargar un juego: [[Descargas de la nube]].

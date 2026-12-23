@@ -1,0 +1,34 @@
+---
+tipo: indice
+tags: [indice, version]
+resumen: "Cómo ha crecido la app, versión a versión"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Historia
+
+La idea nació con una pregunta: *¿se podría crear algo que descargue los núcleos solo, y que tú solo pongas tu juego?* Pasó por cuatro formas antes de ser lo que es:
+
+1. Un programa para Windows que usara RetroArch por debajo.
+2. Una app de Android, porque es lo que llevan muchas consolas portátiles. → [[D01 Una app para Android]]
+3. Un asistente que instalara emuladores para Daijishō.
+4. **Un launcher propio**, que lo hace todo en un solo sitio. → [[D02 Launcher propio]]
+
+Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
+
+| Versión | Fecha | Lo principal |
+|---|---|---|
+| [[v0.1 El primer launcher]] | 22-12-2026 | Lee tus juegos y los ordena. Aún no juega |
+| [[v0.2 Estilo Daijishō]] | 22-12-2026 | Fotos reales de las consolas |
+| [[v0.3 Launcher de verdad]] | 22-12-2026 | Pantalla principal, wifi, volumen, 18 consolas |
+| [[v0.4 Ya se juega]] | 22-12-2026 | Los 18 emuladores |
+| [[v0.5 Carátulas]] | 22-12-2026 | Se descargan solas |
+| [[v0.6 Todos los emuladores dentro]] | 22-12-2026 | Nada de apps aparte |
+| [[v0.7 Lo que falló en la consola real]] | 22-12-2026 | Pestañas, carátulas y espacio |
+| [[v0.8 Inmedroid]] | 22-12-2026 | Nombre nuevo, optimización y actualizaciones |
+| [[v0.9 Telegram]] | 22-12-2026 | Juegos desde la nube |
+| [[v0.10 Grupos pequeños]] | 23-12-2026 | Grupos privados de hasta 100 personas |
+| [[v0.11 Juegos comprimidos]] | 23-12-2026 | Se descomprimen solos |
+| [[v0.12 Botones, marcas y Nube]] | 23-12-2026 | Arreglo de los mandos y menú nuevo |
+
+Día a día: [[Diario]]. Las razones: [[Decisiones]].

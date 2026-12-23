@@ -1,0 +1,29 @@
+---
+tipo: tecnica
+tags: [tecnica, nube]
+resumen: "Cómo se enseñan juntos los juegos de la consola y los que están en la nube"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Nube
+
+La sección se llama **Nube**, y no Telegram, para que quepan otras. Hoy solo hay una: [[Telegram]]. → [[D22 La sección se llama Nube]]
+
+## Cómo se mezclan
+Un juego de la nube es un `Game` normal cuya dirección empieza por `tg:`. `blend` (en `Cloud.kt`) lo pone junto a los de la consola y lo esconde si ya está descargado, comparando consola y nombre sin extensión.
+
+- Los de la nube llevan una nubecita, y su botón es «Descargar» en vez de «Jugar».
+- Mientras baja, la nubecita es un porcentaje.
+- Al llegar ocupa el sitio del de la nube, y conserva el favorito.
+
+## Qué se ve
+Con **Y** en Consolas, en el panel rápido o en Ajustes → Nube: todos, solo instalados o solo los de la nube. Las consolas que se quedan sin nada se apagan o se esconden, según el ajuste.
+
+## Qué cuenta como juego
+`remotes` decide con la lista de archivos del grupo:
+- la consola sale del tema del grupo; si no la hay, de una extensión exclusiva;
+- los partidos en trozos (`.001`, `.002`… o `.part1.rar`…) salen como uno, y si falta uno por el medio no salen;
+- de un disco en varios archivos sale su índice, con el tamaño de todos;
+- si está repetido, vale el último subido; en Arcade, antes el de FinalBurn Neo que el de MAME.
+
+Está pensada para bibliotecas enormes: 41.000 juegos y 10 TB. Ver [[Rendimiento]] y [[Descargas de la nube]].

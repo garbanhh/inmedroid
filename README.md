@@ -51,6 +51,10 @@ Las versiones publicadas llevan una firma que no está aquí. Una copia compilad
 
 Cada versión se publica con dos archivos: el `.apk` y `version.txt`, que es lo que la app lee para saber si hay una nueva. `herramientas/publicar.sh` hace los dos.
 
+## Documentación
+
+En la carpeta [docs](docs/Inicio.md) está todo lo demás: cómo funciona cada parte, las decisiones y sus motivos, la historia de cada versión y cómo se prueba y se publica. Son notas enlazadas para abrirlas con Obsidian.
+
 ## Licencia
 
 El código de Inmedroid es software libre con licencia [GPL 3.0](LICENSE), la misma que [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), la pieza que ejecuta los emuladores.

@@ -1,0 +1,42 @@
+---
+tipo: tecnica
+tags: [tecnica]
+resumen: "Qué hay en cada archivo del repositorio"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Mapa del código
+
+El código está en `app/src/main/java/app/cartucho/`.
+
+| Archivo | Qué hace | Nota |
+|---|---|---|
+| `MainActivity.kt` | Arranca la app y recoge los botones antes que Android | [[Mandos]] |
+| `App.kt` | El estado del launcher, la navegación y lo que hace cada botón | [[Pantallas y navegación]] |
+| `Ui.kt`, `CloudUi.kt`, `Icons.kt` | Las pantallas y los iconos | [[Pantallas y navegación]] |
+| `Model.kt` | Consolas, marcas, juegos y cómo se reconocen | [[Consolas y marcas]] |
+| `Library.kt` | Lee la carpeta de juegos | [[Biblioteca de juegos]] |
+| `Names.kt` | Compara nombres para encontrar la carátula y da su nombre a los de Arcade | [[Nombres de los juegos]] |
+| `Covers.kt`, `Art.kt` | Carátulas y fotos de las consolas | [[Carátulas]] |
+| `Emulators.kt` | Qué núcleo usa cada consola, su descarga y sus ajustes | [[Emuladores]] |
+| `Loader.kt` | Prepara el juego para el núcleo: descomprime, busca discos y BIOS | [[Partida]] |
+| `PlayActivity.kt`, `PlayUi.kt`, `States.kt` | La partida, su menú y las partidas guardadas | [[Partida]] |
+| `Pads.kt` | Qué jugador es cada mando | [[Mandos]] |
+| `Puente.kt`, `cpp/puente.c` | Arreglos entre LibretroDroid y los núcleos | [[Puente]] |
+| `Cloud.kt` | Las reglas de la nube, sin red: qué es un juego, qué grupos valen | [[Nube]] |
+| `Td.kt` | Habla con TDLib. Tiene la lista cerrada de lo que se le puede pedir | [[Telegram]] |
+| `Telegram.kt` | Conexión, lectura de la lista y descargas | [[Telegram]], [[Descargas de la nube]] |
+| `Rar.kt`, `Downloads.kt` | Abrir `.rar` y seguir descargando con la pantalla apagada | [[Descargas de la nube]] |
+| `Update.kt` | Actualizaciones de la propia app | [[Actualizaciones]] |
+| `Device.kt` | Wifi, batería, volumen, brillo, apps y espacio | [[Pantallas y navegación]] |
+
+## Fuera de esa carpeta
+| Dónde | Qué hay |
+|---|---|
+| `app/src/debug/` | El Telegram de mentira. Solo en la versión de pruebas → [[Pruebas]] |
+| `app/src/test/` | Las pruebas automáticas |
+| `app/src/main/assets/` | Las listas de nombres de carátulas y los nombres de Arcade |
+| `app/src/main/baseline-prof.txt` | Lo que Android prepara al instalar para arrancar antes → [[Rendimiento]] |
+| `herramientas/` | Publicar, renovar listas y revisar estas notas |
+| `pruebas/` | Fabrica juegos de prueba propios |
+| `.github/workflows/tdlib.yml` | Fabrica TDLib en GitHub → [[D16 TDLib fabricada en GitHub]] |

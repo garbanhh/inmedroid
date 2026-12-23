@@ -1,0 +1,57 @@
+---
+tipo: proceso
+tags: [proceso]
+resumen: "Fallos que ya han pasado, su causa de verdad y cómo se arreglaron"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Problemas y soluciones
+
+Antes de investigar algo raro, mira si está aquí.
+
+## Dentro de los juegos
+| Qué pasaba | Causa | Solución |
+|---|---|---|
+| Los botones no respondían en la consola real | El número de mando de Android se usaba como jugador | [[D20 El primero que pulsa es el jugador 1]] |
+| GameCube y Wii sin botones | Dolphin espera a que se le conecte un mando concreto | `setControllerType` al empezar |
+| Dreamcast en negro | El emulador deja puestos ajustes gráficos con los que LibretroDroid pinta mal | [[Puente]] |
+| Pantalla negra al cambiar la definición | LibretroDroid destruía la pantalla donde dibuja el emulador | Una pantalla fija que solo crece |
+| Sonido a tirones | El juego iba al ritmo de la pantalla, que era lenta | Pasos de más sin pintar |
+| Dreamcast irregular en las cargas | Faltaba `vblank_pacing` en Flycast | Puesto de fábrica |
+| «No hay tarjeta de memoria» en Dreamcast | Sin una tarjeta por juego | `per_content_vmus` |
+| DS en negro | La memoria rápida de melonDS falla en Android | Apagada |
+| Partidas de 158 MB en GameCube | Es una copia de toda la memoria | Comprimidas: 1 MB |
+| Partida perdida si se apagaba al abrir | Se borraba al primer fallo | Se prueba dos veces y pasa a un hueco |
+| Un juego de dos discos se cerraba | Se cambió el disco en pleno arranque | No es un fallo: cambiar cuando lo pide |
+
+## Menús
+| Qué pasaba | Causa | Solución |
+|---|---|---|
+| La marca se quedaba en otra pestaña | Al entrar se marcaba lo de la pantalla anterior | `startAt` decide dónde empieza cada una |
+| Los avisos tapaban las pestañas | Salían arriba | Van abajo |
+| Tirones al cambiar de pestaña (65–117 ms) | Se leían las fotos al dibujar | [[v0.8 Inmedroid]] |
+| Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
+
+## Carátulas
+| Qué pasaba | Causa | Solución |
+|---|---|---|
+| Se paraban si fallaba una | Un error detenía la cola | Cada una reintenta por su cuenta |
+| No seguían al volver el wifi | Primero volvían los datos móviles y el segundo cambio no se veía | Vigilan la red ellas mismas |
+| Zelda sin ninguna carátula | GitHub solo deja pedir unas pocas listas por hora | [[D11 Las listas de carátulas van dentro]] |
+
+## Nube
+| Qué pasaba | Causa | Solución |
+|---|---|---|
+| Un `.iso` no salía | Sin tema, no se sabe de qué consola es | Crear el tema. Falta avisar en la app |
+| «Tiene que estar descifrado» con cualquier fallo de 3DS | Un solo aviso para todo | Ahora se mira el archivo |
+| Un `.rar` incompleto parecía bueno | Si falta la última parte, los datos se acaban sin error | Se cuentan los bytes |
+
+## Al trabajar
+| Qué pasaba | Causa |
+|---|---|
+| La consola virtual se cuelga | Cambiar el tamaño de la pantalla con la app abierta, o Vulkan. Se reinicia |
+| La consola virtual se cierra | Añadirle una tarjeta SD falsa |
+| Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |
+| Medidas sin sentido | El ordenador estaba compilando a la vez. Se repiten |
+| Rutas demasiado largas en Windows | La carpeta de compilación va fuera del repositorio |
+| Las órdenes de `adb` cambian las rutas en Git Bash | Convierte `/sdcard` en una ruta de Windows. Se evita con `MSYS_NO_PATHCONV=1` |

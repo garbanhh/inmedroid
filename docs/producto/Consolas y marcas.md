@@ -1,0 +1,43 @@
+---
+tipo: producto
+tags: [producto, emuladores]
+resumen: "Las 18 consolas, su emulador, por qué ese y qué archivos abre"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Consolas y marcas
+
+Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
+
+| Marca | Consola | Emulador | Por qué ese |
+|---|---|---|---|
+| Nintendo | NES y Famicom Disk | Nestopia | Muy fiel, y abre también los disquetes |
+| Nintendo | Game Boy y Color | Gambatte | Preciso y muy ligero |
+| Nintendo | Super Nintendo | Snes9x | Funciona con casi todo y gasta poca batería |
+| Nintendo | Virtual Boy | Beetle VB | El más completo |
+| Nintendo | Nintendo 64 | Mupen64Plus-Next | Se actualiza más que la versión suelta |
+| Nintendo | Game Boy Advance | mGBA | Preciso y ligero, incluso en consolas modestas |
+| Nintendo | GameCube y Wii | Dolphin | No tiene rival. Pide una consola potente |
+| Nintendo | DS | melonDS DS | Abierto y mantenido; DraStic ya no se desarrolla |
+| Nintendo | 3DS | Azahar | Heredero de Citra. Necesita OpenGL ES 3.2 |
+| Sega | Master System, Mega Drive, Game Gear | Genesis Plus GX | Uno para las tres, muy preciso |
+| Sega | Dreamcast | Flycast | Activo, abierto y muy compatible |
+| Sony | PlayStation | PCSX ReARMed | Rápido, y no obliga a buscar la BIOS |
+| Sony | PlayStation 2 | ARMSX2 | El que sigue en desarrollo. Solo ARM de 64 bits, y pide la BIOS |
+| Sony | PSP | PPSSPP | El de referencia |
+| Arcade | Arcade y Neo Geo | FinalBurn Neo, y MAME 2003-Plus si no abre | Entre los dos cubren casi todo |
+
+La elección salió de comparar guías de emulación y el estado de cada proyecto en diciembre de 2026. Si uno deja de mantenerse, se cambia aquí y se apunta como decisión.
+
+## Cómo se añade una consola
+1. Un `Console(…)` nuevo en `CONSOLES`: nombre, colores, emulador, extensiones y nombres de carpeta con los que se la reconoce.
+2. Su lugar en `BRANDS`, o una marca nueva.
+3. Su núcleo en `CORES` (`Emulators.kt`).
+4. Su foto en `res/drawable-nodpi` y en `PHOTOS` (`Art.kt`), con licencia libre y su autor en los créditos. → [[Licencias]]
+5. Su estante de carátulas en `SHELVES` (`Covers.kt`) y las listas con `herramientas/listas.sh`.
+6. Una prueba en `ClassifierTest.kt`, y su línea en esta nota.
+
+El menú está pensado para unas 30 consolas sin cambiar de diseño. Las que más se han echado en falta: Saturn, PC Engine, Atari, MSX, Spectrum, Amiga, Naomi y Pokémon Mini.
+
+## Extensiones propias y compartidas
+`own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.

@@ -1,0 +1,29 @@
+---
+tipo: indice
+tags: [indice, proceso]
+resumen: "Lo que se hizo cada día, por orden"
+creada: 2026-12-23
+actualizada: 2026-12-23
+---
+# Diario
+
+Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlazadas.
+
+## 23 de diciembre de 2026
+- [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.
+- [[v0.11 Juegos comprimidos]] y comprobación de los `.3ds`.
+- [[v0.12 Botones, marcas y Nube]]: fallo de los mandos encontrado con dos mandos virtuales, y cuatro maquetas del menú.
+- Se crea esta documentación con todo lo anterior. → [[D24 Documentar en docs con enlaces]]
+- Empieza la segunda optimización, para bibliotecas de 41.000 juegos. → [[Rendimiento]]
+
+## 22 de diciembre de 2026
+- La idea, de Windows a Android y de asistente a launcher propio. → [[Historia]]
+- Maqueta interactiva, y rehecha al estudiar Daijishō y otros launchers. → [[D04 Primero la maqueta]]
+- Herramientas de Android instaladas y consola virtual en marcha.
+- [[v0.1 El primer launcher]], [[v0.2 Estilo Daijishō]] y [[v0.3 Launcher de verdad]].
+- [[v0.4 Ya se juega]]: 15 consolas de 18 probadas con juegos.
+- [[v0.5 Carátulas]]: 98 % de aciertos.
+- [[v0.6 Todos los emuladores dentro]]: nace el [[Puente]].
+- Primera prueba en una consola real y [[v0.7 Lo que falló en la consola real]].
+- [[v0.8 Inmedroid]]: primera publicación.
+- [[v0.9 Telegram]].
