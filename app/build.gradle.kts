@@ -9,8 +9,8 @@ android {
         applicationId = "app.cartucho"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.19"
+        versionCode = 20
+        versionName = "0.20"
     }
     // Todas las versiones llevan la misma firma: sin ella, Android no deja poner una encima de otra. No está en el código publicado.
     val key = File(System.getProperty("user.home"), "Android/firma-cartucho/cartucho.keystore")

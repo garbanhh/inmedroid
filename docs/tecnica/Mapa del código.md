@@ -28,6 +28,8 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Options.kt` | Los ajustes que se pueden elegir en cada emulador | [[Ajustes de los emuladores]] |
 | `Choices.kt` | Guarda lo elegido y lo deshace si hace falta | [[Ajustes de los emuladores]] |
 | `Board.kt` | El tablero de pestañas, jugando y desde el launcher | [[Ajustes de los emuladores]] |
+| `Tuner.kt` | Qué ajustes se prueban al optimizar y cuáles se eligen. Sin nada de Android | [[Optimizar un juego]] |
+| `Tuning.kt` | Hace cada prueba: repite la escena, la mide y mira la imagen | [[Optimizar un juego]] |
 | `Bios.kt` | Qué consolas usan BIOS, cómo se reconoce y dónde se pone | [[D36 Instalar la BIOS con un botón]] |
 | `Loader.kt` | Prepara el juego para el núcleo: descomprime, busca discos y BIOS | [[Partida]] |
 | `PlayActivity.kt`, `PlayUi.kt`, `States.kt` | La partida, su menú y las partidas guardadas | [[Partida]] |

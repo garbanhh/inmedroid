@@ -19,7 +19,7 @@ Los ajustes eran muy pocos: tamaño, filtro, definición y poco más, y los mism
 - **Un menú aparte para los ajustes.** Rompería la regla de un solo menú de juego: [[Principios de diseño]].
 - **Categorías distintas en cada emulador.** Con las mismas cinco siempre se sabe dónde buscar.
 - **Perfiles «rápido» y «bonito».** Cómodos, pero esconden qué se ha cambiado. Queda como idea.
-- **Que cada cambio sea solo para el juego abierto.** Lo normal es querer lo mismo en toda la consola. Con Y se cambia solo en ese.
+- **Que cada cambio sea solo para el juego abierto.** Se pensó que lo normal era querer lo mismo en toda la consola. Al usarlo se vio que no, y desde la 0.20 es al revés: [[D40 Cada juego con sus ajustes]].
 - **Dejar ajustes que en nuestra app no hacen nada.** Se comprobó en el código de cada emulador y se quitaron: [[Ajustes de los emuladores]].
 
 ## Cómo se hizo

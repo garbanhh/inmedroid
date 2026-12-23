@@ -29,7 +29,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
-        <activity android:name=".PlayActivity" android:process=":game" android:exported="false" android:theme="@style/App"
+        <activity android:name=".PlayActivity" android:process=":game" android:exported="false" android:theme="@style/App.Game"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"/>
         <service android:name=".Downloads" android:exported="false" android:foregroundServiceType="dataSync"/>
         <receiver android:name=".Installed" android:exported="false">

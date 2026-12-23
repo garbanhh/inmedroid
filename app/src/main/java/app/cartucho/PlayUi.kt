@@ -19,10 +19,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Los colores de lo que sale encima de un juego: siempre oscuro, con el de su consola. */
+internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xFF232326), Color(0xFFB9B9BE), vivid(c.color), Color(c.dark))
+
 /** Lo que se dibuja encima del juego: la espera, los avisos y el único menú, igual para todas las consolas. */
 @Composable fun PlayUi(p: PlayActivity) {
     val c = p.console
-    CompositionLocalProvider(LocalLook provides Look(Color(0xFF0F0F10), Color.White, Color(0xFF232326), Color(0xFFB9B9BE), vivid(c.color), Color(c.dark))) {
+    CompositionLocalProvider(LocalLook provides inGame(c)) {
         Box(Modifier.fillMaxSize()) {
             when {
                 p.error.isNotEmpty() -> Column(Modifier.fillMaxSize().background(Color(0xFF0F0F10)).padding(40.dp, 20.dp), Arrangement.Center) {
@@ -33,6 +36,7 @@ import java.util.Locale
                         Box(Modifier.clip(RoundedCornerShape(21.dp)).background(if (on) Color.White else Color(0xFF232326)).clickable { p.choose(i) }.padding(18.dp, 9.dp)) { T(if (id == "bios") "Instalar BIOS" else "Volver", w = FontWeight.Bold, c = if (on) Color.Black else Color.White) }
                     } }
                 }
+                p.tune != null -> TuneScreen(c, p.title, p.tune!!, p.tuneItems, p.sel, p::tunePick, p::tuneBack)
                 p.progress != null -> Column(Modifier.fillMaxSize().background(Color(c.dark)), Arrangement.Center, Alignment.CenterHorizontally) {
                     ConsolePhoto(c.id, Modifier.height(120.dp))
                     T(p.title, Modifier.padding(top = 16.dp, start = 24.dp, end = 24.dp), 22.sp, FontWeight.Bold)
@@ -42,7 +46,7 @@ import java.util.Locale
                 p.info.isNotEmpty() -> T(p.info, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(7.dp)).background(Color(0x99000000)).padding(7.dp, 2.dp), 12.sp, FontWeight.Bold)
             }
             // Con el menú abierto sale abajo, para no tapar las pestañas.
-            if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(if (p.menu || p.error.isNotEmpty()) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp, if (p.menu) 5.dp else 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
+            if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(if (p.menu || p.tune != null || p.error.isNotEmpty()) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp, if (p.menu) 5.dp else 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
         }
     }
 }
@@ -61,7 +65,7 @@ import java.util.Locale
             if (b.tab == Tab.GAME) { Hint("L1 R1", "AJUSTES") { b.turn(1) }; Hint("A", "ELEGIR") {}; Hint("B", "JUGAR") { p.toggleMenu() } }
             else {
                 // Dice para quién son los cambios, y con Y se pasa de lo uno a lo otro.
-                if (b.pick < 0) { Hint("Y", if (b.alone) "SOLO ESTE JUEGO" else "TODOS LOS JUEGOS") { b.scope() }; Hint("X", "DE FÁBRICA") { b.press(Key.X) } }
+                if (b.pick < 0) { Hint("Y", if (b.alone) "PARA: ESTE JUEGO" else "PARA: TODOS") { b.scope() }; Hint("X", "DE FÁBRICA") { b.press(Key.X) } }
                 Hint("A", "ELEGIR") {}; Hint("B", if (b.pick < 0) "JUGAR" else "VOLVER") { p.toggleMenu() }
             }
         }
@@ -87,6 +91,7 @@ import java.util.Locale
                 "load" -> "Cargar partida" to "Hueco ${p.slot}"
                 "disc" -> "Disco" to if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}"
                 "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
+                "tune" -> "Optimizar" to if (p.optimized) "Hecho" else if (p.slow) "Va lento" else ""
                 "emu" -> "Emulador" to p.core.name
                 "reset" -> "Empezar de nuevo" to ""
                 else -> "Guardar y salir" to ""
@@ -99,7 +104,7 @@ import java.util.Locale
                 // Sin sitio para la foto, al menos se dice de cuándo es la partida.
                 val slot = id == "save" || id == "load"; val at = if (slot && !wide && on) remember(p.slot, p.saves) { p.savedAt(p.slot) } else -1L
                 if (at >= 0) T(if (at == 0L) "Vacío" else date(at), Modifier.padding(end = 10.dp), 12.sp, c = ink)
-                if (value.isNotEmpty()) T(if (on) "◀  $value  ▶" else value, size = 14.sp, c = if (on) ink else l.mut, w = if (on) FontWeight.Bold else FontWeight.Normal)
+                if (value.isNotEmpty()) T(if (on && id != "tune") "◀  $value  ▶" else value, size = 14.sp, c = if (on) ink else l.mut, w = if (on) FontWeight.Bold else FontWeight.Normal)
             }
         }
     }
@@ -121,3 +126,49 @@ import java.util.Locale
 }
 
 private fun date(at: Long) = SimpleDateFormat("d MMM, HH:mm", Locale.forLanguageTag("es")).format(Date(at))
+
+/**
+ * Optimizar un juego: la pregunta, la espera y el resultado. La enseñan el juego y, mientras se cierra y se abre entre prueba y prueba, también el launcher.
+ * No se mueve nada a propósito: lo que se dibuje aquí le quita fuerza al juego que se está midiendo.
+ */
+@Composable internal fun TuneScreen(c: Console, title: String, t: Tune, items: List<String>, sel: Int, pick: (Int) -> Unit, back: () -> Unit) = CompositionLocalProvider(LocalLook provides inGame(c)) {
+    val l = LocalLook.current
+    Column(Modifier.fillMaxSize().background(l.bg).padding(28.dp, 16.dp)) {
+        Column(Modifier.weight(1f).widthIn(max = 620.dp), Arrangement.Center) {
+            T(when (t) { Tune.Ask -> "Optimizar"; is Tune.Run -> "Optimizando…"; is Tune.Done -> t.report.title; Tune.Leave -> "Volviendo al juego…" }, size = 27.sp, w = FontWeight.Black)
+            T(title, Modifier.padding(top = 1.dp, bottom = 9.dp), 14.sp, FontWeight.Bold, l.accent)
+            when (t) {
+                Tune.Leave -> {}
+                Tune.Ask -> {
+                    T("Repite esta misma escena con distintos ajustes y deja los que mejor se ven sin que el juego vaya lento en tu consola.", size = 16.sp, lines = 4)
+                    T("Hazlo en mitad de la partida, donde más le cueste: en un menú no sirve. Tarda un par de minutos y solo cambia este juego.", Modifier.padding(top = 9.dp), 14.sp, c = l.mut, lines = 4)
+                }
+                is Tune.Run -> {
+                    T("PRUEBA ${t.step.coerceAtLeast(1)}" + if (t.real) " • A VELOCIDAD NORMAL" else "", size = 12.sp, w = FontWeight.Bold, c = l.mut)
+                    // Con el alto fijo, lo de abajo no baila de una prueba a otra.
+                    Box(Modifier.padding(top = 2.dp).height(84.dp)) { T(t.doing.ifEmpty { "Preparando la escena" }, size = 17.sp, w = FontWeight.Bold, lines = 4) }
+                    // No se sabe cuántas harán falta: avanza siempre, cada vez un poco menos.
+                    Bar(1 - Math.pow(.82, t.step.toDouble()).toFloat(), Modifier.padding(top = 6.dp).fillMaxWidth())
+                    T("El juego se para, y puede que se cierre y se abra solo. Tu partida está guardada.", Modifier.padding(top = 9.dp), 13.sp, c = l.mut, lines = 2)
+                }
+                is Tune.Done -> {
+                    val r = t.report
+                    T(r.text, size = 15.sp, lines = 3)
+                    if (r.numbers) Row(Modifier.padding(top = 9.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        val now = r.changes.isNotEmpty()
+                        T((if (now) "Antes " else "Va al ") + percent(r.before), size = 17.sp, w = FontWeight.Bold, c = l.mut); if (now) { T("▶", size = 12.sp, c = l.mut); T("Ahora " + percent(r.after), size = 21.sp, w = FontWeight.Black) }
+                        T("de fluidez", size = 13.sp, c = l.mut)
+                    }
+                    Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(4.dp)) { r.changes.chunked(if (r.changes.size > 4) 2 else 1).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { row.forEach { (k, v) -> Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { T(k, Modifier.weight(1f, false), 14.sp, c = l.mut); T(v, size = 14.sp, w = FontWeight.Bold) } }; if (row.size == 1 && r.changes.size > 4) Spacer(Modifier.weight(1f)) }
+                    } }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            items.forEachIndexed { i, name -> val on = i == sel; Box(Modifier.clip(RoundedCornerShape(21.dp)).background(if (on) l.fg else l.card).press { pick(i) }.padding(18.dp, 9.dp)) { T(name, w = FontWeight.Bold, c = if (on) l.bg else l.fg) } }
+            if (t is Tune.Run) Hint("B", "DEJARLO") { back() }
+        }
+    }
+}
+private fun percent(v: Float) = "${Math.round(v * 100).coerceAtLeast(1)} %"

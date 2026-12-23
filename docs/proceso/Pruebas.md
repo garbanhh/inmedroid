@@ -51,6 +51,19 @@ También hay que elegir el archivo con la app cerrada por Android a mitad (`am k
 
 Las pantallas de PlayStation 2 se ven en la consola virtual haciendo que `available`, en `Emulators.kt`, diga siempre que sí. Solo en una copia de prueba: se deja como estaba antes de seguir.
 
+## Optimizar
+`TunerTest.kt` prueba las decisiones con 1.500 consolas inventadas: lentas, rápidas, que se cierran con algún ajuste o que lo ven mal. Comprueba que nunca acaba peor de como estaba y que no se eterniza.
+
+En la consola virtual:
+- **Un juego lento de mentira:** parar y seguir su proceso muchas veces por segundo (`kill -STOP` y `kill -CONT`). Tiene que avisar a los 15 segundos.
+- **Uno que se cierra:** `kill -11` al proceso `app.cartucho:game` en cuanto `pruebas.txt` diga `probando`. Una vez, y también tres seguidas. Siempre se vuelve a la partida.
+- **Uno que se cuelga:** una copia de prueba que se queda dormida en mitad de una carrera. A los 40 segundos se cierra y se sigue.
+- **Dejarlo a medias,** con B y con el botón de inicio: ni un ajuste cambiado, y la partida en el mismo sitio.
+- **Los dos caminos de «Dejarlo como estaba»:** un juego que cambia al momento (PSP) y otro que hay que reabrir (Nintendo 64).
+- El resultado se mira en `logcat`, etiqueta «Optimizar».
+
+Lo que mide el ordenador no dice nada de la consola real. Solo sirve para ver que funciona.
+
 ## Medir el arranque
 «Juegos a la vista en…» cuenta desde que empezó el proceso, y al actualizar Android lo empieza antes de que se abra la app: sale un número enorme que no es verdad. Se cierra, se abre y se mide otra vez, o se mira `Displayed` en `logcat`.
 

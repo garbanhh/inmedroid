@@ -46,6 +46,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
 
     fun value(o: Opt) = tick.let { choices.value(o) }
     fun here(o: Opt) = tick.let { choices.here(o) }
+    fun shared(o: Opt) = tick.let { choices.shared(o) }
     val alone get() = tick.let { choices.alone }
     /** Los que se ven: sin los que dependen de otro que ahora no está puesto. */
     val rows get() = options.filter { it.tab == tab && shown(it) }
@@ -71,12 +72,14 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
         val old = options.map(choices::value); f(); tick++; touched = true
         options.forEachIndexed { i, o -> if (choices.value(o) != old[i]) changed(o) }
     }
-    private fun set(o: Opt, v: String) { if (o !== RESET) edit { choices.set(o, v) } else if (v == "yes") { edit(choices::clear); say("Todo está como venía") } }
+    private fun set(o: Opt, v: String) { if (o !== RESET) edit { choices.set(o, v) } else if (v == "yes") { edit { choices.clear(options) }; say(if (choices.alone) "Este juego está como venía" else "Todo está como venía") } }
     private fun step(o: Opt, d: Int) { if (o !== RESET && o.key != BIOS_KEY) { val i = o.values.indexOfFirst { it.first == value(o) }; set(o, o.values[(i + d + o.values.size) % o.values.size].first) } }
     /** Con dos valores se cambia directamente; con más, se abre la lista. */
     private fun choose(o: Opt) { if (o.key == BIOS_KEY) install() else if (o.values.size == 2 && o !== RESET) step(o, 1) else pick = o.values.indexOfFirst { it.first == value(o) }.coerceAtLeast(0) }
-    /** Cambia un ajuste desde fuera. */
-    fun put(o: Opt, v: String) = edit { choices.set(o, v) }
+    /** Los valores han cambiado por otro lado: se vuelven a leer. */
+    fun fresh() { tick++ }
+    /** Cambia un ajuste desde fuera, para toda la consola: lo pide la BIOS, que es de todos los juegos. */
+    fun put(o: Opt, v: String) = edit { choices.set(o, v, false) }
     fun tap(i: Int) { sel = i; rows.getOrNull(i)?.let(::choose) }
     fun tapValue(i: Int) { current?.let { set(it, it.values[i].first) }; pick = -1 }
     /** Pasa a los siguientes de la misma pantalla. */
@@ -201,7 +204,7 @@ private fun lines(space: Dp, n: Int): Pair<Int, Dp> { val fit = (space / LOW).to
 /** Para qué sirve el ajuste marcado, cómo venía de fábrica y qué pasa al cambiarlo. */
 @Composable private fun About(b: Board, o: Opt, m: Modifier, big: Boolean) = Column(m) {
     val l = LocalLook.current; val list = b.rows; val notes = if (o === RESET) emptyList() else listOfNotNull(
-        "De fábrica: ${o.label(o.def)}".takeIf { b.value(o) != o.def }, "Reabre el juego y sigues donde estabas".takeIf { o.reopen && b.choices.inGame }, "Se nota al empezar el juego de nuevo".takeIf { o.fresh }, "Solo en este juego".takeIf { b.here(o) })
+        "Solo en este juego".takeIf { b.here(o) }, "Puesto en todos los juegos".takeIf { b.shared(o) }, "De fábrica: ${o.label(o.def)}".takeIf { b.value(o) != o.def }, "Reabre el juego y sigues donde estabas".takeIf { o.reopen && b.choices.inGame }, "Se nota al empezar el juego de nuevo".takeIf { o.fresh })
     // Qué número es, y una flecha si hay más por encima o por debajo de los que se ven.
     val open = b.pick >= 0; val at = if (open) b.pick else b.sel.coerceAtMost(list.lastIndex); val n = if (open) o.values.size else list.size; val fit = if (open) b.room else b.fit
     val place = listOfNotNull("▲".takeIf { at >= fit }, "▼".takeIf { (at / fit + 1) * fit < n }, "${at + 1} de $n").joinToString(" ")

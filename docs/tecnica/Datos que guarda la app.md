@@ -13,10 +13,11 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 |---|---|---|
 | Ajustes (también el tema, en `opt_theme`), favoritos, últimos juegos, versión elegida de cada juego (`picks`) y marcas aprendidas | `shared_prefs/cartucho.xml` | Sí |
 | Ajustes de cada emulador y de cada juego | `files/ajustes/` | Sí |
-| Emulador y disco elegidos en cada juego | `shared_prefs/partida.xml` | Sí |
+| Emulador y disco elegidos en cada juego, y los ajustes que le dejó «Optimizar» | `shared_prefs/partida.xml` | Sí |
 | Lista de juegos ya preparada | `files/biblioteca.tsv` | Sí |
 | Archivos que piden algunos emuladores, y las BIOS instaladas | `files/system/` | Sí |
 | Cómo acabó la última partida, y si hay que reabrirla | `files/partida.txt` | Sí |
+| Las pruebas de «Optimizar» que van hechas. Se borra al acabar | `files/pruebas.txt` | Sí |
 | Partidas guardadas | `files/saves/` | Sí |
 | Emuladores | `files/cores/` | Sí |
 | Carátulas, listas y «no encontradas» | `no_backup/caratulas/` | No |

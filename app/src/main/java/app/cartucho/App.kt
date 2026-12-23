@@ -394,7 +394,15 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
                 val (how, which) = runCatching { m.readText() }.getOrDefault("").split('\n').let { it[0] to it.getOrElse(1) { "" } }
                 val console = which.substringBefore('/'); val file = which.substringAfter('/')
                 // Se ha cambiado un ajuste que solo vale al abrir el juego: se abre otra vez.
-                if (how == "repetir") { m.delete(); for (i in 0 until 50) if (loaded) break else delay(100); games.find { it.console == console && it.file == file }?.let(::start); return@launch }
+                if (how.startsWith("repetir")) { m.delete(); for (i in 0 until 50) if (loaded) break else delay(100); games.find { it.console == console && it.file == file }?.let { start(it, how != "repetir") }; return@launch }
+                // Se están buscando los mejores ajustes de un juego: se abre otra vez para la prueba siguiente, también si se ha cerrado con la anterior.
+                if (how == "probar" || how == "probando" && gameProcess() == null) {
+                    m.delete(); for (i in 0 until 50) if (loaded) break else delay(100)
+                    val g = games.find { it.console == console && it.file == file }; val ok = g != null && (how == "probar" || withContext(Dispatchers.IO) { Notebook(Tuning.file(ctx)).closed() })
+                    if (ok) { tuning = g; start(g!!, tune = true) } else { stopTuning(); say("El juego se ha cerrado. Sus ajustes siguen como estaban", 5000) }
+                    return@launch
+                }
+                if (how == "probando") { delay(500); return@repeat }
                 if (how != "jugando") return@launch
                 if (gameProcess() == null) {
                     m.delete()
@@ -437,6 +445,19 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
             if (console == c) board?.let(::showBios)
         }
     }
+
+    /** El juego al que se le están probando ajustes. Entre prueba y prueba se cierra y se abre, y aquí se sigue viendo la misma pantalla. */
+    var tuning by mutableStateOf<Game?>(null); private set
+    /** Por qué prueba va. */
+    var tuneStep = 0; private set
+    /** Antes de que se vea el launcher: mira si el juego solo se ha cerrado para seguir con las pruebas. */
+    fun peek() {
+        val (how, which) = runCatching { PlayActivity.marker(ctx).readText() }.getOrDefault("").split('\n').let { it[0] to it.getOrElse(1) { "" } }
+        if (how.startsWith("prob")) tuneStep = Notebook(Tuning.file(ctx)).trials.size + 1
+        tuning = if (how.startsWith("prob")) games.find { "${it.console}/${it.file}" == which } else null
+    }
+    /** Deja las pruebas a medias. El juego se queda con los ajustes que tenía. */
+    fun stopTuning() { tuning ?: return; tuning = null; Notebook(Tuning.file(ctx)).end(); PlayActivity.marker(ctx).delete(); say("No se ha cambiado nada") }
 
     private fun gameProcess() = (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).runningAppProcesses.orEmpty().find { it.processName.endsWith(":game") }?.pid
 
@@ -936,16 +957,19 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         next = g; go(Screen.EMU); install(c)
     }
 
-    private fun start(g: Game) {
+    /** Con [all], los ajustes que se cambien jugando empiezan siendo para todos los juegos de la consola. */
+    private fun start(g: Game, all: Boolean = false, tune: Boolean = false) {
         val c = CONSOLES.first { it.id == g.console }
         scope.launch {
             // Si aún se está cerrando la partida anterior, se espera a que termine de guardarse.
             for (i in 0 until 30) { val p = gameProcess() ?: break; if (runCatching { !PlayActivity.marker(ctx).readText().startsWith("jugando") }.getOrDefault(true) || i == 29) { android.os.Process.killProcess(p); delay(60) } else delay(100) }
-            val i = Intent(ctx, PlayActivity::class.java).putExtra("console", c.id).putExtra("title", g.title).putExtra("file", g.file).putExtra("uri", g.uri)
+            val i = Intent(ctx, PlayActivity::class.java).putExtra("console", c.id).putExtra("title", g.title).putExtra("file", g.file).putExtra("uri", g.uri).putExtra("all", all).putExtra("tune", tune)
+            if (tune) i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            if (tune && tuning == null) return@launch // Lo han dejado mientras se cerraba.
             // Un juego en varios discos se abre con todos, para poder cambiarlos sin salir.
             if ("m3u" in c.shared) discsOf(g).let { l -> if (l.size > 1) i.putExtra("discs", l.map { it.uri }.toTypedArray()).putExtra("names", l.map { it.file }.toTypedArray()) }
             // Mientras se juega, la memoria es para el juego.
-            if (host.play(i)) { covers.paused = true; covers.free(); remember(g) }
+            if (host.play(i)) { covers.paused = true; covers.free(); if (!tune) remember(g) }
         }
     }
 
@@ -1066,6 +1090,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
     fun press(k: Key) {
         // Con el sorteo en marcha, cualquier botón va directo al resultado.
         if (roll != null) return endRoll()
+        if (tuning != null) { if (k == Key.B) stopTuning(); return }
         val before = sel; val was = screen; val place = board?.place; val same = listOf(device.volume, device.brightness, options, ci)
         act(k)
         if (rich && k <= Key.RIGHT && sel == before && screen == was && same == listOf(device.volume, device.brightness, options, ci)) bump = Nudge(k.name, ++nudges)

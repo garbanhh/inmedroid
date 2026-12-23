@@ -18,8 +18,15 @@ actualizada: 2026-12-23
 | Dolphin no asigna botones si no sabe qué mandos hay | Se lo dice |
 | Dolphin no deja cambiar de disco: lo ofrece de una forma más moderna que LibretroDroid no conoce | La traduce a la antigua, que empieza igual |
 | Sonido a tirones y juegos a cámara lenta si la pantalla no llega a tiempo | Hace algún paso de más sin pintarlo, y sigue los cambios de 60 a 50 imágenes por segundo |
+| Nintendo 64 se cierra al guardar o cargar si dibuja aparte: pide algo que LibretroDroid no contesta, y no lo comprueba | Le contesta con algo que no hace nada |
+| En Nintendo 64 se perdían imágenes ya dibujadas: si la vuelta siguiente no trae nada nuevo, el emulador no lo dice | Enseña la que estaba esperando |
+| Cuando un emulador falla, Android a veces cierra también Inmedroid | El proceso del juego termina él solo |
+
+## Medir la velocidad
+Para [[Optimizar un juego]], el puente puede parar el juego en la imagen que tiene (`still`), correr todo lo que puede y apuntar lo que tarda cada imagen (`race` y `times`), y contar mientras se juega cuántas se han hecho, cuántas no se han llegado a ver y cuánto sonido ha salido (`pulse`).
 
 ## Lo que hay que saber antes de tocarlo
+- Los fallos se vigilan (`watch_faults`) **antes** de cargar el emulador y una sola vez. Dolphin, PPSSPP, Flycast y otros usan esos mismos fallos para ir más rápido: tienen que atenderlos ellos primero.
 - `Puente.ready()` se llama **antes** de cargar el núcleo; `Puente.attach()`, **después**.
 - Cada vez que el núcleo abre el juego se pide un archivo nuevo, para que cada lector lleve su propia posición.
 - Si LibretroDroid cambia de versión, hay que comprobar que siguen existiendo las funciones que se sustituyen: `prepare()` tiene que devolver 3.

@@ -14,8 +14,8 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
     private val maps = files.map(::read)
     /** Hay un juego abierto, así que se puede elegir para quién son los cambios. */
     val inGame = game != null
-    /** Los cambios son solo para este juego. Si ya tiene cosas suyas, se empieza así. */
-    var alone = maps.getOrNull(1).orEmpty().keys.any { it !in OWN }
+    /** Los cambios son solo para este juego. Se empieza siempre así: lo que le va bien a uno puede irle mal a otro. */
+    var alone = inGame
 
     // Cada emulador apunta lo suyo aparte: Azahar y Citra llaman igual a los ajustes, pero no a los valores.
     private fun id(o: Opt) = if (o.key.startsWith("app_")) o.key else "$lib.${o.key}"
@@ -25,16 +25,23 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
     fun value(o: Opt) = saved(o, maps.lastIndex) ?: o.def
     /** Este juego tiene un valor suyo. */
     fun here(o: Opt) = inGame && id(o) in maps[1]
+    /** Lo que se ve aquí viene de lo elegido para todos los juegos de la consola. */
+    fun shared(o: Opt) = inGame && !here(o) && value(o) != o.def
 
-    fun set(o: Opt, v: String) {
-        val only = inGame && (o.own || alone); val under = if (only) saved(o, 0) ?: o.def else o.def
+    fun set(o: Opt, v: String, just: Boolean = alone) {
+        val only = inGame && (o.own || just); val under = if (only) saved(o, 0) ?: o.def else o.def
         val m = maps[if (only) 1 else 0]; if (v == under) m -= id(o) else m[id(o)] = v
         if (inGame && !only) maps[1] -= id(o) // Si no, seguiría mandando el del juego y no se notaría el cambio.
         write()
     }
 
     /** Quita los cambios de este juego o, si no son solo para él, todos los de la consola. */
-    fun clear() { if (inGame) maps[1].clear(); if (!inGame || !alone) maps[0].clear(); write() }
+    fun clear(all: List<Opt>) {
+        if (inGame) maps[1].clear()
+        // Lo elegido para toda la consola seguiría mandando en él, así que se le apunta lo de fábrica.
+        if (inGame && alone) all.filter { value(it) != it.def }.forEach { maps[1][id(it)] = it.def } else maps[0].clear()
+        write()
+    }
 
     private fun write() = files.forEachIndexed { i, f -> if (maps[i] != read(f)) runCatching {
         // Antes de tocarlo por primera vez, una copia: vuelve sola si el juego se cierra con los cambios. Vacía quiere decir que no había nada.
@@ -49,9 +56,6 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
     fun works() = files.forEach { before(it).delete() }
 
     companion object {
-        /** Lo que siempre es de cada juego no cuenta para saber si el juego tiene ajustes suyos. */
-        private val OWN = setOf("app_right", "app_turbo", "app_pad", "dolphin.dolphin_wiimote_default_device")
-        internal fun isOwn(id: String) = id in OWN
         fun dir(c: Context) = File(c.filesDir, "ajustes")
         private fun files(dir: File, console: String, game: String?) = listOfNotNull(File(dir, "$console.txt"), game?.let { File(dir, "$console/$it.txt") })
         private fun before(f: File) = File(f.path + ".antes")

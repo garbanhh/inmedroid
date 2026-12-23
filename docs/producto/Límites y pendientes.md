@@ -19,6 +19,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
 | Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
 | Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
+| [[Optimizar un juego]] | Sus medidas solo valen en la consola donde se hacen, y hasta ahora solo se ha hecho en la virtual. Falta ver en la real cuánto tarda y si acierta, sobre todo en PlayStation 2, GameCube y Wii, y 3DS, que en la virtual no se han podido probar |
 | El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
 | Los juegos de GameCube, Wii y PlayStation 2 partidos en `.rar` | Ocupan más de 4 GB y no caben en la consola virtual. Se ha probado con archivos pequeños hechos igual: [[Descargas de la nube]] |
 | La velocidad y la memoria con más de 100.000 archivos en la nube | Solo hay medidas de la consola virtual, aunque ya con un grupo de verdad: [[Rendimiento]] |
@@ -31,6 +32,12 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - Desde el launcher solo salen los del emulador principal. Los de MAME 2003-Plus y Citra, jugando.
 - Saltar imágenes «solo cuando haga falta» existe en PSP y Dreamcast. En las demás haría falta ampliar LibretroDroid: [[Ajustes de los emuladores]].
 - La vibración de PlayStation 2 no se ha puesto, porque no se pudo confirmar.
+
+## Lo que no hace «Optimizar»
+- Mide la escena en la que se está. En un menú dirá que el juego va sobrado.
+- Ve si la imagen se estropea entera, no si falta una sombra. Para eso está «Dejarlo como estaba».
+- No cambia la velocidad del procesador: Android no deja hacerlo a una app.
+- En 3DS, si el juego se abre con Citra, solo mueve la definición.
 
 ## Lo que se queda en la consola
 - Un juego de Arcade puede traer consigo otro del que depende. Al quitarlo, ese otro se queda, porque pueden usarlo más juegos, y no se puede quitar desde la app: [[Descargas de la nube]].

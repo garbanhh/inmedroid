@@ -80,7 +80,7 @@ class PlayActivity : ComponentActivity() {
     /** El juego no se abre porque le falta la BIOS de la consola, o puede ser por eso. */
     var lacks by mutableStateOf(false); private set
     private val files = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(), ::biosChosen)
-    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "emu".takeIf { main.alt != null }, "reset", "exit")
+    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "reset", "exit")
 
     private var frames = 0
     /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
@@ -98,7 +98,8 @@ class PlayActivity : ComponentActivity() {
         title = intent.getStringExtra("title")!!; val file = intent.getStringExtra("file")!!
         use(if (prefs.getBoolean(altKey, false)) main.alt ?: main else main)
         slot = (1..SLOTS).maxByOrNull { slotFile(it).lastModified() } ?: 1
-        mark("jugando")
+        testing = intent.getBooleanExtra("tune", false) && book.game == id && book.lib == core.lib; if (testing) tune = Tune.Run("", book.trials.size + 1)
+        mark(if (testing) "probando" else "jugando")
         root = FrameLayout(this).apply { setBackgroundColor(0xFF000000.toInt()); isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         root.addView(ComposeView(this).apply { setContent { PlayUi(this@PlayActivity) } }, MATCH_PARENT, MATCH_PARENT)
         setContentView(root); fullScreen()
@@ -107,16 +108,18 @@ class PlayActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val g = withContext(Dispatchers.IO) { Loader(this@PlayActivity, console, core, Uri.parse(intent.getStringExtra("uri")), file, (intent.getStringArrayExtra("names").orEmpty() zip intent.getStringArrayExtra("discs").orEmpty().map(Uri::parse))) { progress = it }.load() }
-                progress = null; loaded = g; start(g)
+                progress = null; loaded = g; if (!testing || prepare()) start(g)
             } catch (e: Problem) { fail(e.message!!, e is NoBios) } catch (e: Exception) { android.util.Log.e("Cartucho", "carga", e); fail("No se puede leer el juego. ¿Está puesta la tarjeta?") }
         }
     }
 
     /** Cada núcleo guarda las partidas a su manera, así que cada uno tiene las suyas. */
     private fun use(c: Core) {
-        core = c; val name = intent.getStringExtra("file")!!.substringBeforeLast('.')
+        core = c; recipe = recipeOf(c.lib); val name = intent.getStringExtra("file")!!.substringBeforeLast('.')
         base = File(File(filesDir, "saves/${console.id}").apply { mkdirs() }, if (c === main) name else "$name.${c.lib}")
-        choices = Choices(Choices.dir(this), console.id, c.lib, intent.getStringExtra("file")); options = optionsOf(console, c, this)
+        // Al reabrirse por un ajuste o al cambiar de emulador, se sigue cambiando para los mismos.
+        val all = if (::choices.isInitialized) !choices.alone else intent.getBooleanExtra("all", false)
+        choices = Choices(Choices.dir(this), console.id, c.lib, intent.getStringExtra("file")).apply { alone = !all }; options = optionsOf(console, c, this)
         board = Board(choices, options, true, ::say, ::pickBios, ::changed).also { it.bios = biosFiles(system(this), console.id).isNotEmpty() }; tune()
     }
 
@@ -179,6 +182,122 @@ class PlayActivity : ComponentActivity() {
         writer?.join(); say("Aplicando los cambios…"); again = true; exit()
     }
 
+    // ---- Optimizar ----
+
+    /** Lo que se puede mover en este emulador para que el juego vaya mejor. */
+    private var recipe = Recipe()
+    /** La pantalla de optimizar, si está abierta. */
+    var tune by mutableStateOf<Tune?>(null); private set
+    /** Se están probando ajustes, así que el juego no lleva los suyos. */
+    private var testing = false
+    private val book by lazy { Notebook(Tuning.file(this)) }
+    private val id get() = "${console.id}/${intent.getStringExtra("file")}"
+    private val tuning by lazy {
+        val l = options.filter { it.key in recipe.keys }; val m = android.util.DisplayMetrics().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealMetrics(it) }
+        val wide = if (app("size") == "fill") m.widthPixels else minOf(m.widthPixels, (m.heightPixels * recipe.ratio).toInt())
+        Tuning(setupOf(recipe, l.associate { it.key to it.def }, l.associate { it.key to choices.value(it) }), book, wide, getSystemService(android.os.PowerManager::class.java))
+    }
+    /** Ajustes de la receta con los que está abierto el juego ahora mismo. */
+    private var using: Values = emptyMap()
+    private fun values() = options.filter { it.key in recipe.keys }.associate { it.key to choices.value(it) }
+
+    val tuneItems get() = when (val t = tune) { Tune.Ask -> listOf("Empezar", "Volver"); is Tune.Done -> if (t.report.changes.isEmpty()) listOf("Seguir jugando") else listOf("Seguir jugando", "Dejarlo como estaba"); else -> emptyList() }
+    fun tunePick(i: Int) { val t = tune; sel = i; when {
+        t == Tune.Ask && i == 0 -> optimize()
+        t == Tune.Ask -> { tune = null; sel = items.indexOf("tune") }
+        t is Tune.Done -> tuned(i == 0)
+    } }
+    private fun tuneKey(k: Key) { val n = tuneItems.size; when (k) {
+        Key.UP, Key.LEFT -> if (n > 0) sel = (sel - 1 + n) % n
+        Key.DOWN, Key.RIGHT -> if (n > 0) sel = (sel + 1) % n
+        Key.A -> if (n > 0) tunePick(sel)
+        Key.B -> tuneBack()
+        else -> {}
+    } }
+    /** Atrás: en la pregunta vuelve al menú, a mitad de las pruebas las deja y en el resultado se lo queda. */
+    fun tuneBack() { when (tune) { Tune.Ask -> tunePick(1); is Tune.Done -> tuned(true); Tune.Leave -> {}; else -> { book.end(); leave("repetir") } } }
+
+    /** Empieza las pruebas en el punto en el que está el juego. La partida queda guardada antes de tocar nada. */
+    private fun optimize() {
+        val s = state ?: return say("Aquí el juego no deja guardar, y hace falta para repetir la escena. Prueba un poco más adelante", 5000)
+        if (getSystemService(android.os.PowerManager::class.java).isPowerSaveMode) return say("Quita antes el ahorro de batería: con él, la consola va más despacio", 5000)
+        val late = news().any { it.reopen }; tune = Tune.Run("", 1); testing = true; mark("probando")
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { writer?.join(); writeState(File("$base.auto"), s) }; keepDisc("auto"); trying().delete()
+            book.start(id, core.lib, values().filter { (k, v) -> options.first { it.key == k }.def != v })
+            menu = false; if (late) return@launch leave("probar"); run(); test(s)
+        }
+    }
+
+    /** Se ha abierto el juego para seguir con las pruebas: mira con qué ajustes toca abrirlo. Devuelve si hay que abrirlo. */
+    private fun prepare(): Boolean { when (val n = tuning.next()) { is Try -> { using = tuning.search.full(n); show(n); book.trying(n) }; is End -> using = values() }; return true }
+
+    private fun show(t: Try) {
+        val l = options.filter { it.key in t.values }
+        val what = if (t.values == tuning.setup.before) "Como está ahora" else if (l.isEmpty()) "Como viene de fábrica" else l.joinToString(if (l.size > 3) " • " else "\n") { "${it.name}: ${it.label(t.values.getValue(it.key))}" }
+        tune = Tune.Run(what, book.trials.size + 1, t.real)
+    }
+
+    /** Una prueba detrás de otra, hasta que no quede nada que probar. Si hace falta, cierra el juego y lo abre con los ajustes que tocan. */
+    private suspend fun test(scene: ByteArray) {
+        val v = game ?: return; v.audioEnabled = false; speed = 1; v.frameSpeed = 1; tuning.beat()
+        lifecycleScope.launch { while (testing) { delay(1000); if (android.os.SystemClock.elapsedRealtime() - tuning.alive > Tuning.STUCK) android.os.Process.killProcess(android.os.Process.myPid()) } }
+        while (testing) {
+            val n = tuning.next(); if (n is End) return finished(n, scene)
+            n as Try; show(n); val want = tuning.search.full(n); val new = want.filter { (k, x) -> using[k] != x }.keys.map { k -> options.first { it.key == k } }
+            if (new.any { it.reopen }) return leave("probar")
+            book.trying(n); new.forEach { v.updateVariables(Variable(it.key, want.getValue(it.key))) }; using = want
+            val t = withContext(Dispatchers.Default) { tuning.attempt(n, scene, v) }; if (!testing) return
+            book.keep(t)
+        }
+    }
+
+    /** Se acabó: apunta los ajustes elegidos, solo para este juego, y deja la partida donde estaba. */
+    private suspend fun finished(e: End, scene: ByteArray) {
+        val v = game ?: return; val first = values(); val best = e.values?.let { tuning.setup.factory + it } ?: first; val old = tuning.setup.before
+        val was = book.trials.filter { it.values == old && it.how == How.OK }.let { l -> l.find { it.real } ?: l.firstOrNull() }?.speed?.coerceAtMost(1f) ?: 0f
+        put(best, e.values != null); book.end(); withContext(Dispatchers.Default) { sram?.let { runCatching { v.unserializeSRAM(it) } }; tuning.back(v, scene) }
+        testing = false; before = first; mark("jugando"); sel = 0
+        val wide = { x: Values -> recipe.sizes.find { it.first == x[recipe.size] }?.second ?: 0 }
+        tune = Tune.Done(Report(was, if (e.values == null) was else e.speed, options.filter { it.key in recipe.keys && first[it.key] != best[it.key] }.map { it.name to it.label(best.getValue(it.key)) }, wide(best) > wide(first), e.spare, e.values == null))
+    }
+    private var before: Values = emptyMap()
+
+    /** Apunta en este juego unos ajustes de la receta y le dice al emulador los que puede cambiar sin cerrarse. */
+    private fun put(l: Values, done: Boolean = true) {
+        for (o in options) l[o.key]?.let { x -> choices.set(o, x, true); if (!o.reopen && using[o.key] != x) { game?.updateVariables(Variable(o.key, x)); using = using + (o.key to x) } }
+        opened = opened.mapValues { (o, x) -> using[o.key] ?: x }; board?.fresh()
+        // Así se sabe que ya se ha optimizado, y no se vuelve a avisar de que va lento. Si no se ha podido probar, no cuenta.
+        prefs.edit { if (done) putString(tunedKey, values().toSortedMap().toString()) else remove(tunedKey) }
+    }
+    private val tunedKey get() = "tuned_${core.lib}_$id"
+    /** Este juego lleva los ajustes que dejó la última optimización. */
+    val optimized get() = prefs.getString(tunedKey, null) == values().toSortedMap().toString()
+
+    /** Cierra el resultado y sigue jugando, con los ajustes nuevos o con los de antes. */
+    private fun tuned(keep: Boolean) {
+        if (!keep) put(before); tune = null; check = frames + PROOF
+        if (news().any { it.reopen }) { return leave(if (choices.alone) "repetir" else "repetir todos") }
+        if (app("sound") != "no") game?.audioEnabled = true; Puente.still(false); if (!keep) say("Está como estaba")
+    }
+
+    /** Cierra el juego para que el launcher lo abra otra vez. La partida ya está guardada. */
+    private fun leave(how: String) { testing = false; parting = how; if (how != "probar") tune = Tune.Leave else if (tune !is Tune.Run) tune = Tune.Run("", 1); finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
+    private var parting = ""
+
+    // Mientras se juega, por si va lento.
+    private val watch = Watch()
+    private var seen = 0L
+    private var pulse = IntArray(7)
+    /** Ya se ha avisado de que este juego va lento. */
+    var slow = false; private set
+    private fun watch() {
+        val now = android.os.SystemClock.elapsedRealtime(); if (now - seen < 1000) return
+        val a = pulse; pulse = Puente.pulse(); val first = seen == 0L || now - seen > 3000; seen = now
+        if (first || slow || speed > 1 || menu || tune != null || frames < 120) return
+        if (watch.add(Beat(a, pulse)) && !optimized) { slow = true; say("Este juego va lento. Abre el menú y elige «Optimizar»", 6000) }
+    }
+
     /** Los que se han cambiado y el juego aún no ha visto. */
     private fun news() = opened.filter { (o, v) -> choices.value(o) != v }.keys
 
@@ -186,7 +305,7 @@ class PlayActivity : ComponentActivity() {
     private var shaking = 0
     /** Hace vibrar la consola con la fuerza que pide el juego, de 0 a 1. */
     private fun shake(v: Float) {
-        val n = if (shakes && resumed && !menu) (v * 255).toInt().coerceIn(0, 255) else 0; if (n == shaking) return
+        val n = if (shakes && resumed && !menu && tune == null) (v * 255).toInt().coerceIn(0, 255) else 0; if (n == shaking) return
         shaking = n
         if (n == 0) vibrator?.cancel() else runCatching { vibrator?.vibrate(android.os.VibrationEffect.createOneShot(10_000, if (vibrator!!.hasAmplitudeControl()) n else android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
     }
@@ -222,7 +341,12 @@ class PlayActivity : ComponentActivity() {
         }, Handler(Looper.getMainLooper())) }
     }
 
-    private fun fail(t: String, bios: Boolean = false) { error = t; lacks = bios; sel = 0; mark("bien") }
+    private fun fail(t: String, bios: Boolean = false) {
+        // Con estos ajustes ni se abre: se apunta y se sigue con otros.
+        if (testing && book.closed()) return leave("probar")
+        if (testing) book.end()
+        testing = false; tune = null; error = t; lacks = bios; sel = 0; mark("bien")
+    }
 
     private fun pickBios() { runCatching { files.launch(arrayOf("*/*")) }.onFailure { say("Esta consola no tiene selector de archivos") } }
     private fun biosChosen(l: List<Uri>) {
@@ -253,7 +377,9 @@ class PlayActivity : ComponentActivity() {
             // Para probar ajustes de un núcleo sin recompilar; solo en versiones de desarrollo.
             val test = intent.getStringExtra("ajustes").orEmpty().takeIf { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }.orEmpty().split(';').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
             // Solo se le dice lo que no es de fábrica: así, si un emulador mejora lo suyo, se aprovecha.
-            val mine = options.filter { !it.key.startsWith("app_") && (it.ours || choices.value(it) != it.def) }.associate { it.key to choices.value(it) }
+            val now = { o: Opt -> using[o.key].takeIf { testing } ?: choices.value(o) }
+            val mine = options.filter { !it.key.startsWith("app_") && (it.ours || now(it) != it.def) }.associate { it.key to now(it) }
+            if (!testing) using = values()
             variables = (core.options + mine + test).map { Variable(it.key, it.value) }.toTypedArray()
             saveRAMState = File("$base.srm").takeIf { it.length() > 0 }?.readBytes()?.also { sram = it }
             shader = shaderOf(app("filter")); rumbleEventsEnabled = core.rumble
@@ -272,7 +398,7 @@ class PlayActivity : ComponentActivity() {
         // El núcleo ya está cargado, pero aún no ha abierto el juego: es el momento de tender el puente.
         if (core.link && !Puente.attach(core.lib + ".so", g.links)) return fail("${console.emulator} no puede leer el juego en esta consola. Prueba a actualizarlo en Ajustes → Emuladores.")
         run()
-        if (app("sound") == "no") v.audioEnabled = false
+        if (app("sound") == "no" || testing) v.audioEnabled = false
     }
 
     /** Es un juego de disco de Famicom y no está el programa que los lee. */
@@ -307,10 +433,13 @@ class PlayActivity : ComponentActivity() {
         if (frames == check) choices.works()
         if (auto.isNotEmpty() && frames % 3 == 0) { autoOn = !autoOn; auto.forEach { (p, k) -> send(k, autoOn, p, 1) } }
         if (shows != "none") measure()
+        if (recipe.steps.isNotEmpty() && !testing) watch()
         if (frames == WARM) {
             discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0)
-            resumeAuto()
+            if (testing) insert(prefs.getInt(discKey("auto"), inserted)).also { settled { lifecycleScope.launch { runCatching { withContext(Dispatchers.IO) { readState(File("$base.auto")) } }.onSuccess { test(it) }.onFailure { tuneBack() } } } }
+            else resumeAuto()
         }
+        if (testing || tune != null) return
         if (frames == 30 && core.lib == "fbneo") checkArcade()
         if (frames == WARM + 180) trying().delete()
         if (frames % 900 == 0) keepSram()
@@ -392,13 +521,13 @@ class PlayActivity : ComponentActivity() {
 
     // ---- Menú ----
 
-    fun toggleMenu() { if (error.isNotEmpty()) return exit(); if (!menu) openMenu() else if (board!!.pick >= 0) board!!.press(Key.B) else close() }
+    fun toggleMenu() { if (error.isNotEmpty()) return exit(); if (tune != null) return tuneBack(); if (!menu) openMenu() else if (board!!.pick >= 0) board!!.press(Key.B) else close() }
 
     private fun openMenu() {
         val v = game; if (v == null || frames < WARM || frames < busy || menu) { if (v == null) exit(); return }
         release(); capture()
         val w = 480; val small = Bitmap.createBitmap(w, (w * v.height / v.width).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        shake(0f); board!!.open(); sel = 0; disc = inserted; menu = true
+        shake(0f); board!!.open(); sel = if (slow && !optimized) items.indexOf("tune") else 0; disc = inserted; menu = true
         runCatching { PixelCopy.request(v, small, { r -> if (r == PixelCopy.SUCCESS) shot = small; run() }, Handler(Looper.getMainLooper())) }.onFailure { run() }
     }
 
@@ -412,6 +541,7 @@ class PlayActivity : ComponentActivity() {
         "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else { val i = disc; playing { insert(i); say("Disco ${i + 1} puesto") } }
         "reset" -> if (news().isNotEmpty()) { writer?.join(); again = true; scratch = true; exit() } else { menu = false; run(); game?.reset(); say("Empieza desde el principio") }
         "exit" -> exit()
+        "tune" -> { tune = Tune.Ask; sel = 0 }
         else -> change(id, 1)
     } }
 
@@ -488,6 +618,7 @@ class PlayActivity : ComponentActivity() {
         val down = e.action == KeyEvent.ACTION_DOWN
         if (e.keyCode == KeyEvent.KEYCODE_ESCAPE || e.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) { if (down && e.repeatCount == 0) toggleMenu(); return true }
         val k = KEYS[e.keyCode] ?: return super.dispatchKeyEvent(e)
+        if (tune != null) { if (down && e.repeatCount == 0) MENU[k]?.let(::tuneKey); return true }
         if (menu || error.isNotEmpty()) { if (down) menuKey(k, e.repeatCount > 0); return true }
         if (e.repeatCount > 0) return true
         val p = port(e, down) ?: return true
@@ -520,7 +651,7 @@ class PlayActivity : ComponentActivity() {
         var lx = ax(MotionEvent.AXIS_X); var ly = ax(MotionEvent.AXIS_Y)
         var dx = step(ax(MotionEvent.AXIS_HAT_X)); var dy = step(ax(MotionEvent.AXIS_HAT_Y))
         val (h, w) = axesOf(e.device); var rx = ax(h); var ry = ax(w)
-        val inMenu = menu || error.isNotEmpty()
+        val inMenu = menu || error.isNotEmpty() || tune != null
         if (!inMenu && core.analog) { shaped(lx, ly, dead, force).let { lx = it.first; ly = it.second }; shaped(rx, ry, dead, force).let { rx = it.first; ry = it.second } }
         // En las consolas sin palanca, la palanca hace de cruceta.
         if (!core.analog || both || inMenu) { if (dx == 0) dx = step(lx); if (dy == 0) dy = step(ly) }
@@ -546,16 +677,21 @@ class PlayActivity : ComponentActivity() {
 
     // ---- Vida de la pantalla ----
 
-    override fun onResume() { super.onResume(); resumed = true; if (error.isEmpty()) mark("jugando"); run() }
+    override fun onResume() { super.onResume(); resumed = true; if (error.isEmpty()) mark(if (testing) "probando" else "jugando"); run() }
 
     override fun onPause() {
+        // Con las pruebas o su resultado delante, la partida ya está guardada y lo que hay en marcha no vale. Si se sale, se dejan las pruebas.
+        if (parting.isNotEmpty() || tune != null && tune != Tune.Ask) {
+            if (parting.isEmpty()) { testing = false; book.end(); finish() }
+            resumed = false; shake(0f); mark(parting.ifEmpty { "bien" }); return super.onPause()
+        }
         if (error.isEmpty() && game != null) {
             // Con el menú abierto, la partida ya se capturó al abrirlo.
             if (!menu) capture()
             if (scratch) { File("$base.auto").delete(); trying().delete() }
             else state?.let { writeState(File("$base.auto"), it); keepDisc("auto"); trying().delete() }
         }
-        shake(0f); resumed = false; run(); mark(if (again) "repetir" else "bien")
+        shake(0f); resumed = false; run(); mark(if (!again) "bien" else if (choices.alone) "repetir" else "repetir todos")
         super.onPause()
     }
 

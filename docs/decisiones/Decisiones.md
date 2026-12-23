@@ -32,6 +32,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D28 Ajustes por pestañas]]
 - [[D29 Un ajuste nunca deja un juego sin abrir]]
 - [[D36 Instalar la BIOS con un botón]]
+- [[D40 Cada juego con sus ajustes]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]
@@ -60,6 +61,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D27 Preparar la app al instalarla]]
 - [[D31 Telegram se lee por tandas]]
 - [[D32 La lista de la nube se guarda preparada]]
+- [[D41 Optimizar midiendo en la propia consola]]
 
 ## Trabajo
 - [[D24 Documentar en docs con enlaces]]

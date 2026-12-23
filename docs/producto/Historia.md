@@ -37,5 +37,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.17 Un juego, todas sus versiones]] | 23-12-2026 | Cada juego sale una vez y se elige versión |
 | [[v0.18 La BIOS con un botón]] | 23-12-2026 | La BIOS se instala eligiéndola, y los juegos conservan su nombre |
 | [[v0.19 Los juegos grandes se abren]] | 23-12-2026 | Los juegos de más de 1,8 GB, el sitio que se perdía, el buscador y los logotipos de las marcas |
+| [[v0.20 Cada juego con sus ajustes]] | 23-12-2026 | Lo que se cambia jugando vale solo para ese juego, y «Optimizar» busca los mejores ajustes de cada uno |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

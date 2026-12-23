@@ -10,12 +10,12 @@ actualizada: 2026-12-23
 Cada emulador tiene los suyos, repartidos en pestañas. Por qué son así: [[D28 Ajustes por pestañas]]. Por qué se deshacen solos: [[D29 Un ajuste nunca deja un juego sin abrir]].
 
 ## Dónde se ven
-- **Jugando:** en el menú de la partida, a la derecha de «Partida». Se cambian para todos los juegos de la consola o solo para ese, con Y.
+- **Jugando:** en el menú de la partida, a la derecha de «Partida». Valen solo para ese juego; con Y se cambian para todos los de la consola. → [[D40 Cada juego con sus ajustes]]
 - **Sin jugar:** en Consolas, con X sobre una consola. También en Ajustes → Juegos → Emuladores, con Y o con el botón «Ajustes» de cada uno. Ahí son siempre para todos los juegos.
 
 | Pestaña | Qué lleva |
 |---|---|
-| Partida | Seguir, guardar, cargar, disco, velocidad, emulador, empezar de nuevo y salir. Solo jugando |
+| Partida | Seguir, guardar, cargar, disco, velocidad, optimizar, emulador, empezar de nuevo y salir. Solo jugando |
 | Imagen | Definición, forma, texturas, colores, filtro y tamaño |
 | Velocidad | Saltar imágenes, potencia, cargas rápidas |
 | Sonido | Calidad, canales, micrófono, sonido del juego y retraso |
@@ -32,10 +32,15 @@ Una pestaña sin nada que elegir no sale: en NES no hay «Velocidad».
 | Izquierda / derecha | Cambia el valor, sin abrir nada |
 | A | Abre la lista con todos los valores. Si solo hay dos, cambia al otro |
 | X | Pone el de fábrica |
-| Y | Jugando: para todos los juegos o solo para este |
+| Y | Jugando: solo para este juego, que es como empieza, o para todos |
 | B | Cierra la lista, o vuelve al juego |
 
-Un punto marca lo que se ha cambiado. Debajo se explica para qué sirve lo marcado, cuál es el de fábrica y cuándo se nota.
+Un punto marca lo que se ha cambiado. Debajo se explica para qué sirve lo marcado, si el cambio es solo de ese juego o de todos, cuál es el de fábrica y cuándo se nota.
+
+«Volver a lo de fábrica» quita los cambios de ese juego o los de toda la consola, según lo que diga Y. Si la consola tiene algo puesto para todos, al juego se le apunta lo de fábrica, para que mande lo suyo.
+
+## Que los elija la app
+«Optimizar», en la pestaña «Partida», prueba los que cambian la velocidad o la definición y deja los mejores en ese juego. → [[Optimizar un juego]]
 
 ## Cómo se describen (`Options.kt`)
 Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay cerca de 300, y 13 que aplica la propia app en todas las consolas (`common`).
@@ -80,7 +85,7 @@ Al abrir un juego, el emulador dice qué ajustes tiene, y a veces depende del ju
 
 ## Dónde se guardan (`Choices.kt`)
 - `files/ajustes/<consola>.txt`: para todos sus juegos.
-- `files/ajustes/<consola>/<archivo del juego>.txt`: solo para ese. Gana al anterior.
+- `files/ajustes/<consola>/<archivo del juego>.txt`: solo para ese. Gana al anterior, y es donde se guarda lo que se cambia jugando si no se dice otra cosa.
 
 Son texto, `clave=valor`. Las que empiezan por `app_` son de la app; las demás llevan delante el emulador, porque Azahar y Citra usan los mismos nombres con valores distintos. Un valor que ya no exista se ignora.
 

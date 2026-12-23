@@ -37,7 +37,6 @@ class OptionsTest {
                 // El que manda va antes y en la misma pantalla; si no, no se entendería por qué aparece.
                 o.needs?.let { (key, v) -> val p = l.take(i).find { it.key == key && it.tab == o.tab }; if (p == null || !p.values.map { it.first }.containsAll(v)) bad += "$at: ${o.key} depende de $key" }
                 if (o.reopen && o.fresh) bad += "${o.key}: ¿se retoma la partida o se empieza de nuevo?"
-                if (o.own != (Choices.isOwn(if (o.key.startsWith("app_")) o.key else "${k.lib}.${o.key}"))) bad += "${o.key}: ¿es de cada juego?"
             }
         }
         assertEquals("", bad.joinToString("\n"))
@@ -62,10 +61,13 @@ class OptionsTest {
 
     @Test fun cadaJuegoPuedeTenerLosSuyos() {
         val d = temp(); val res = opt("ppsspp_internal_resolution"); val right = opt("app_right")
-        val a = Choices(d, "psp", "ppsspp", "a.iso"); a.set(res, "480x272"); a.set(right, "CROSS")
-        // La definición es para todos; el joystick derecho, siempre de cada juego.
-        Choices(d, "psp", "ppsspp", "b.iso").let { assertEquals("480x272", it.value(res)); assertEquals("BUTTONS", it.value(right)); assertFalse(it.alone) }
-        val b = Choices(d, "psp", "ppsspp", "b.iso"); b.alone = true; b.set(res, "1440x816"); assertTrue(b.here(res))
+        // Si no se dice otra cosa, lo que se cambia en un juego no lo nota ningún otro.
+        Choices(d, "psp", "ppsspp", "a.iso").run { assertTrue(alone); set(res, "1440x816"); assertTrue(here(res)) }
+        assertEquals("960x544", Choices(d, "psp", "ppsspp", "b.iso").value(res)); assertEquals("960x544", Choices(d, "psp", "ppsspp").value(res)); assertFalse(File(d, "psp.txt").exists())
+        val a = Choices(d, "psp", "ppsspp", "a.iso"); a.alone = false; a.set(res, "480x272"); a.set(right, "CROSS")
+        // La definición, ahora para todos; el joystick derecho, siempre de cada juego.
+        Choices(d, "psp", "ppsspp", "b.iso").let { assertEquals("480x272", it.value(res)); assertTrue(it.shared(res)); assertEquals("BUTTONS", it.value(right)); assertTrue(it.alone) }
+        val b = Choices(d, "psp", "ppsspp", "b.iso"); b.set(res, "1440x816"); assertTrue(b.here(res)); assertFalse(b.shared(res))
         assertEquals("480x272", Choices(d, "psp", "ppsspp", "a.iso").value(res)); assertEquals("480x272", Choices(d, "psp", "ppsspp").value(res))
         val again = Choices(d, "psp", "ppsspp", "b.iso"); assertTrue(again.alone); assertEquals("1440x816", again.value(res))
         // Al cambiarlo para todos deja de mandar el del juego; si no, parecería que no hace nada.
@@ -73,16 +75,28 @@ class OptionsTest {
         assertFalse(File(d, "psp/b.iso.txt").exists()); assertFalse(File(d, "psp.txt").exists())
         d.deleteRecursively()
     }
+    @Test fun deFabricaSoloEnEsteJuego() {
+        val d = temp(); val res = opt("ppsspp_internal_resolution"); val skip = opt("ppsspp_skip_buffer_effects")
+        Choices(d, "psp", "ppsspp").set(res, "480x272")
+        // Un juego puede volver a lo de fábrica aunque la consola tenga otra cosa, y los demás no se enteran.
+        Choices(d, "psp", "ppsspp", "a.iso").run { set(skip, "enabled"); clear(list); assertEquals("960x544", value(res)); assertEquals("disabled", value(skip)) }
+        Choices(d, "psp", "ppsspp", "a.iso").run { assertEquals("960x544", value(res)); assertFalse(shared(res)) }
+        assertEquals("480x272", Choices(d, "psp", "ppsspp", "b.iso").value(res))
+        Choices(d, "psp", "ppsspp", "b.iso").run { alone = false; clear(list) }; assertFalse(File(d, "psp.txt").exists())
+        // La BIOS se pone para toda la consola aunque se haga desde un juego.
+        Board(Choices(d, "psp", "ppsspp", "a.iso"), list, true).run { put(skip, "enabled"); assertTrue(alone) }
+        assertEquals("enabled", Choices(d, "psp", "ppsspp", "b.iso").value(skip)); d.deleteRecursively()
+    }
     @Test fun valoresQueYaNoExisten() {
         val d = temp(); File(d, "psp.txt").writeText("ppsspp.ppsspp_internal_resolution=9999\nruido\n")
         assertEquals("960x544", Choices(d, "psp", "ppsspp").value(opt("ppsspp_internal_resolution"))); d.deleteRecursively()
     }
     @Test fun vuelveAtrasSiElJuegoSeCierra() {
         val d = temp(); val res = opt("ppsspp_internal_resolution"); val skip = opt("ppsspp_skip_buffer_effects")
-        Choices(d, "psp", "ppsspp", "a.iso").run { set(res, "480x272"); assertTrue(untested); works(); assertFalse(untested) }
-        Choices(d, "psp", "ppsspp", "a.iso").run { set(res, "1440x816"); set(skip, "enabled"); alone = true; set(res, "1920x1088") }
+        Choices(d, "psp", "ppsspp", "a.iso").run { alone = false; set(res, "480x272"); assertTrue(untested); works(); assertFalse(untested) }
+        Choices(d, "psp", "ppsspp", "a.iso").run { alone = false; set(res, "1440x816"); set(skip, "enabled"); alone = true; set(res, "1920x1088") }
         assertTrue(Choices.undo(d, "psp", "a.iso"))
-        Choices(d, "psp", "ppsspp", "a.iso").run { assertEquals("480x272", value(res)); assertEquals("disabled", value(skip)); assertFalse(alone); assertFalse(untested) }
+        Choices(d, "psp", "ppsspp", "a.iso").run { assertEquals("480x272", value(res)); assertEquals("disabled", value(skip)); assertFalse(here(res)); assertFalse(untested) }
         assertFalse(Choices.undo(d, "psp", "a.iso")); d.deleteRecursively()
     }
     @Test fun loDeAntesNoSePierde() {
@@ -116,7 +130,7 @@ class OptionsTest {
         b.open(); assertEquals(Tab.PICTURE, b.tab); b.open(); assertEquals(Tab.GAME, b.tab)
         // Volver a lo de fábrica pregunta antes.
         b.show(Tab.SYSTEM); b.press(Key.UP); assertEquals("app_reset", b.current!!.key); b.press(Key.RIGHT); b.press(Key.A); assertEquals(0, b.pick); b.press(Key.DOWN); seen.clear(); b.press(Key.A)
-        assertEquals(listOf("ppsspp_texture_scaling_level"), seen); assertFalse(File(d, "psp.txt").exists())
+        assertEquals(listOf("ppsspp_texture_scaling_level"), seen); assertFalse(File(d, "psp/a.iso.txt").exists()); assertFalse(File(d, "psp.txt").exists())
         d.deleteRecursively()
     }
     @Test fun soloLoQueElEmuladorConoce() {

@@ -15,6 +15,15 @@ object Puente {
         return attach(core, files.keys.toTypedArray()) > 0
     }
 
+    /** Para el juego en la imagen que tiene, o deja que siga. */
+    @JvmStatic external fun still(on: Boolean)
+    /** Con el juego parado, corre todo lo que puede: [count] imágenes, o las que dé tiempo en [limit] segundos. */
+    @JvmStatic external fun race(count: Int, limit: Float)
+    /** El resultado de la carrera: las imágenes por segundo del juego, los segundos de sonido que ha hecho y lo que ha tardado cada imagen. Nada, si no ha terminado. */
+    @JvmStatic external fun times(): FloatArray?
+    /** Jugando: vueltas del juego, tiempo de verdad (décimas de milisegundo), ritmo del juego por mil, imágenes nuevas, las que no se han llegado a ver, muestras de sonido y cuántas hay en un segundo. */
+    @JvmStatic external fun pulse(): IntArray
+
     /** Devuelve a Android la memoria que ya no se usa. Sin esto se la queda la app por si la vuelve a necesitar. */
     @JvmStatic external fun trim()
     @JvmStatic private external fun prepare(): Int

@@ -50,6 +50,9 @@ Antes de investigar algo raro, mira si está aquí.
 | En Apps, el marco del tema «Con detalle» quedaba encima de la hora | Iba al sitio de la app elegida antes de que la lista se moviera | Se para en el borde: [[D38 El marco se queda arriba]] |
 | La lista de Apps se quedaba a medias, con una fila cortada | Al salir de ella mientras se deslizaba se cortaba el movimiento | Termina de llegar (`Follow`) |
 | Al ver el emulador de PlayStation 2 antes de instalarlo, el título salía cortado por arriba | El texto no cabía en 640×480 | Si no cabe, se junta y se encoge |
+| Un juego de Nintendo 64 con «Dibujar aparte» se cerraba al guardar o al cargar | El emulador pide una función que LibretroDroid no da, y la usa sin mirar | El [[Puente]] se la da. Estaba desde la 0.14 |
+| Nintendo 64 perdía imágenes, y una quieta podía no llegar a verse | El emulador calla cuando no hay nada nuevo, y la que esperaba se quedaba sin enseñar | El [[Puente]] la enseña |
+| Al fallar un emulador, algunas veces se acababa en el escritorio de Android en vez de en Inmedroid | Android cierra el juego que falla y, si el proceso ya ha muerto, también la pantalla de debajo. Depende de quién llegue antes, así que unas veces pasaba y otras no | El proceso termina él solo, y Android no lo trata como un fallo: [[Puente]] |
 
 ## Carátulas
 | Qué pasaba | Causa | Solución |

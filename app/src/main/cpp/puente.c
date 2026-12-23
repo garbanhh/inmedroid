@@ -5,6 +5,7 @@
 // 2. Algunos emuladores dejan activos ajustes gráficos con los que LibretroDroid pinta la pantalla en negro. Se quitan antes de pintar.
 // 3. LibretroDroid no hace cuatro cosas que sí hace RetroArch y con las que cuentan los emuladores grandes: decirles qué mandos hay,
 //    darles una pantalla fija donde dibujar imágenes de cualquier tamaño, seguir los cambios de 60 a 50 imágenes por segundo y cambiar de disco en todos.
+// 4. Mide a qué velocidad va el juego, y hasta dónde llegaría sin el tope de la pantalla. Con eso se eligen sus ajustes: ver Tuner.kt.
 //
 // Para todo ello se sustituyen unas pocas funciones en la tabla de enlaces (GOT) de cada biblioteca.
 #include <android/log.h>
@@ -16,7 +17,9 @@
 #include <jni.h>
 #include <link.h>
 #include <malloc.h>
+#include <signal.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -80,7 +83,7 @@ static void my_vertices(GLuint i, GLint n, GLenum type, GLboolean norm, GLsizei 
 // Lo justo de libretro.h.
 typedef struct { unsigned base_w, base_h, max_w, max_h; float aspect; } Geometry;
 typedef struct { Geometry g; struct { double fps, rate; } t; } AvInfo;
-typedef bool (*Env)(unsigned, void *); typedef void (*Video)(const void *, unsigned, unsigned, size_t);
+typedef bool (*Env)(unsigned, void *); typedef void (*Video)(const void *, unsigned, unsigned, size_t); typedef size_t (*Sound)(const int16_t *, size_t);
 typedef struct {
     int type; void (*reset)(void); uintptr_t (*screen)(void); void *(*proc)(const char *); bool depth, stencil, bottom_left; unsigned major, minor;
 } HwRender;
@@ -90,6 +93,7 @@ enum { GLES2 = 2, GLES3 = 4, GLES_VERSION = 5 };
 #define SET_AV_INFO 32
 #define SET_GEOMETRY 37
 #define SET_DISKS_EXT 58
+#define CLEAR_WAITS (3 | 0x800000)
 #define DRAWN ((const void *) -1)
 #define JOYPAD 1
 
@@ -97,6 +101,7 @@ static struct {
     void (*set_env)(Env); void (*set_video)(Video); bool (*load)(const void *); void (*run)(void); void (*av_info)(AvInfo *);
     void (*set_pad)(unsigned, unsigned); Env env; Video video; uintptr_t (*screen)(void); void *(*proc)(const char *);
     unsigned w, h, last_w, last_h; float aspect; double fps, now, due, last, late, cost; bool skip, missed;
+    void (*set_sound)(Sound); Sound sound; double rate;
 } core;
 
 // Pantalla donde dibuja el emulador. LibretroDroid destruye la suya y crea otra cada vez que cambia el tamaño, y hay emuladores
@@ -145,13 +150,17 @@ static bool hw_render(HwRender *h) {
     return true;
 }
 
+static bool nothing(unsigned a, void *b) { (void) a; (void) b; return true; }
+
 static bool my_env(unsigned cmd, void *data) {
+    // El de Nintendo 64, si dibuja aparte, llama a esta función al guardar y al cargar sin mirar si se la han dado. Aquí no hay nada que hacer en ella.
+    if (cmd == CLEAR_WAITS && data) { *(bool (**)(unsigned, void *)) data = nothing; return true; }
     if (cmd == SET_HW_RENDER && data) return hw_render(data);
     // Dolphin solo ofrece cambiar de disco de la forma moderna, que LibretroDroid no conoce. Empieza por lo mismo que la antigua.
     if (cmd == SET_DISKS_EXT && data) return core.env(SET_DISKS, data);
     if ((cmd != SET_AV_INFO && cmd != SET_GEOMETRY) || !data) return core.env(cmd, data);
     AvInfo i = {0}; i.g = *(const Geometry *) data;
-    if (cmd == SET_AV_INFO) { i = *(const AvInfo *) data; if (i.t.fps > 1) core.now = i.t.fps; }
+    if (cmd == SET_AV_INFO) { i = *(const AvInfo *) data; if (i.t.fps > 1) core.now = i.t.fps; if (i.t.rate > 1) core.rate = i.t.rate; }
     if (i.g.aspect <= 0 && i.g.base_h) i.g.aspect = (float) i.g.base_w / (float) i.g.base_h;
     core.aspect = i.g.aspect;
     if (core.screen && box.id && i.g.max_w * i.g.max_h <= 1 << 22) grow(i.g.max_w, i.g.max_h);
@@ -160,7 +169,14 @@ static bool my_env(unsigned cmd, void *data) {
     return core.env(cmd, &i);
 }
 
+// Lo que va midiendo mientras se juega. Solo suma: quien lo lee resta lo de la vez anterior.
+static struct { atomic_int runs, wall, heard, images, lost; } pulse; // wall, en décimas de milisegundo; heard, muestras de sonido; lost, imágenes nuevas que no se han llegado a ver.
+
+static size_t my_sound(const int16_t *data, size_t n) { atomic_fetch_add(&pulse.heard, (int) n); return core.sound(data, n); }
+static void my_set_sound(Sound s) { core.sound = s; core.set_sound(my_sound); }
+
 static void my_video(const void *data, unsigned w, unsigned h, size_t pitch) {
+    if (data) { atomic_fetch_add(&pulse.images, 1); if (core.missed) atomic_fetch_add(&pulse.lost, 1); }
     if (core.skip && core.screen && (!data || data == DRAWN)) { if (data) { core.missed = true; core.last_w = w; core.last_h = h; } return; }
     if (data == DRAWN && core.screen && box.id && w && h) {
         if (w != core.w || h != core.h) {
@@ -174,8 +190,9 @@ static void my_video(const void *data, unsigned w, unsigned h, size_t pitch) {
         glBlitFramebuffer(0, 0, w, h, 0, 0, size[0], size[1], GL_COLOR_BUFFER_BIT, size[0] == (GLint) w && size[1] == (GLint) h ? GL_NEAREST : GL_LINEAR);
         glBindFramebuffer(GL_FRAMEBUFFER, 0); grow(w, h);
     }
-    if (!data && core.missed) { core.missed = false; my_video(DRAWN, core.last_w, core.last_h, 0); return; }
-    if (data) { core.last_w = w; core.last_h = h; core.missed = false; }
+    if (!data && core.missed && core.screen) { core.missed = false; atomic_fetch_sub(&pulse.images, 1); my_video(DRAWN, core.last_w, core.last_h, 0); return; } // No es otra imagen: es la que faltaba por enseñar.
+    if (data) { core.last_w = w; core.last_h = h; }
+    core.missed = data && core.skip;
     core.video(data, w, h, pitch);
 }
 
@@ -184,7 +201,7 @@ static void my_set_video(Video v) { core.video = v; core.set_video(my_video); }
 
 static void my_av_info(AvInfo *i) {
     memset(&paint, 0, sizeof paint); memset(&box.id, 0, offsetof(__typeof__(box), with_depth)); // Se llama al estrenar pantalla: lo anterior ya no existe.
-    core.av_info(i); core.fps = i->t.fps; if (core.now < 1) core.now = core.fps;
+    core.av_info(i); core.fps = i->t.fps; core.rate = i->t.rate; if (core.now < 1) core.now = core.fps;
     if (i->g.aspect <= 0 && i->g.base_h) i->g.aspect = (float) i->g.base_w / (float) i->g.base_h;
     core.aspect = i->g.aspect;
 }
@@ -197,10 +214,44 @@ static bool my_load(const void *game) {
 
 static double seconds(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double) t.tv_sec + (double) t.tv_nsec / 1e9; }
 
+// ---- Carrera: el juego corre todo lo que puede y se apunta lo que tarda cada imagen ----
+
+enum { PLAY, STILL, RACE };
+#define LONGEST 900
+static struct { atomic_int mode; int want, done, heard; double limit, start, last; float took[LONGEST]; GLsync queued[2]; } race;
+
+// Con el dibujo se va por delante de la gráfica dos imágenes como mucho, igual que jugando. Sin esto solo se mediría el procesador.
+static void queue(void) {
+    if (race.queued[0]) { glClientWaitSync(race.queued[0], GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000); glDeleteSync(race.queued[0]); }
+    race.queued[0] = race.queued[1]; race.queued[1] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+
+// Va a trozos de medio segundo para que la pantalla no parezca colgada. Lo que se tarda en enseñar cada trozo también cuenta.
+static void run_race(void) {
+    const double until = seconds() + .5;
+    if (!race.done) {
+        for (int i = 0; i < 2; i++) { if (race.queued[i]) glDeleteSync(race.queued[i]); race.queued[i] = 0; } // Las de una carrera que se dejó a medias.
+        race.start = race.last = seconds(); race.heard = atomic_load(&pulse.heard);
+    }
+    core.skip = false; core.missed = false;
+    while (race.done < race.want && atomic_load(&race.mode) == RACE) {
+        core.run(); queue();
+        const double t = seconds(); race.took[race.done++] = (float) (t - race.last); race.last = t;
+        if (t - race.start > race.limit) race.want = race.done;
+        if (t > until) break;
+    }
+    if (race.done < race.want || atomic_load(&race.mode) != RACE) return;
+    glFinish(); race.took[race.done - 1] += (float) (seconds() - race.last);
+    for (int i = 0; i < 2; i++) { if (race.queued[i]) glDeleteSync(race.queued[i]); race.queued[i] = 0; }
+    race.heard = atomic_load(&pulse.heard) - race.heard; atomic_store(&race.mode, STILL);
+}
+
 // LibretroDroid llama una vez por cada imagen que enseña la pantalla, al ritmo que tenía el juego al abrirse. Aquí se corrigen dos cosas:
 // si el juego cambia de ritmo, se salta o se repite alguna llamada; y si la pantalla no llega a tiempo, se hace alguna de más sin pintarla,
 // para que el juego y el sonido no vayan a cámara lenta.
 static void my_run(void) {
+    const int mode = atomic_load(&race.mode);
+    if (mode != PLAY) { if (mode == RACE) run_race(); else core.video(NULL, core.last_w, core.last_h, 0); core.last = 0; core.late = 0; return; }
     const double start = seconds(), gone = start - core.last; int runs = 0;
     core.due += core.fps > 1 && core.now > 1 ? core.now / core.fps : 1;
     while (core.due >= .999 && runs < 3) { core.due -= 1; runs++; }
@@ -209,6 +260,7 @@ static void my_run(void) {
         if (core.late < -1) core.late = -1;
         if (core.late > 4) core.late = 4;
         while (core.late >= 1 && runs && runs < 4 && core.cost < .8 / core.now) { core.late -= 1; runs++; }
+        atomic_fetch_add(&pulse.wall, (int) (gone * 1e4)); atomic_fetch_add(&pulse.runs, runs);
     } else core.late = 0;
     core.last = start; core.missed = false;
     if (!runs) core.video(NULL, core.last_w, core.last_h, 0);
@@ -217,6 +269,8 @@ static void my_run(void) {
         if (core.skip) core.cost += (seconds() - a - core.cost) / 8; else if (runs == 1) core.cost *= .98; // Solo se mide sin pintar.
     }
     core.skip = false;
+    // Hay emuladores que, si no tienen nada nuevo, no dicen nada. La imagen de una vuelta sin pintar se enseña ahora, o no se vería nunca.
+    if (core.missed && core.screen) my_video(NULL, core.last_w, core.last_h, 0);
 }
 
 static void *my_dlsym(void *lib, const char *name) {
@@ -226,6 +280,7 @@ static void *my_dlsym(void *lib, const char *name) {
     if (!strcmp(name, "retro_set_controller_port_device")) *(void **) &core.set_pad = real;
     WRAP("retro_set_environment", set_env, my_set_env) WRAP("retro_set_video_refresh", set_video, my_set_video)
     WRAP("retro_load_game", load, my_load) WRAP("retro_run", run, my_run) WRAP("retro_get_system_av_info", av_info, my_av_info)
+    WRAP("retro_set_audio_sample_batch", set_sound, my_set_sound)
     return real;
 }
 
@@ -301,7 +356,27 @@ static int visit(struct dl_phdr_info *in, size_t size, void *data) {
 static int replace(const char *lib, const Swap *with) { Job j = {lib, with, 0}; dl_iterate_phdr(visit, &j); return j.n; }
 
 // Antes de que LibretroDroid cargue el emulador.
-JNIEXPORT jint JNICALL Java_app_cartucho_Puente_prepare(JNIEnv *env, jclass c) { (void) env; (void) c; return replace("liblibretrodroid.so", SCREEN); }
+/*
+ * Cuando un emulador falla, Android cierra la pantalla del juego y, si el proceso muere un instante antes de tiempo, también la de debajo: se acaba en el escritorio y no en Inmedroid.
+ * Así que el proceso termina él solo. Android ve un proceso que ya no está, vuelve a Inmedroid y ella cuenta lo que ha pasado.
+ * Hay emuladores que usan estos fallos a propósito para ir más rápido: los atienden ellos primero, y aquí solo llega lo que no es suyo.
+ */
+static void on_fault(int sig, siginfo_t *i, void *x) {
+    (void) x; static atomic_flag once = ATOMIC_FLAG_INIT;
+    if (!atomic_flag_test_and_set(&once)) {
+        signal(SIGALRM, SIG_DFL); alarm(1); // Por si apuntarlo se queda atascado.
+        __android_log_print(ANDROID_LOG_FATAL, "Cartucho", "el emulador ha fallado: señal %d, código %d, dirección %p", sig, i->si_code, i->si_addr);
+    }
+    kill(getpid(), SIGKILL);
+}
+/* Una sola vez, y antes de cargar el emulador: después se le quitaría a él lo suyo. */
+static void watch_faults(void) {
+    static bool done; if (done) return;
+    done = true; struct sigaction a = {.sa_sigaction = on_fault, .sa_flags = SA_SIGINFO | SA_ONSTACK}; sigfillset(&a.sa_mask);
+    const int all[] = {SIGSEGV, SIGBUS, SIGABRT, SIGILL, SIGFPE, SIGTRAP}; for (size_t i = 0; i < sizeof all / sizeof *all; i++) sigaction(all[i], &a, NULL);
+}
+
+JNIEXPORT jint JNICALL Java_app_cartucho_Puente_prepare(JNIEnv *env, jclass c) { (void) env; (void) c; watch_faults(); return replace("liblibretrodroid.so", SCREEN); }
 
 // core: nombre de la biblioteca del emulador, ya cargada. paths: los archivos huecos. Devuelve cuántas funciones se han cambiado.
 JNIEXPORT jint JNICALL Java_app_cartucho_Puente_attach(JNIEnv *env, jclass c, jstring core, jobjectArray paths) {
@@ -321,5 +396,27 @@ JNIEXPORT jint JNICALL Java_app_cartucho_Puente_attach(JNIEnv *env, jclass c, js
 
 // M_PURGE existe desde Android 9; en los anteriores no hace nada.
 JNIEXPORT void JNICALL Java_app_cartucho_Puente_trim(JNIEnv *env, jclass c) { (void) env; (void) c; mallopt(-101, 0); }
+
+// Para el juego en la imagen que tiene, o deja que siga.
+JNIEXPORT void JNICALL Java_app_cartucho_Puente_still(JNIEnv *env, jclass c, jboolean on) { (void) env; (void) c; atomic_store(&race.mode, on ? STILL : PLAY); }
+
+// Empieza una carrera de [count] imágenes, o las que dé tiempo en [limit] segundos. El juego tiene que estar parado.
+JNIEXPORT void JNICALL Java_app_cartucho_Puente_race(JNIEnv *env, jclass c, jint count, jfloat limit) {
+    (void) env; (void) c; race.want = count < LONGEST ? count : LONGEST; race.done = 0; race.limit = limit; atomic_store(&race.mode, RACE);
+}
+
+// Las imágenes por segundo del juego, los segundos de sonido que ha hecho y lo que ha tardado cada imagen. Nada, si aún no ha terminado.
+JNIEXPORT jfloatArray JNICALL Java_app_cartucho_Puente_times(JNIEnv *env, jclass c) {
+    (void) c; if (atomic_load(&race.mode) != STILL) return NULL;
+    const int n = race.done; const jfloat head[2] = {(jfloat) core.now, core.rate > 1 ? (jfloat) (race.heard / core.rate) : 0}; if (n < 1) return NULL;
+    jfloatArray a = (*env)->NewFloatArray(env, n + 2); if (!a) return NULL;
+    (*env)->SetFloatArrayRegion(env, a, 0, 2, head); (*env)->SetFloatArrayRegion(env, a, 2, n, race.took); return a;
+}
+
+// Jugando: vueltas del juego, décimas de milisegundo que han pasado de verdad, ritmo del juego por mil, imágenes nuevas, las que no se han llegado a ver, muestras de sonido y cuántas hay en un segundo.
+JNIEXPORT jintArray JNICALL Java_app_cartucho_Puente_pulse(JNIEnv *env, jclass c) {
+    (void) c; const jint v[7] = {atomic_load(&pulse.runs), atomic_load(&pulse.wall), (jint) (core.now * 1000), atomic_load(&pulse.images), atomic_load(&pulse.lost), atomic_load(&pulse.heard), (jint) core.rate};
+    jintArray a = (*env)->NewIntArray(env, 7); if (a) (*env)->SetIntArrayRegion(env, a, 0, 7, v); return a;
+}
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *v, void *x) { (void) x; vm = v; return JNI_VERSION_1_6; }

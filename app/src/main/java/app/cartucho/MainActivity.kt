@@ -43,7 +43,11 @@ class MainActivity : ComponentActivity() {
             override fun play(i: Intent): Boolean { var ok = false; attempt("No se puede abrir este juego") { startActivity(i); ok = true }; return ok }
             override fun askHome(i: Intent) = attempt("Esta consola no deja cambiar la pantalla principal") { asker.launch(i) }
         })
-        root = Root(this).apply { isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false; addView(ComposeView(context).apply { setContent { Ui(app) } }) }
+        root = Root(this).apply { isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false; addView(ComposeView(context).apply { setContent { androidx.compose.foundation.layout.Box {
+            Ui(app)
+            // Entre prueba y prueba el juego se cierra: aquí se sigue viendo la misma pantalla, con cualquier tema.
+            app.tuning?.let { g -> TuneScreen(CONSOLES.first { it.id == g.console }, g.title, Tune.Run("Abriendo el juego otra vez", app.tuneStep), emptyList(), 0, {}, app::stopTuning) }
+        } } }) }
         setContentView(root); root.requestFocus()
         // Desde Android 16 el botón Atrás ya no llega como tecla.
         onBackPressedDispatcher.addCallback(this) { app.press(Key.B) }
@@ -63,7 +67,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.hasCategory(Intent.CATEGORY_HOME)) app.goHome() }
-    override fun onStart() { super.onStart(); app.device.start() }
+    override fun onStart() { super.onStart(); app.device.start(); app.peek() }
     override fun onStop() { super.onStop(); app.device.stop() }
 
     override fun onResume() {

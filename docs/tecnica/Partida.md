@@ -19,7 +19,7 @@ actualizada: 2026-12-23
 
 ## El menú
 Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas. Tiene pestañas, que se cambian con L1 y R1:
-- **Partida:** seguir, guardar y cargar en huecos con miniatura, disco, velocidad, emulador, empezar de nuevo y salir.
+- **Partida:** seguir, guardar y cargar en huecos con miniatura, disco, velocidad, optimizar, emulador, empezar de nuevo y salir.
 - **Imagen, Velocidad, Sonido, Mando y Consola:** los [[Ajustes de los emuladores]].
 
 Con el menú abierto los avisos salen abajo, para no tapar las pestañas. Si la última vez se cambió un ajuste, se abre en esa misma pestaña.
@@ -38,6 +38,12 @@ Están en `files/saves/<consola>/`: `.auto` la automática, `.1`, `.2`… los hu
 
 ## Reabrir con ajustes nuevos
 Muchos ajustes solo se miran al abrir. Al cerrar el menú, la app guarda la partida, cierra el proceso, lo abre otra vez y sigue donde estaba. → [[D29 Un ajuste nunca deja un juego sin abrir]]
+
+## Si va lento
+Se avisa una vez, y el menú se abre ya en «Optimizar», que busca los mejores ajustes de ese juego. → [[Optimizar un juego]]
+
+## Si el emulador falla
+El proceso del juego se cierra él solo (`on_fault`, en el [[Puente]]) y se vuelve a Inmedroid, que lo cuenta y deshace el último cambio de ajustes si lo había. No se deja que lo cierre Android: a veces cerraba también Inmedroid. → [[Problemas y soluciones]]
 
 ## Al salir
 El proceso del juego se cierra del todo: los núcleos no siempre limpian bien. → [[D09 Cada partida en su propio proceso]]
