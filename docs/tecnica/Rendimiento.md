@@ -128,6 +128,18 @@ Versión final, a 640×480, con el mismo grupo: 139.873 archivos en la lista y 6
 - Las consolas nuevas no hacen más lento el arranque. La primera vez tarda más porque hay que repartir la lista otra vez, ya con ellas.
 - La lista guardada no hay que volver a leerla de Telegram: los temas que antes no se conocían se reconocen al repartirla.
 
+## Lo que gasta el panel de datos (v0.23)
+Trabajo de todo el proceso del juego, por cada segundo jugado. Una escena quieta de PSP a 640×480, poniéndolo y quitándolo:
+
+| | Puesto | Quitado |
+|---|---|---|
+| Con seis datos | 107 · 108 ms | 98 · 100 ms |
+| Con nueve | 120 ms | 105 ms |
+
+- Son de 9 a 15 milésimas de un solo núcleo por segundo. En la consola real será más, porque sus núcleos son varias veces más lentos, pero no se ha medido.
+- Quitado no lee nada: [[Panel de datos]].
+- Mirar qué deja leer la consola tarda unas 80–170 milésimas, una vez. En el launcher se hace al abrirlo, en segundo plano.
+
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
     adb shell dumpsys gfxinfo app.cartucho reset             # antes de moverse

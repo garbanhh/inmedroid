@@ -25,6 +25,8 @@ actualizada: 2026-12-24
 ## Medir la velocidad
 Para [[Optimizar un juego]], el puente puede parar el juego en la imagen que tiene (`still`), correr todo lo que puede y apuntar lo que tarda cada imagen (`race` y `times`), y contar mientras se juega cuántas se han hecho, cuántas no se han llegado a ver y cuánto sonido ha salido (`pulse`).
 
+Para el [[Panel de datos]], `view` da el tamaño de la imagen y lo que ha durado cada una de las últimas 240. Se apunta al enseñar una imagen nueva; más de un segundo no cuenta, porque es que el juego ha estado parado.
+
 ## Lo que hay que saber antes de tocarlo
 - Los fallos se vigilan (`watch_faults`) **antes** de cargar el emulador y una sola vez. Dolphin, PPSSPP, Flycast y otros usan esos mismos fallos para ir más rápido: tienen que atenderlos ellos primero.
 - `Puente.ready()` se llama **antes** de cargar el núcleo; `Puente.attach()`, **después**.

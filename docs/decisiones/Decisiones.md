@@ -68,6 +68,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D31 Telegram se lee por tandas]]
 - [[D32 La lista de la nube se guarda preparada]]
 - [[D41 Optimizar midiendo en la propia consola]]
+- [[D48 Un panel para todas las consolas]]
 
 ## Trabajo
 - [[D24 Documentar en docs con enlaces]]

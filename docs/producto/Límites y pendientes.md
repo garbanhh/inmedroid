@@ -18,17 +18,18 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 
 | Qué | Por qué falta |
 |---|---|
-| PlayStation 2 | Su emulador no existe para el procesador del ordenador. Falta también ver uno en `.bin`, que se admite desde la [[v0.19 Los juegos grandes se abren]] |
+| PlayStation 2 | Su emulador no existe para el procesador del ordenador. En la consola real funciona, según quien la usa (24 de diciembre). Falta ver uno en `.bin`, que se admite desde la [[v0.19 Los juegos grandes se abren]] |
 | Un juego real de más de 1,8 GB, bajado entero | Tarda mucho y casi no cabe. Se ha probado con uno inventado de 4,6 GB: [[Descargas de la nube]] |
-| Nintendo 3DS | La consola virtual no tiene OpenGL ES 3.2. Solo se vio con una versión adaptada y programas propios |
+| Nintendo 3DS | La consola virtual no tiene OpenGL ES 3.2: solo se vio con una versión adaptada y programas propios. En la consola real funciona, según quien la usa (24 de diciembre). Falta saber con qué juegos |
 | GameCube y Wii con juegos reales | Solo se han probado con un programa propio |
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
 | Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
 | Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
 | [[Optimizar un juego]] | Sus medidas solo valen en la consola donde se hacen, y hasta ahora solo se ha hecho en la virtual. Falta ver en la real cuánto tarda y si acierta, sobre todo en PlayStation 2, GameCube y Wii, y 3DS, que en la virtual no se han podido probar |
 | Guardar y salir desde la [[v0.21 Nada se pierde sin avisar]] | En PlayStation 2, GameCube, Wii y 3DS, cuyas partidas son las más grandes. En las demás se ha visto en la virtual |
-| La velocidad de 32X, NAOMI y Atomiswave, de la [[v0.22 Diez consolas más]] | En la virtual van sobradas. En la real, el emulador de 32X no tiene su parte rápida para este procesador, y los juegos de NAOMI 2 piden más que los de Dreamcast |
+| La velocidad de 32X, NAOMI y Atomiswave, de la [[v0.22 Diez consolas más]] | En la virtual van sobradas. En la real, los de NAOMI se juegan, pero falta saber a qué velocidad; el emulador de 32X no tiene su parte rápida para este procesador, y los juegos de NAOMI 2 piden más que los de Dreamcast |
 | Los botones de las consolas de la [[v0.22 Diez consolas más]] | Se ha jugado con todas en la virtual, con un mando simulado. Falta repasarlos en la real, y el joystick derecho en Atari 5200 y 7800 |
+| La temperatura del procesador y el uso de la parte gráfica en el [[Panel de datos]] | La consola virtual no tiene esos sensores. En la real puede que Android no los deje leer: entonces no salen en la lista, y la temperatura es la de la batería |
 | «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
 | Recuperar la copia de Android en otra consola | Se ha visto que se hace y qué lleva, no que vuelva bien |
 | El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
@@ -51,9 +52,15 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - No cambia la velocidad del procesador: Android no deja hacerlo a una app.
 - En 3DS, si el juego se abre con Citra, solo mueve la definición.
 
+## Lo que no hace el panel de datos
+- Solo sale jugando, no en los menús ni en otras apps: [[D48 Un panel para todas las consolas]].
+- La CPU es la que gasta el juego. Lo que gastan las demás apps no se puede ver.
+- No se cambia el orden de los datos.
+
 ## Lo que no hacen las consolas nuevas
 - **Los juegos de NAOMI que iban en disco** necesitan, además del `.zip`, su `.chd`. En el grupo de prueba no está ninguno: son 50 de 127, y se avisa antes de bajarlos.
 - **Las recreativas con volante, pistola u otros mandos especiales** se abren, pero se juegan mal o no se pueden jugar con un mando normal. Una de coches pide calibrar el volante la primera vez.
+- **Algún juego de NAOMI pide monedas** aunque esté puesto «Gratis»: House of the Dead 2 quiere dos. Se echan con SELECT. → [[Mandos]]
 - **Satellaview** pide un nombre en japonés la primera vez. Hay copias malas que dan un error del propio aparato («Error 09»). → [[D47 Satellaview con su BIOS y un solo nombre]]
 - **Muchos juegos de Atari 2600 y Neo Geo Pocket no tienen carátula:** son programas de aficionados, y nadie la ha hecho.
 - En WonderSwan y Lynx no se ha puesto un ajuste para cambiar las imágenes por segundo: de eso ya se encarga la app, que las reparte con la pantalla.

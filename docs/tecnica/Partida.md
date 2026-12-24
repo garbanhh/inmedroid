@@ -20,8 +20,9 @@ actualizada: 2026-12-24
 
 ## El menú
 Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas. Tiene pestañas, que se cambian con L1 y R1:
-- **Partida:** seguir, guardar y cargar en huecos con miniatura, disco, velocidad, optimizar, emulador, empezar de nuevo y salir.
+- **Partida:** seguir, guardar y cargar en huecos con miniatura, disco, velocidad, optimizar, emulador, panel de datos, empezar de nuevo y salir.
 - **Imagen, Velocidad, Sonido, Mando y Consola:** los [[Ajustes de los emuladores]].
+- **Panel:** qué datos salen encima del juego. Se pone y se quita con Select y R1. → [[Panel de datos]]
 
 Con el menú abierto los avisos salen abajo, para no tapar las pestañas. Si la última vez se cambió un ajuste, se abre en esa misma pestaña.
 

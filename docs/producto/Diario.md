@@ -21,6 +21,8 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Diez consolas más, probadas todas con juegos bajados del grupo. Es la [[v0.22 Diez consolas más]]. → [[D46 Qué va en la misma consola]], [[D47 Satellaview con su BIOS y un solo nombre]]
 - Abrir un juego no era suficiente: PC Engine abría y no hacía caso a los botones. Desde ahora, en cada consola nueva se juega. → [[Consolas y marcas]]
 - Publicada la 0.22 y comprobada la actualización desde la 0.21.
+- Parecía que START no iba en NAOMI: el «PRESS START» que sale jugando es para el jugador 2. Probado en 11 juegos, sin nada que arreglar. → [[Problemas y soluciones]]
+- Un panel encima del juego con cómo va la consola, como el de MSI Afterburner, para la [[v0.23 Panel de datos]]. → [[Panel de datos]], [[D48 Un panel para todas las consolas]]
 
 ## 23 de diciembre de 2026
 - [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.

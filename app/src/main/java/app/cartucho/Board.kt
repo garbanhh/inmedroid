@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** El último de todos: deja los ajustes como venían. */
-private val RESET = Opt("app_reset", Tab.SYSTEM, "Volver a lo de fábrica", "Quita de una vez todos los cambios que hayas hecho aquí.", listOf("no" to "No tocar nada", "yes" to "Sí, quitar los cambios"), "no")
+private val RESET = Opt("app_reset", Tab.SYSTEM, "Volver a lo de fábrica", "Quita de una vez los cambios de este emulador. El panel de datos se queda como está.", listOf("no" to "No tocar nada", "yes" to "Sí, quitar los cambios"), "no")
 
 /**
  * Los ajustes de un emulador, repartidos en pantallas que se pasan con L1 y R1. Aquí está lo que hace cada botón; se dibuja con [BoardTabs] y [BoardPage].
@@ -45,6 +45,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
     var fit by mutableIntStateOf(1)
 
     fun value(o: Opt) = tick.let { choices.value(o) }
+    fun valueOf(key: String) = options.find { it.key == key }?.let(::value)
     fun here(o: Opt) = tick.let { choices.here(o) }
     fun shared(o: Opt) = tick.let { choices.shared(o) }
     val alone get() = tick.let { choices.alone }
@@ -64,7 +65,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
     fun limit(known: Map<String, Set<String>>) {
         options = options.mapNotNull { o -> if (o.key.startsWith("app_")) o else known[o.key]?.let { k ->
             val v = o.values.filter { it.first in k }
-            if (v.size < 2 || o.def !in k) null else if (v.size == o.values.size) o else Opt(o.key, o.tab, o.name, o.hint, v, o.def, o.reopen, o.fresh, o.ours, o.own, o.needs, o.wii)
+            if (v.size < 2 || o.def !in k) null else if (v.size == o.values.size) o else Opt(o.key, o.tab, o.name, o.hint, v, o.def, o.reopen, o.fresh, o.ours, o.own, o.needs, o.wii, o.everywhere)
         } }
     }
 
@@ -81,6 +82,8 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
     fun fresh() { tick++ }
     /** Cambia un ajuste desde fuera, para toda la consola: lo pide la BIOS, que es de todos los juegos. */
     fun put(o: Opt, v: String) = edit { choices.set(o, v, false) }
+    /** Pone o quita algo de Inmedroid sin abrir el menú, que luego se abre por donde le toque. */
+    fun flip(key: String) { val o = options.find { it.key == key } ?: return; val t = touched; step(o, 1); touched = t }
     fun tap(i: Int) { sel = i; rows.getOrNull(i)?.let(::choose) }
     fun tapValue(i: Int) { current?.let { set(it, it.values[i].first) }; pick = -1 }
     /** Pasa a los siguientes de la misma pantalla. */
@@ -90,6 +93,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
     }
     fun scope() {
         if (!choices.inGame) return
+        if (tab == Tab.PANEL) return say("El panel es el mismo en todas las consolas")
         choices.alone = !choices.alone; tick++
         say(if (choices.alone) "Lo que cambies valdrá solo para este juego" else "Lo que cambies valdrá para todos los juegos de esta consola")
     }
@@ -128,7 +132,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
 @Composable internal fun BoardTabs(b: Board, m: Modifier = Modifier) = BoxWithConstraints(m.fillMaxWidth()) {
     val l = LocalLook.current; val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     // En las pantallas estrechas la letra encoge lo justo para que quepan todas.
-    val fit = (maxWidth.value / ((if (b.tabs.size > 5) 450 else 385) * scale)).coerceIn(.7f, 1.15f)
+    val fit = (maxWidth.value / ((if (b.tabs.size > 6) 505 else if (b.tabs.size > 5) 450 else 385) * scale)).coerceIn(.7f, 1.15f)
     Row(Modifier.fillMaxWidth(), if (maxWidth > 560.dp) Arrangement.spacedBy(6.dp) else Arrangement.SpaceBetween, Alignment.CenterVertically) {
         @Composable fun cap(t: String, d: Int) = T(t, Modifier.clip(RoundedCornerShape(8.dp)).background(l.card).press { b.turn(d) }.padding((6 * fit).dp, 3.dp), 12.sp * fit, FontWeight.Bold, l.mut)
         cap("L1", -1)
@@ -154,9 +158,13 @@ private fun lines(space: Dp, n: Int): Pair<Int, Dp> { val fit = (space / LOW).to
     val about = @Composable { x: Modifier, big: Boolean -> About(b, o, x, big) }
     if (wide) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(28.dp)) {
         BoxWithConstraints(Modifier.weight(1.35f).fillMaxHeight()) { Inside(b, o, maxHeight, maxWidth) }
-        about(Modifier.weight(1f).padding(top = 8.dp), true)
+        if (b.tab == Tab.PANEL) Column(Modifier.weight(1f)) { PanelSample(b, Modifier.weight(1f).fillMaxWidth()); about(Modifier.padding(top = 8.dp), false) }
+        else about(Modifier.weight(1f).padding(top = 8.dp), true)
     } else Column(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) { Inside(b, o, maxHeight, maxWidth) }
+        Row(Modifier.weight(1f)) {
+            BoxWithConstraints(Modifier.weight(if (b.tab == Tab.PANEL) 1.5f else 1f).fillMaxHeight()) { Inside(b, o, maxHeight, maxWidth) }
+            if (b.tab == Tab.PANEL) PanelSample(b, Modifier.padding(start = 8.dp).weight(1f).fillMaxHeight())
+        }
         about(Modifier.fillMaxWidth().padding(start = 12.dp, top = 5.dp, end = 8.dp), false)
     }
 }
@@ -205,7 +213,7 @@ private fun lines(space: Dp, n: Int): Pair<Int, Dp> { val fit = (space / LOW).to
 /** Para qué sirve el ajuste marcado, cómo venía de fábrica y qué pasa al cambiarlo. */
 @Composable private fun About(b: Board, o: Opt, m: Modifier, big: Boolean) = Column(m) {
     val l = LocalLook.current; val list = b.rows; val notes = if (o === RESET) emptyList() else listOfNotNull(
-        "Solo en este juego".takeIf { b.here(o) }, "Puesto en todos los juegos".takeIf { b.shared(o) }, "De fábrica: ${o.label(o.def)}".takeIf { b.value(o) != o.def }, "Reabre el juego y sigues donde estabas".takeIf { o.reopen && b.choices.inGame }, "Se nota al empezar el juego de nuevo".takeIf { o.fresh })
+        "Igual en todas las consolas".takeIf { o.everywhere }, "Solo en este juego".takeIf { b.here(o) }, "Puesto en todos los juegos".takeIf { b.shared(o) }, "De fábrica: ${o.label(o.def)}".takeIf { b.value(o) != o.def }, "Reabre el juego y sigues donde estabas".takeIf { o.reopen && b.choices.inGame }, "Se nota al empezar el juego de nuevo".takeIf { o.fresh })
     // Qué número es, y una flecha si hay más por encima o por debajo de los que se ven.
     val open = b.pick >= 0; val at = if (open) b.pick else b.sel.coerceAtMost(list.lastIndex); val n = if (open) o.values.size else list.size; val fit = if (open) b.room else b.fit
     val place = listOfNotNull("▲".takeIf { at >= fit }, "▼".takeIf { (at / fit + 1) * fit < n }, "${at + 1} de $n").joinToString(" ")

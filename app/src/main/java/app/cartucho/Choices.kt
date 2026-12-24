@@ -7,11 +7,13 @@ import java.io.File
 /**
  * Lo que se ha cambiado en los ajustes de un emulador. Hay un archivo por consola y, si hace falta, otro por juego;
  * solo se apunta lo que no es de fábrica, así que si mejora lo de fábrica, mejora para todos.
+ * Lo que es de Inmedroid y no de una consola, como el panel de datos, va en otro archivo, que es el mismo para todas.
  * Son archivos y no SharedPreferences porque los escriben dos procesos, el launcher y el del juego, y aquellas no se enteran de lo que hace el otro.
  */
 class Choices(dir: File, console: String, private val lib: String, game: String? = null) {
     private val files = files(dir, console, game)
     private val maps = files.map(::read)
+    private val whole = File(dir, WHOLE); private val common = read(whole)
     /** Hay un juego abierto, así que se puede elegir para quién son los cambios. */
     val inGame = game != null
     /** Los cambios son solo para este juego. Se empieza siempre así: lo que le va bien a uno puede irle mal a otro. */
@@ -22,13 +24,14 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
     private fun saved(o: Opt, from: Int) = (from downTo 0).firstNotNullOfOrNull { i -> maps[i][id(o)]?.takeIf { v -> o.values.any { it.first == v } } }
 
     /** El valor que toca: el del juego; si no, el de la consola; y si no, el de fábrica. */
-    fun value(o: Opt) = saved(o, maps.lastIndex) ?: o.def
+    fun value(o: Opt) = (if (o.everywhere) common[o.key]?.takeIf { v -> o.values.any { it.first == v } } else saved(o, maps.lastIndex)) ?: o.def
     /** Este juego tiene un valor suyo. */
-    fun here(o: Opt) = inGame && id(o) in maps[1]
+    fun here(o: Opt) = inGame && !o.everywhere && id(o) in maps[1]
     /** Lo que se ve aquí viene de lo elegido para todos los juegos de la consola. */
-    fun shared(o: Opt) = inGame && !here(o) && value(o) != o.def
+    fun shared(o: Opt) = inGame && !o.everywhere && !here(o) && value(o) != o.def
 
     fun set(o: Opt, v: String, just: Boolean = alone) {
+        if (o.everywhere) { if (v == o.def) common -= o.key else common[o.key] = v; write(); return }
         val only = inGame && (o.own || just); val under = if (only) saved(o, 0) ?: o.def else o.def
         val m = maps[if (only) 1 else 0]; if (v == under) m -= id(o) else m[id(o)] = v
         if (inGame && !only) maps[1] -= id(o) // Si no, seguiría mandando el del juego y no se notaría el cambio.
@@ -36,7 +39,8 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
     }
 
     /** Quita los cambios de este juego o, si no son solo para él, todos los de la consola. */
-    fun clear(all: List<Opt>) {
+    fun clear(options: List<Opt>) {
+        val all = options.filter { !it.everywhere }
         if (inGame) maps[1].clear()
         // Lo elegido para toda la consola seguiría mandando en él, así que se le apunta lo de fábrica.
         if (inGame && alone) all.filter { value(it) != it.def }.forEach { maps[1][id(it)] = it.def } else maps[0].clear()
@@ -52,7 +56,7 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
             val old = before(f); f.parentFile!!.mkdirs()
             if (!old.exists()) if (f.exists()) { val t = File(old.path + ".tmp"); f.copyTo(t, true); check(t.renameTo(old)) } else old.createNewFile()
             save(f, maps[i])
-        }.isFailure } > 0
+        }.isFailure } + (if (common != read(whole) && runCatching { whole.parentFile!!.mkdirs(); if (common.isEmpty()) whole.writeText("") else save(whole, common) }.isFailure) 1 else 0) > 0
         return !lost
     }
 
@@ -63,6 +67,8 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
 
     companion object {
         fun dir(c: Context) = File(c.filesDir, "ajustes")
+        /** Lo que vale en todas las consolas. */
+        private const val WHOLE = "todas.txt"
         private fun files(dir: File, console: String, game: String?) = listOfNotNull(File(dir, "$console.txt"), game?.let { File(dir, "$console/$it.txt") })
         private fun before(f: File) = File(f.path + ".antes")
         private fun read(f: File): MutableMap<String, String> = if (!f.exists()) HashMap() else runCatching { f.readLines().filter { '=' in it }.associateTo(HashMap()) { it.substringBefore('=') to it.substringAfter('=') } }.getOrDefault(HashMap())
@@ -76,6 +82,15 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
             val old = before(f); if (!old.exists()) return@map false
             if (old.length() > 0) old.renameTo(f) else { f.delete(); old.delete() }; true
         }.any { it }
+
+        /** Hasta la 0.22 había un ajuste, «Datos en pantalla», con tres cosas que enseñar. Quien lo tenía puesto lo encuentra ahora en el panel. Se hace una vez. */
+        fun panel(dir: File) {
+            val f = File(dir, WHOLE); if (f.exists()) return
+            val old = dir.walk().filter { it.isFile && it.name.endsWith(".txt") }.mapNotNull { read(it)["app_info"] }.toSet() - "none"; if (old.isEmpty()) return
+            val time = if (old == setOf("fps")) "no" else "yes"; val fps = if (old == setOf("time")) "no" else "yes"
+            val m = Datum.entries.associate { it.key to "no" } + mapOf(Datum.FPS.key to fps, Datum.TIME.key to time, Datum.BATTERY.key to time, "app_panel" to "yes", "app_p_place" to "tr", "app_p_form" to "line")
+            runCatching { save(f, m) }
+        }
 
         /** Pasa a los archivos lo elegido en las versiones anteriores a la 0.14, que solo tenían siete ajustes. Se hace una vez. */
         fun migrate(dir: File, prefs: () -> SharedPreferences) {

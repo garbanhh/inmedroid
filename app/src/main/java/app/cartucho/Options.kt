@@ -1,7 +1,7 @@
 package app.cartucho
 
 /** Las pantallas del menú de un juego, que se pasan con L1 y R1. La primera, la de la partida, no sale fuera del juego. */
-enum class Tab(val title: String) { GAME("Partida"), PICTURE("Imagen"), SPEED("Velocidad"), SOUND("Sonido"), PAD("Mando"), SYSTEM("Consola") }
+enum class Tab(val title: String) { GAME("Partida"), PICTURE("Imagen"), SPEED("Velocidad"), SOUND("Sonido"), PAD("Mando"), SYSTEM("Consola"), PANEL("Panel") }
 
 /**
  * Un ajuste. Los que empiezan por "app_" los aplica Inmedroid; los demás son del emulador, con sus nombres y valores exactos.
@@ -21,6 +21,8 @@ class Opt(
     val needs: Pair<String, List<String>>? = null,
     /** Solo sale en los juegos de Wii. */
     val wii: Boolean = false,
+    /** Es de Inmedroid y no de una consola: lo que se elige vale en todas. */
+    val everywhere: Boolean = false,
 ) {
     fun label(v: String) = values.firstOrNull { it.first == v }?.second ?: v
 }
@@ -34,10 +36,11 @@ class Sheet(private val prefix: String = "") {
     fun sound(f: Sheet.() -> Unit) = on(Tab.SOUND, f)
     fun pad(f: Sheet.() -> Unit) = on(Tab.PAD, f)
     fun system(f: Sheet.() -> Unit) = on(Tab.SYSTEM, f)
+    fun panel(f: Sheet.() -> Unit) = on(Tab.PANEL, f)
     private fun on(t: Tab, f: Sheet.() -> Unit) { tab = t; f() }
 
     fun pick(key: String, name: String, hint: String, def: String, values: List<String>, reopen: Boolean = false, fresh: Boolean = false, ours: Boolean = false, own: Boolean = false, needs: Pair<String, List<String>>? = null, wii: Boolean = false) {
-        all += Opt(full(key), tab, name, hint, values.map { it.substringBefore('=') to it.substringAfter('=').replace(PERCENT, "$1 %") }, def, reopen, fresh, ours, own, needs?.let { full(it.first) to it.second }, wii)
+        all += Opt(full(key), tab, name, hint, values.map { it.substringBefore('=') to it.substringAfter('=').replace(PERCENT, "$1 %") }, def, reopen, fresh, ours, own, needs?.let { full(it.first) to it.second }, wii, tab == Tab.PANEL)
     }
     fun pick(key: String, name: String, hint: String, def: String, vararg values: String, reopen: Boolean = false, fresh: Boolean = false, ours: Boolean = false, own: Boolean = false, needs: Pair<String, List<String>>? = null, wii: Boolean = false) =
         pick(key, name, hint, def, values.toList(), reopen, fresh, ours, own, needs, wii)
@@ -83,16 +86,27 @@ private fun Sheet.common(c: Console, k: Core, shakes: Boolean) {
             k.right[0].name, k.right.map { it.name + "=" + when (it) { Right.BUTTONS -> if (c.id == "psp") "Como △ ✕ □ ○" else "Como A B X Y"; Right.CROSS -> "Como la cruceta"; else -> "Sin usar" } }, own = true)
         if (k.rumble && shakes) flag("app_rumble", "Vibración", "La consola vibra cuando lo pide el juego." + when (c.id) { "n64" -> " Elige también «Vibración» en el accesorio del mando."; "nds" -> " Pon también la vibración en el hueco de Game Boy."; else -> "" }, true, yes = "yes", no = "no")
     }
-    system {
-        pick("app_info", "Datos en pantalla", "Enseña en una esquina las imágenes por segundo, o la hora y la batería.", "none", "none=Ninguno", "fps=Imágenes por segundo", "time=Hora y batería", "all=Todo")
-    }
+}
+
+/** El panel de datos: qué sale y cómo. [gone]: lo que esta consola no deja leer. */
+private fun Sheet.data(gone: Set<Datum>) = panel {
+    val on = "app_panel" to listOf("yes")
+    flag("app_panel", "Panel de datos", "Enseña encima del juego cómo va la consola: fluidez, temperatura, procesador…", false, yes = "yes", no = "no")
+    pick("app_p_keys", "Atajo", "Para ponerlo y quitarlo jugando, sin abrir el menú: mantén Select y pulsa el otro.", "r1", "r1=Select y R1", "l1=Select y L1", "none=Ninguno")
+    pick("app_p_place", "Sitio", "La esquina en la que sale.", "tl", "tl=Arriba, izquierda", "tr=Arriba, derecha", "bl=Abajo, izquierda", "br=Abajo, derecha", needs = on)
+    pick("app_p_form", "Forma", "«En línea» tapa menos el juego si pones pocos datos.", "column", "column=En columna", "line=En línea", needs = on)
+    pick("app_p_scale", "Tamaño", "El de las letras.", "medium", "small=Pequeño", "medium=Mediano", "big=Grande", needs = on)
+    pick("app_p_back", "Fondo", "Lo oscuro que es por detrás de las letras.", "soft", "none=Sin fondo", "soft=Suave", "dark=Oscuro", needs = on)
+    pick("app_p_tone", "Colores", "«Según cómo vaya»: verde si va bien, amarillo si va justo y rojo si va mal.", "auto", "auto=Según cómo vaya", "white=Blanco", "console=De la consola", needs = on)
+    // Si no se puede saber la del procesador, sale la de la batería, que es la que se puede leer siempre.
+    Datum.entries.filter { it !in gone }.forEach { d -> flag(d.key, d.title, d.hint, d.on || d == Datum.WARM && Datum.HEAT in gone, yes = "yes", no = "no", needs = on) }
 }
 
 /**
  * Todos los ajustes de una consola con uno de sus emuladores. [wide]: la pantalla es apaisada y caben dos imágenes, una al lado de otra.
  * Solo se prepara el que se va a usar.
  */
-fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean): List<Opt> = Sheet(PREFIXES[k.lib].orEmpty()).apply {
+fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean, gone: Set<Datum> = emptySet()): List<Opt> = Sheet(PREFIXES[k.lib].orEmpty()).apply {
     BIOS[c.id]?.let { system { pick(BIOS_KEY, "Instalar BIOS", it.about, "", "=") } }
     when (k.lib) {
         "nestopia" -> nes(); "gambatte" -> gameBoy(c.id == "gbc"); "mgba" -> advance(); "snes9x" -> superNintendo(); "genesis_plus_gx" -> sega(c.id); "picodrive" -> mega32()
@@ -100,10 +114,10 @@ fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean): List<Opt> = 
         "fbneo" -> fbneo(); "mame2003_plus" -> mame(); "mednafen_vb" -> virtualBoy(); "mupen64plus_next_gles3" -> nintendo64(); "pcsx_rearmed" -> playStation()
         "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
     }
-    common(c, k, shakes)
+    common(c, k, shakes); data(gone)
 }.all.sortedBy { it.tab } // Las propias del emulador quedan delante de las de la app, que son las mismas en todas.
 
-fun optionsOf(c: Console, k: Core, ctx: android.content.Context) = optionsOf(c, k, ctx.resources.displayMetrics.run { widthPixels > heightPixels * 1.5f }, ctx.getSystemService(android.os.Vibrator::class.java)?.hasVibrator() == true)
+fun optionsOf(c: Console, k: Core, ctx: android.content.Context) = optionsOf(c, k, ctx.resources.displayMetrics.run { widthPixels > heightPixels * 1.5f }, ctx.getSystemService(android.os.Vibrator::class.java)?.hasVibrator() == true, Gauges.gone(ctx))
 
 /** No es un ajuste, sino un botón: abre el selector de archivos. */
 internal const val BIOS_KEY = "app_bios"

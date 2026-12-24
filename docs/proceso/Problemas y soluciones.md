@@ -17,6 +17,7 @@ Antes de investigar algo raro, mira si está aquí.
 | En PSP la cámara no se movía con el joystick derecho | La PSP no lo tenía: sus juegos usan △ ✕ □ ○ | [[D25 El joystick derecho según la consola]] |
 | PC Engine abría y no hacía caso a ningún botón | Su emulador empieza con el mando desenchufado | Se le enchufa al empezar, como a GameCube (`plug`) |
 | NAOMI y Atomiswave: «cannot load BIOS», y la llevaban dentro | Flycast la busca por el nombre del archivo, no dentro del juego | Se le enseña el juego también con ese nombre: [[Emuladores]] |
+| En NAOMI sale «FREE PLAY» y «PRESS START» mientras se juega, y parece que START no va | Es la máquina, que invita al jugador 2 a entrar. En la recreativa se veía igual | No es un fallo. START empieza en los 11 juegos probados, también con toques muy cortos y al volver a una partida guardada |
 | Satellaview en negro | Sin la BIOS de aquel aparato no arranca | [[D47 Satellaview con su BIOS y un solo nombre]] |
 | SG-1000 se abría como Mega Drive | Sus juegos vienen como `.bin`, y el emulador decide por la terminación | Se le dan como `.sg` |
 | Dreamcast en negro | El emulador deja puestos ajustes gráficos con los que LibretroDroid pinta mal | [[Puente]] |

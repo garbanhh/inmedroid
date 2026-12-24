@@ -172,6 +172,11 @@ static bool my_env(unsigned cmd, void *data) {
 // Lo que va midiendo mientras se juega. Solo suma: quien lo lee resta lo de la vez anterior.
 static struct { atomic_int runs, wall, heard, images, lost; } pulse; // wall, en décimas de milisegundo; heard, muestras de sonido; lost, imágenes nuevas que no se han llegado a ver.
 
+// Lo que ha pasado entre una imagen nueva en la pantalla y la siguiente, en milisegundos: las últimas, para el panel de datos.
+#define SHOWN 240
+static struct { atomic_uint n; double last; float took[SHOWN]; } shown;
+static int visible(void) { return atomic_load(&pulse.images) - atomic_load(&pulse.lost); }
+
 static size_t my_sound(const int16_t *data, size_t n) { atomic_fetch_add(&pulse.heard, (int) n); return core.sound(data, n); }
 static void my_set_sound(Sound s) { core.sound = s; core.set_sound(my_sound); }
 
@@ -252,7 +257,7 @@ static void run_race(void) {
 static void my_run(void) {
     const int mode = atomic_load(&race.mode);
     if (mode != PLAY) { if (mode == RACE) run_race(); else core.video(NULL, core.last_w, core.last_h, 0); core.last = 0; core.late = 0; return; }
-    const double start = seconds(), gone = start - core.last; int runs = 0;
+    const double start = seconds(), gone = start - core.last; int runs = 0; const int before = visible();
     core.due += core.fps > 1 && core.now > 1 ? core.now / core.fps : 1;
     while (core.due >= .999 && runs < 3) { core.due -= 1; runs++; }
     if (core.now > 1 && core.last > 0 && gone < .25) {
@@ -271,6 +276,10 @@ static void my_run(void) {
     core.skip = false;
     // Hay emuladores que, si no tienen nada nuevo, no dicen nada. La imagen de una vuelta sin pintar se enseña ahora, o no se vería nunca.
     if (core.missed && core.screen) my_video(NULL, core.last_w, core.last_h, 0);
+    if (visible() <= before) return;
+    // Más de un segundo es que el juego ha estado parado, no un tirón.
+    const double gap = start - shown.last; shown.last = start; if (gap >= 1) return;
+    const unsigned n = atomic_load(&shown.n); shown.took[n % SHOWN] = (float) (gap * 1000); atomic_store(&shown.n, n + 1);
 }
 
 static void *my_dlsym(void *lib, const char *name) {
@@ -418,6 +427,14 @@ JNIEXPORT jfloatArray JNICALL Java_app_cartucho_Puente_times(JNIEnv *env, jclass
 JNIEXPORT jintArray JNICALL Java_app_cartucho_Puente_pulse(JNIEnv *env, jclass c) {
     (void) c; const jint v[7] = {atomic_load(&pulse.runs), atomic_load(&pulse.wall), (jint) (core.now * 1000), atomic_load(&pulse.images), atomic_load(&pulse.lost), atomic_load(&pulse.heard), (jint) core.rate};
     jintArray a = (*env)->NewIntArray(env, 7); if (a) (*env)->SetIntArrayRegion(env, a, 0, 7, v); return a;
+}
+
+// El ancho y el alto de la imagen del juego y, de la más vieja a la más nueva, los milisegundos que se han visto las últimas [count].
+JNIEXPORT jfloatArray JNICALL Java_app_cartucho_Puente_view(JNIEnv *env, jclass c, jint count) {
+    (void) c; jfloat v[2 + SHOWN] = {(jfloat) core.last_w, (jfloat) core.last_h}; const unsigned end = atomic_load(&shown.n);
+    unsigned n = count < 0 ? 0 : (unsigned) count; if (n > SHOWN) n = SHOWN; if (n > end) n = end;
+    for (unsigned i = 0; i < n; i++) v[2 + i] = shown.took[(end - n + i) % SHOWN];
+    jfloatArray a = (*env)->NewFloatArray(env, (jsize) (n + 2)); if (a) (*env)->SetFloatArrayRegion(env, a, 0, (jsize) (n + 2), v); return a;
 }
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *v, void *x) { (void) x; vm = v; return JNI_VERSION_1_6; }

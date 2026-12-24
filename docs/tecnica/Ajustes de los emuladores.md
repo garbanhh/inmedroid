@@ -15,12 +15,13 @@ Cada emulador tiene los suyos, repartidos en pestañas. Por qué son así: [[D28
 
 | Pestaña | Qué lleva |
 |---|---|
-| Partida | Seguir, guardar, cargar, disco, velocidad, optimizar, emulador, empezar de nuevo y salir. Solo jugando |
+| Partida | Seguir, guardar, cargar, disco, velocidad, optimizar, emulador, panel de datos, empezar de nuevo y salir. Solo jugando |
 | Imagen | Definición, forma, texturas, colores, filtro y tamaño |
 | Velocidad | Saltar imágenes, potencia, cargas rápidas |
 | Sonido | Calidad, canales, micrófono, sonido del juego y retraso |
 | Mando | Joysticks, zona muerta, vibración, botones cambiados y botón automático |
-| Consola | «Instalar BIOS» en las consolas que la usan, idioma, región, modelo, datos en pantalla y volver a lo de fábrica |
+| Consola | «Instalar BIOS» en las consolas que la usan, idioma, región, modelo y volver a lo de fábrica |
+| Panel | Los datos que salen encima del juego. Son los mismos en todas las consolas: [[Panel de datos]] |
 
 Una pestaña sin nada que elegir no sale: en NES no hay «Velocidad».
 
@@ -86,6 +87,7 @@ Al abrir un juego, el emulador dice qué ajustes tiene, y a veces depende del ju
 ## Dónde se guardan (`Choices.kt`)
 - `files/ajustes/<consola>.txt`: para todos sus juegos.
 - `files/ajustes/<consola>/<archivo del juego>.txt`: solo para ese. Gana al anterior, y es donde se guarda lo que se cambia jugando si no se dice otra cosa.
+- `files/ajustes/todas.txt`: el panel de datos, que vale en todas las consolas. Ni Y ni «Volver a lo de fábrica» lo tocan. → [[D48 Un panel para todas las consolas]]
 
 Son texto, `clave=valor`. Las que empiezan por `app_` son de la app; las demás llevan delante el emulador, porque Azahar y Citra usan los mismos nombres con valores distintos. Un valor que ya no exista se ignora.
 
@@ -96,6 +98,6 @@ Lo elegido antes de la 0.14 se pasa solo la primera vez, desde `partida.xml`.
 - **Botón automático:** mientras se mantiene, se pulsa solo muchas veces por segundo.
 - **Zona muerta y fuerza del joystick:** `shaped()` en `Pads.kt`. → [[Mandos]]
 - **Vibración:** solo sale si la consola puede y el emulador la usa. En PlayStation 2 no se ha puesto: no se pudo confirmar que funcione.
-- **Datos en pantalla:** imágenes por segundo, hora y batería.
+- **Panel de datos:** hasta la 0.22 era «Datos en pantalla», con imágenes por segundo, hora y batería. → [[Panel de datos]]
 
 Relacionado: [[Partida]], [[Emuladores]], [[Mandos]], [[Pruebas]].

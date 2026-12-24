@@ -41,19 +41,19 @@ class OptionsTest {
         }
         assertEquals("", bad.joinToString("\n"))
     }
-    /** En una pantalla de 640×480 caben el nombre con su valor en una línea y la explicación en dos. */
+    /** En una pantalla de 640×480 caben el nombre con su valor en una línea y la explicación en dos. En «Panel» hay menos sitio, porque al lado se ve cómo queda. */
     @Test fun caben() {
         val bad = LinkedHashSet<String>()
         for ((_, _, l) in all) for (o in l) {
             if (o.hint.length > 122) bad += "${o.hint.length}: ${o.hint}"
-            o.values.maxOf { it.second.length }.let { if (o.name.length + it > 46) bad += "${o.name}: ${o.name.length} + $it" }
+            o.values.maxOf { it.second.length }.let { if (o.name.length + it > if (o.everywhere) 22 else 46) bad += "${o.name}: ${o.name.length} + $it" }
         }
         assertEquals("", bad.joinToString("\n"))
     }
     @Test fun todasTienenDeSobra() {
         // Estos emuladores casi no tienen ajustes propios: se enseñan todos los que hacen algo.
-        val few = mapOf("mednafen_ngp" to 9, "handy" to 12, "prosystem" to 11)
-        for ((c, k, l) in all) if (k.lib != "citra") { assertTrue("${c.id}/${k.lib}: ${l.size}", l.size >= (few[k.lib] ?: 14)); assertEquals("${c.id}/${k.lib}", Tab.entries - Tab.GAME, l.map { it.tab }.distinct().let { t -> if (Tab.SPEED in t) t else (t + Tab.SPEED).sorted() }) }
+        val few = mapOf("mednafen_ngp" to 8, "handy" to 11, "prosystem" to 10, "mednafen_vb" to 13)
+        for ((c, k, l) in all) if (k.lib != "citra") { l.count { !it.everywhere }.let { n -> assertTrue("${c.id}/${k.lib}: $n", n >= (few[k.lib] ?: 14)) }; assertEquals("${c.id}/${k.lib}", Tab.entries - Tab.GAME, l.map { it.tab }.distinct().let { t -> (t + Tab.SPEED + Tab.SYSTEM).distinct().sorted() }) }
     }
 
     private fun temp() = java.nio.file.Files.createTempDirectory("ajustes").toFile()
@@ -117,7 +117,7 @@ class OptionsTest {
 
     @Test fun botones() {
         val d = temp(); val seen = ArrayList<String>(); val b = Board(Choices(d, "psp", "ppsspp", "a.iso"), list, true) { seen += it.key }
-        assertEquals(Tab.GAME, b.tab); b.press(Key.R); assertEquals(Tab.PICTURE, b.tab); b.press(Key.L); b.press(Key.L); assertEquals(Tab.SYSTEM, b.tab); b.press(Key.R); b.press(Key.R)
+        assertEquals(Tab.GAME, b.tab); b.press(Key.R); assertEquals(Tab.PICTURE, b.tab); b.press(Key.L); b.press(Key.L); assertEquals(Tab.PANEL, b.tab); b.press(Key.L); assertEquals(Tab.SYSTEM, b.tab); repeat(3) { b.press(Key.R) }
         // Con A sale la lista entera, y lo que se elige se aplica.
         assertEquals("ppsspp_internal_resolution", b.current!!.key); b.press(Key.A); assertEquals(1, b.pick); b.tall = 2
         b.press(Key.RIGHT); assertEquals(3, b.pick); b.press(Key.RIGHT); assertEquals(3, b.pick); b.press(Key.LEFT); assertEquals(1, b.pick); b.press(Key.DOWN); b.press(Key.A)

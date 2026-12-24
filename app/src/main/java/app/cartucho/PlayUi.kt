@@ -43,7 +43,7 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
                     Bar(p.progress!!, Modifier.padding(top = 14.dp).width(220.dp))
                 }
                 p.menu -> PlayMenu(p)
-                p.info.isNotEmpty() -> T(p.info, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(7.dp)).background(Color(0x99000000)).padding(7.dp, 2.dp), 12.sp, FontWeight.Bold)
+                else -> { val k = p.panel; val r = p.reading; if (k?.on == true && r != null) Panel(k, r, Modifier.align(k.align).padding(5.dp)) }
             }
             // Con el menú abierto sale abajo, para no tapar las pestañas.
             if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(if (p.menu || p.tune != null || p.error.isNotEmpty()) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp, if (p.menu) 5.dp else 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
@@ -65,7 +65,7 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
             if (b.tab == Tab.GAME) { Hint("L1 R1", "AJUSTES") { b.turn(1) }; Hint("A", "ELEGIR") {}; Hint("B", "JUGAR") { p.toggleMenu() } }
             else {
                 // Dice para quién son los cambios, y con Y se pasa de lo uno a lo otro.
-                if (b.pick < 0) { Hint("Y", if (b.alone) "PARA: ESTE JUEGO" else "PARA: TODOS") { b.scope() }; Hint("X", "DE FÁBRICA") { b.press(Key.X) } }
+                if (b.pick < 0) { if (b.tab != Tab.PANEL) Hint("Y", if (b.alone) "PARA: ESTE JUEGO" else "PARA: TODOS") { b.scope() }; Hint("X", "DE FÁBRICA") { b.press(Key.X) } }
                 Hint("A", "ELEGIR") {}; Hint("B", if (b.pick < 0) "JUGAR" else "VOLVER") { p.toggleMenu() }
             }
         }
@@ -93,6 +93,7 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
                 "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
                 "tune" -> "Optimizar" to if (p.optimized) "Hecho" else if (p.slow) "Va lento" else ""
                 "emu" -> "Emulador" to p.core.name
+                "panel" -> "Panel de datos" to if (p.panel?.on == true) "Puesto" else "Quitado"
                 "reset" -> "Empezar de nuevo" to ""
                 else -> "Guardar y salir" to ""
             }

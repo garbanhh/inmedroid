@@ -12,7 +12,7 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Qué | Dónde | Copia de seguridad de Android |
 |---|---|---|
 | Ajustes (también el tema, en `opt_theme`), favoritos, últimos juegos, versión elegida de cada juego (`picks`), los que guardan aparte por llamarse como otro (`aparte`) y marcas aprendidas | `shared_prefs/cartucho.xml` | Sí |
-| Ajustes de cada emulador y de cada juego | `files/ajustes/` | Sí |
+| Ajustes de cada emulador y de cada juego, y el panel de datos (`todas.txt`) | `files/ajustes/` | Sí |
 | Emulador y disco elegidos en cada juego, y los ajustes que le dejó «Optimizar» | `shared_prefs/partida.xml` | Sí |
 | Lista de juegos ya preparada | `files/biblioteca.tsv` | No |
 | Archivos que piden algunos emuladores, y las BIOS instaladas | `files/system/` | No |

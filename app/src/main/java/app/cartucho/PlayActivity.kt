@@ -70,8 +70,9 @@ class PlayActivity : ComponentActivity() {
     var speed by mutableIntStateOf(1); private set
     /** Los ajustes del emulador que se está usando. */
     var board by mutableStateOf<Board?>(null); private set
-    /** Lo que se ha elegido ver mientras se juega: imágenes por segundo, hora o batería. */
-    var info by mutableStateOf(""); private set
+    /** El panel de datos: cómo se ha elegido y lo último que se ha leído. */
+    var panel by mutableStateOf<PanelLook?>(null); private set
+    var reading by mutableStateOf<Reading?>(null); private set
     /** Discos del juego, el que está puesto y el que se ha elegido en el menú (desde 0). */
     var discs by mutableIntStateOf(0); private set
     var inserted by mutableIntStateOf(0); private set
@@ -82,7 +83,7 @@ class PlayActivity : ComponentActivity() {
     /** El juego no se abre porque le falta la BIOS de la consola, o puede ser por eso. */
     var lacks by mutableStateOf(false); private set
     private val files = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(), ::biosChosen)
-    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "reset", "exit")
+    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "panel", "reset", "exit")
 
     private var frames = 0
     /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
@@ -148,18 +149,20 @@ class PlayActivity : ComponentActivity() {
     private var force = 1f
     private var aim = Right.NONE
     private var shakes = false
-    private var shows = "none"
+    /** El botón que, con Select, pone y quita el panel de datos. */
+    private var peek = 0
 
     private fun tune() {
         swap = app("swap") == "yes"; shoulders = app("shoulders") == "yes"; both = app("left") == "both"
         turbo = TURBO[app("turbo")] ?: 0; dead = (app("dead")?.toInt() ?: 0) / 100f; force = (app("force")?.toInt() ?: 100) / 100f
         aim = app("right")?.let(Right::valueOf) ?: core.right[0]
-        shakes = app("rumble") == "yes"; shows = app("info") ?: "none"; if (shows == "none") info = ""
+        shakes = app("rumble") == "yes"
+        panel = PanelLook.of { k -> options.find { it.key == k }?.let(choices::value) }; peek = when (app("p_keys")) { "r1" -> KeyEvent.KEYCODE_BUTTON_R1; "l1" -> KeyEvent.KEYCODE_BUTTON_L1; else -> 0 }; gauge()
     }
 
     /** Aplica un ajuste que se acaba de cambiar. Los que piden reabrir el juego esperan a que se cierre el menú. */
     private fun changed(o: Opt) {
-        val v = game; val x = choices.value(o); check = frames + PROOF
+        val v = game; val x = choices.value(o); if (!o.everywhere) check = frames + PROOF
         when {
             o.key == "app_filter" -> v?.shader = shaderOf(x)
             o.key == "app_size" -> stretch()
@@ -321,15 +324,20 @@ class PlayActivity : ComponentActivity() {
         if (n == 0) vibrator?.cancel() else runCatching { vibrator?.vibrate(android.os.VibrationEffect.createOneShot(10_000, if (vibrator!!.hasAmplitudeControl()) n else android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
     }
 
-    private var second = 0L
-    private var drawn = 0
-    /** Una vez por segundo, los datos que se ven en la esquina. */
-    private fun measure() {
-        drawn++; val now = android.os.SystemClock.elapsedRealtime(); val t = now - second; if (t < 1000) return
-        val fps = drawn * 1000f / t; second = now; drawn = 0; if (t > 5000) return
-        info = listOfNotNull("${Math.round(fps)} FPS".takeIf { shows != "time" }, if (shows == "fps") null else java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("H:mm")),
-            if (shows == "fps") null else registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))?.let { "${it.getIntExtra("level", 0) * 100 / it.getIntExtra("scale", 100).coerceAtLeast(1)} %" }).joinToString("   ")
+    private val gauges by lazy { Gauges(applicationContext) }
+    private var gauging: Job? = null
+    /** Una vez por segundo, los datos del panel. Solo se leen mientras se juega con él puesto, y fuera del hilo que dibuja. */
+    private fun gauge() {
+        if (gaugeable == (gauging?.isActive == true)) return
+        gauging?.cancel(); gauging = if (!gaugeable) null else lifecycleScope.launch {
+            withContext(Dispatchers.Default) { gauges.start() }
+            delay(500) // Lo primero, antes, para que se vea que se ha puesto.
+            while (gaugeable) { val want = panel?.items.orEmpty().toSet(); reading = withContext(Dispatchers.Default) { gauges.read(want) }; delay(1000) }
+        }
     }
+    private val gaugeable get() = panel?.on == true && resumed && !menu && game != null && error.isEmpty() && !testing && tune == null
+    /** Pone o quita el panel. Vale para todas las consolas. */
+    private fun flip() { if (panel?.on != true) reading = null; board?.flip("app_panel") }
 
     /** Vuelve a abrir el juego con el otro núcleo. */
     private fun switchCore() {
@@ -434,10 +442,11 @@ class PlayActivity : ComponentActivity() {
     private fun run() {
         if (game == null) return
         val on = resumed && !menu && error.isEmpty(); if (on) state = null // Puede ocupar 160 MB, y al seguir jugando ya no vale.
-        owner.reg.currentState = if (on) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
+        owner.reg.currentState = if (on) Lifecycle.State.RESUMED else Lifecycle.State.STARTED; gauge()
     }
 
     private fun frame() {
+        if (gauging?.isActive != true) gauge() // Al juego se vuelve por muchos sitios: el menú, «Optimizar», otra app…
         frames++
         val v = game ?: return
         if (frames == 5 && intent.hasExtra("ajustes")) { v.getVariables().forEach { android.util.Log.i("Ajustes", "${it.key} = ${it.value} | ${it.description}") }; v.getControllers().forEachIndexed { p, l -> android.util.Log.i("Ajustes", "mando $p: " + l.joinToString { "${it.id} ${it.description}" }) } }
@@ -450,7 +459,6 @@ class PlayActivity : ComponentActivity() {
         }
         if (frames == check) choices.works()
         if (auto.isNotEmpty() && frames % 3 == 0) { autoOn = !autoOn; auto.forEach { (p, k) -> send(k, autoOn, p, 1) } }
-        if (shows != "none") measure()
         if (recipe.steps.isNotEmpty() && !testing) watch()
         if (frames == WARM) {
             discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0)
@@ -590,6 +598,7 @@ class PlayActivity : ComponentActivity() {
             "disc" -> disc = (disc + d + discs) % discs
             "speed" -> { speed = (speed - 1 + d + 3) % 3 + 1; game?.frameSpeed = speed }
             "emu" -> switchCore()
+            "panel" -> { flip(); if (panel?.on == true) say("Elige qué sale en la pestaña «Panel»") }
         }
     }
 
@@ -676,6 +685,8 @@ class PlayActivity : ComponentActivity() {
         if (menu || error.isNotEmpty()) { if (down) menuKey(k, e.repeatCount > 0); return true }
         if (e.repeatCount > 0) return true
         val p = port(e, down) ?: return true
+        // Al soltarlo no hace falta mirar nada: para el juego no estaba apretado.
+        if (down && k == peek && p to KeyEvent.KEYCODE_BUTTON_SELECT in held) { flip(); return true }
         key(k, down, p)
         // Select y Start a la vez: el menú, por si la consola no tiene botón Atrás.
         if (down && p to KeyEvent.KEYCODE_BUTTON_SELECT in held && p to KeyEvent.KEYCODE_BUTTON_START in held) openMenu()

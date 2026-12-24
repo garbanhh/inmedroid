@@ -293,7 +293,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         go(if (folder == null) Screen.WELCOME else Screen.HOME)
         // Primero la última lista conocida, para que al encender salga todo al momento; luego se vuelve a mirar la carpeta.
         covers.on = option("covers") == 0
-        scope.launch(Dispatchers.IO) { Choices.migrate(Choices.dir(ctx)) { ctx.getSharedPreferences("partida", Context.MODE_PRIVATE) } }
+        scope.launch(Dispatchers.IO) { Choices.migrate(Choices.dir(ctx)) { ctx.getSharedPreferences("partida", Context.MODE_PRIVATE) }; Choices.panel(Choices.dir(ctx)); Gauges.gone(ctx) }
         Marks.load(prefs); titled = Marks.known
         Arcade.source = { Arcade.load(sequenceOf("arcade.tsv", "naomi.tsv").flatMap { f -> ctx.assets.open(f).bufferedReader().use { it.readLines() } }) }
         Pocket.source = { ctx.assets.open("cortos.tsv").bufferedReader().useLines(Pocket::load) }

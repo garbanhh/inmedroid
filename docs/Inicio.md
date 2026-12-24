@@ -25,7 +25,7 @@ Todo lo que se sabe de Inmedroid está aquí: qué es, cómo se ha hecho, por qu
 ## Cómo está hecho
 - [[Arquitectura]] y [[Mapa del código]]
 - [[Biblioteca de juegos]] · [[Carátulas]] · [[Nombres de los juegos]] · [[Versiones de un juego]]
-- [[Emuladores]] · [[Ajustes de los emuladores]] · [[Optimizar un juego]] · [[Puente]] · [[Partida]] · [[Mandos]]
+- [[Emuladores]] · [[Ajustes de los emuladores]] · [[Optimizar un juego]] · [[Panel de datos]] · [[Puente]] · [[Partida]] · [[Mandos]]
 - [[Nube]] · [[Telegram]] · [[Descargas de la nube]]
 - [[Actualizaciones]] · [[Datos que guarda la app]] · [[Privacidad y seguridad]]
 - [[Rendimiento]] · [[Licencias]]

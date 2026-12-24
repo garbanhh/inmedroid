@@ -24,6 +24,9 @@ object Puente {
     /** Jugando: vueltas del juego, tiempo de verdad (décimas de milisegundo), ritmo del juego por mil, imágenes nuevas, las que no se han llegado a ver, muestras de sonido y cuántas hay en un segundo. */
     @JvmStatic external fun pulse(): IntArray
 
+    /** El ancho y el alto de la imagen del juego y los milisegundos que se han visto las últimas [count] imágenes, como mucho 240. */
+    @JvmStatic external fun view(count: Int): FloatArray
+
     /** Devuelve a Android la memoria que ya no se usa. Sin esto se la queda la app por si la vuelve a necesitar. */
     @JvmStatic external fun trim()
     @JvmStatic private external fun prepare(): Int

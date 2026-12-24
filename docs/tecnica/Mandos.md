@@ -46,7 +46,7 @@ Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la 
 | Atari 5200 | El mando tenía números: el joystick derecho los marca, R es el 0, X la almohadilla y Y el asterisco |
 | Neo Geo Pocket | A y B estaban cambiados en el emulador, y se han puesto como en la consola |
 | WonderSwan | Tenía dos crucetas. En los juegos de pie la cruceta mueve y los botones de arriba hacen de A y B |
-| NAOMI | START empieza: no hay que echar monedas |
+| NAOMI | START empieza: no hay que echar monedas. Alguno las pide igual, como House of the Dead 2: dos veces SELECT, y START |
 | Atomiswave | SELECT echa una moneda, y START empieza |
 
 En NAOMI y Atomiswave los botones van como en Arcade.
