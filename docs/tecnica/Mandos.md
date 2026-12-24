@@ -22,6 +22,13 @@ Al optimizar hay una pantalla encima del menú, y la palanca y la cruceta tienen
 - En consolas sin palanca, la palanca hace de cruceta.
 - Dolphin y el emulador de PC Engine no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`.
 
+## Si se desconecta el mando
+Si se estaba jugando con él, el juego se para, se abre el menú y se dice por qué. Se sigue con ese mando, con otro o con los botones de la consola.
+
+- **Cuenta el que se está usando** (`Hands`, en `Pads.kt`): el último que apretó algo, o uno que lo hizo en el último minuto. Así se cuida también al segundo jugador.
+- **Los que se apagan solos** por llevar un rato sin tocarse, mientras se juega con otro, no paran nada.
+- Los botones de la propia consola no se pueden desconectar.
+
 ## El joystick derecho
 Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la lista es lo que viene puesto. → [[D25 El joystick derecho según la consola]]
 

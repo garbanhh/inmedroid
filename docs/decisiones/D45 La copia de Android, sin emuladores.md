@@ -15,7 +15,7 @@ Android admite unos 25 MB por app, y si hay más no guarda **nada**. Con los emu
 
 ## El orden
 1. Los ajustes de la app y los de cada juego.
-2. Las partidas que hacen los propios juegos (la memoria del cartucho o la tarjeta).
+2. Las partidas que hacen los propios juegos: la memoria del cartucho, y las tarjetas de Dreamcast y PlayStation 2.
 3. Los huecos y las automáticas, de la más pequeña a la más grande, hasta el 90 % de lo que admite Android.
 
 ## Qué se descartó
@@ -23,6 +23,8 @@ Android admite unos 25 MB por app, y si hay más no guarda **nada**. Con los emu
 - **Meter las BIOS.** Las puso quien juega, así que las tiene, y con los archivos de los emuladores ocupan 47 MB.
 
 ## Lo que no es
-No sustituye a una copia que se pueda guardar donde uno quiera. Depende de que la consola tenga cuenta de Google y la copia encendida. Está apuntado en [[Límites y pendientes]].
+No sustituye a una copia que se pueda guardar donde uno quiera. Depende de que la consola tenga cuenta de Google y la copia encendida. Para eso está [[D49 La copia de seguridad en la tarjeta]], desde la [[v0.24 Tus partidas a salvo]].
+
+Las dos preguntan lo mismo a `savesIn`, en `Copies.kt`: qué es una partida y qué no. Hasta la 0.23 la de Android se saltaba las tarjetas y, en cambio, contaba las letras de PSP como partidas, que gastaban buena parte del sitio.
 
 Está en `Backup.kt`. Qué se guarda y dónde: [[Datos que guarda la app]].

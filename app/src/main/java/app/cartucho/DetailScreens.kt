@@ -89,7 +89,7 @@ import kotlin.math.roundToInt
                     Row(Modifier.align(Alignment.CenterEnd), Arrangement.spacedBy(6.dp)) { f.take(n).forEach { g -> key(g.uri) { Mini(app, g) } } }
                 }
             }
-            if (down.isNotEmpty()) Row(Modifier.height(48.dp).spot(app, "w:down", 16.dp).card().padding(start = 11.dp, end = 15.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("down", look.fg, 22.dp); T("${(app.cloud.progress * 100).toInt()} %" + if (down.size > 1) " de ${down.size}" else "", size = 19.sp, w = FontWeight.Bold) }
+            if (down.isNotEmpty()) Row(Modifier.height(48.dp).spot(app, "w:down", 16.dp).card().padding(start = 11.dp, end = 15.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon(if (app.cloud.paused) "pause" else "down", look.fg, 22.dp); T("${(app.cloud.progress * 100).toInt()} %" + if (down.size > 1) " de ${down.size}" else "", size = 19.sp, w = FontWeight.Bold) }
             if (new != null) Row(Modifier.height(48.dp).spot(app, "w:update", 16.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF23855A)).padding(start = 11.dp, end = 15.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("down", Color.White, 22.dp); T("Actualizar a ${new.name}", size = 19.sp, w = FontWeight.Bold, c = Color.White) }
         }
         if (!l.isEmpty()) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(14.dp))
@@ -327,7 +327,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(15.dp)).drawBehind {
             drawRect(Brush.verticalGradient(listOf(Color(0x66000000), Color(0x45000000)))); drawRect(Brush.verticalGradient(listOf(Color(0x73000000), Color.Transparent), endY = 9.dp.toPx()), size = Size(size.width, 9.dp.toPx()))
         }) {
-            if (l.isEmpty()) T(if (app.hereOf(c).size + app.cloudOf(c) == 0) "Pulsa A para añadir juegos." else if (app.show == 1) "No tienes ninguno instalado.\nPulsa Y para ver los de la nube." else "No queda ninguno en la nube.\nPulsa Y para ver los instalados.", Modifier.align(Alignment.Center), 18.sp, FontWeight.Medium, Color.White, 4, TextAlign.Center, shade = true)
+            if (l.isEmpty()) T(app.emptiness(c), Modifier.align(Alignment.Center), 18.sp, FontWeight.Medium, Color.White, 4, TextAlign.Center, shade = true)
             else {
                 // Filas enteras: las columnas salen de la forma de las cajas de esta consola.
                 val rows = ((maxHeight - 2.dp) / 113.dp).roundToInt().coerceAtLeast(2); val h = (maxHeight - 2.dp) / rows; val w = width - 24.dp - 14.dp
@@ -354,7 +354,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
             Fit(c.name, Modifier.padding(bottom = 3.dp), 26.sp, 17.sp)
             FACTS[c.id]?.let { T("${it.year} • ${it.bits}", Modifier.padding(bottom = 5.dp), 16.sp, FontWeight.Medium, Color.White, shade = true) }
             val here = app.hereOf(c).size; val cloud = app.cloudOf(c)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { if (app.show == 1 || app.show == 0 && (here > 0 || cloud == 0)) Bead(null, "${number(here)} aquí"); if (app.show != 1 && cloud > 0) Bead("cloud", number(cloud)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { if (app.show == 1 || app.show == 0 && (here > 0 || cloud == 0)) Bead(null, "${number(here)} aquí"); if (app.show != 1 && cloud > 0) Bead("cloud", number(cloud)); if (app.spanish) Bead("talk", "ES") }
         } else {
             Fit(g.title, Modifier.padding(bottom = 4.dp).heightIn(max = 50.dp), 26.sp, 17.sp, lines = 2)
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -488,7 +488,7 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
         Row(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 17.dp), Arrangement.spacedBy(10.dp)) {
             // Con el de versiones no caben todos con su nombre: el corazón y la imagen se entienden solos.
             val more = app.choosy(g)
-            Go(app, g); if (more) Button(app, "versions", "Versiones", "cards"); Button(app, "fav", if (more) "" else "Favorito", "heart", tint = if (fav) HEART else null, full = fav); Button(app, "cover", if (more) "" else "Carátula", "image")
+            Go(app, g); if (more) Button(app, "versions", "Versiones", "cards"); Button(app, "fav", if (more) "" else "Favorito", "heart", tint = if (fav) HEART else null, full = fav); Button(app, "cover", if (more) "" else "Carátula", "image"); Button(app, "lists", "", "list")
             if (app.cloud.canDrop(g.uri)) Button(app, "drop", "", "trash")
         }
     }
@@ -504,7 +504,7 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
 // ---- Favoritos ----
 
 @Composable internal fun Hearts(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val l = LocalLook.current; val unit = LocalDensity.current; val cs = app.favConsoles(); val games = app.favShown(); val n = app.columns
+    val l = LocalLook.current; val unit = LocalDensity.current; val cs = app.favTabs; val games = app.favShown(); val n = app.columns
     if (games.isEmpty()) return@BoxWithConstraints NoHearts(Modifier.align(Alignment.Center))
     Column(Modifier.fillMaxSize()) {
         if (cs.size > 1) Filters(app, cs)
@@ -525,17 +525,18 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
     }
 }
 
-/** Un filtro por consola, cada uno con su foto. */
-@Composable private fun Filters(app: App, cs: List<Console>) {
-    val l = LocalLook.current; val st = rememberScrollState(); val ends = remember { HashMap<String, Pair<Int, Int>>() }; val now = if (app.sel.startsWith("f:")) app.sel else "f:" + app.favFilter
+/** Los favoritos, las listas del usuario y un filtro por consola, cada uno con su foto. */
+@Composable private fun Filters(app: App, cs: List<String>) {
+    val l = LocalLook.current; val st = rememberScrollState(); val ends = remember { HashMap<String, Pair<Int, Int>>() }; val now = if (app.sel.startsWith("f:")) app.sel else "f:" + app.favTab
     LaunchedEffect(now) { ends[now]?.let { (x, w) -> st.animateScrollTo((x + w / 2 - st.viewportSize / 2).coerceAtLeast(0), tween(160)) } }
     Row(Modifier.fillMaxWidth().height(50.dp).horizontalScroll(st).padding(start = 5.dp, end = 5.dp, top = 4.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-        (listOf<Console?>(null) + cs).forEach { c ->
-            val k = c?.id ?: "all"; val on = k == app.favFilter
+        cs.forEach { k ->
+            val c = CONSOLES.find { it.id == k }; val on = k == app.favTab; val own = k.startsWith("#")
             Row(Modifier.fillMaxHeight().spot(app, "f:$k", 19.dp).onGloballyPositioned { ends["f:$k"] = it.positionInParent().x.roundToInt() to it.size.width }.then(if (on) Modifier.clip(RoundedCornerShape(19.dp)).background(l.fg) else Modifier.card(19.dp)).padding(start = if (c == null) 14.dp else 8.dp, end = 14.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                 if (c != null) Toy(c.id, Modifier.size(36.dp, 27.dp), 8)
-                T(c?.short?.let { s -> if (s.length < 5) s else c.name } ?: "Todos", size = 17.sp, w = FontWeight.Bold, c = if (on) l.bg else l.fg)
-                if (c == null) T(number(app.favourites().size), size = 17.sp, w = FontWeight.Bold, c = if (on) mix(l.fg, l.bg, .7f) else l.mut)
+                if (c == null) Icon(if (own) "list" else "heart", if (on) l.bg else l.fg, 18.dp, full = !own)
+                T(c?.short?.let { s -> if (s.length < 5) s else c.name } ?: if (own) k.drop(1) else "Favoritos", size = 17.sp, w = FontWeight.Bold, c = if (on) l.bg else l.fg)
+                if (c == null) T(number(if (own) app.listSize(k.drop(1)) else app.favourites().size), size = 17.sp, w = FontWeight.Bold, c = if (on) mix(l.fg, l.bg, .7f) else l.mut)
             }
         }
     }
@@ -552,6 +553,7 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
     Column(Modifier.offset(y = (-26).dp), horizontalAlignment = Alignment.CenterHorizontally) {
         T("Aún no tienes favoritos", size = 29.sp, w = FontWeight.Black, italic = true)
         T("Pulsa Y sobre cualquier juego y aparecerá aquí.", Modifier.padding(top = 8.dp), 18.sp, c = l.mut)
+        T("Con «Listas», en un juego, puedes hacer las tuyas.", Modifier.padding(top = 2.dp), 18.sp, c = l.mut)
     }
 }
 
@@ -603,8 +605,8 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
 
 // ---- Ajustes ----
 
-private val HUES = listOf(0xFF3D7DE0, 0xFFD2453D, 0xFF2A9FB5, 0xFFCF4F8F, 0xFF7A55D6, 0xFFD98324, 0xFF6A7184).map(::Color)
-private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast", "list", "info")
+private val HUES = listOf(0xFF3D7DE0, 0xFFD2453D, 0xFF2A9FB5, 0xFFCF4F8F, 0xFF7A55D6, 0xFFD98324, 0xFF2E9463, 0xFF6A7184).map(::Color)
+private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast", "list", "box", "info")
 
 /** Los apartados a la izquierda, cada uno con su color, y sus líneas a la derecha. Todo a la vista. */
 @Composable internal fun Tuning(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -633,8 +635,12 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
     "rescan" -> Strip(app, id, "refresh", "Buscar juegos nuevos", if (app.scanning) "Buscando…" else count(app.titles.size), c)
     "covers" -> Strip(app, id, "refresh", "Buscar las que faltan", app.covers.trouble.ifEmpty { if (app.covers.left > 0) "Quedan ${number(app.covers.left)}" else "${number(app.covers.got)} de ${number(app.games.size)}" }, c)
     "cloud" -> Strip(app, id, "cloud", "Telegram", app.cloud.group?.name ?: "Sin conectar", c, dot = app.cloud.group != null)
-    "emus" -> Strip(app, id, "pad", "Emuladores", if (app.updates.isNotEmpty()) "Hay novedades" else app.missingCores().size.let { if (it == 0) "Todos instalados" else "Faltan $it por instalar" }, c, dot = app.updates.isEmpty() && app.missingCores().isEmpty())
+    "loads" -> Strip(app, id, "down", "Descargas", if (app.loads.isEmpty()) "Ninguna en marcha" else count(app.loads.size), c, dot = app.cloud.queue.isNotEmpty() && !app.cloud.paused)
+    "emus" -> Strip(app, id, "pad", "Emuladores", if (app.updates.isNotEmpty()) "Hay novedades" else app.missingCores().size.let { if (it == 0) "Todos instalados" else if (it == 1) "Falta 1 por instalar" else "Faltan $it por instalar" }, c, dot = app.updates.isEmpty() && app.missingCores().isEmpty())
     "update" -> Strip(app, id, "down", "Versión de Inmedroid", app.release?.let { "Hay una nueva: la ${it.name}" } ?: app.version, c)
+    "copy" -> Strip(app, id, "box", "Copia de seguridad", "Partidas, ajustes y favoritos", c)
+    "check" -> Strip(app, id, "check", "Comprobar mi consola", app.checkup.list.let { l -> if (l == null) "Dice qué falla" else l.count { it.level > 0 }.let { if (it == 0) "Todo bien" else if (it == 1) "1 aviso" else "$it avisos" } }, c, dot = app.checkup.list?.none { it.level > 0 } == true)
+    "room" -> Strip(app, id, "disk", "Espacio ocupado", app.space?.let { "Quedan " + size(it.free) } ?: "Qué ocupa cada cosa", c)
     "credits" -> Strip(app, id, "info", "Créditos", "Autores y licencias", c)
     else -> SETTINGS.first { "s:" + it.id == id }.let { s ->
         val v = app.option(s.id)
@@ -678,17 +684,18 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
     val l = LocalLook.current; val r = app.results(); val left = maxWidth * .55f
     Column(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().height(46.dp).card(15.dp).padding(horizontal = 15.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Icon("search", l.mut, 22.dp)
-            if (app.query.isEmpty()) T(if (app.naming) "Escribe el nombre, mejor en inglés" else "Escribe el nombre de un juego", size = 18.sp, c = l.mut) else Row(verticalAlignment = Alignment.CenterVertically) { T(app.query.replace(' ', '\u00A0'), size = 20.sp, w = FontWeight.Bold); Box(Modifier.padding(start = 2.dp).size(2.5.dp, 24.dp).background(l.fg)) }
+            Icon(if (app.label == null) "search" else "list", l.mut, 22.dp)
+            if (app.query.isEmpty()) T(if (app.label != null) "Escribe el nombre de la lista" else if (app.naming) "Escribe el nombre, mejor en inglés" else "Escribe el nombre de un juego", size = 18.sp, c = l.mut) else Row(verticalAlignment = Alignment.CenterVertically) { T(app.query.replace(' ', '\u00A0'), size = 20.sp, w = FontWeight.Bold); Box(Modifier.padding(start = 2.dp).size(2.5.dp, 24.dp).background(l.fg)) }
         }
         Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
             Column(Modifier.width(left).fillMaxHeight(), Arrangement.spacedBy(5.dp)) {
                 app.keyboard.forEach { row -> Row(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) { row.forEach { k -> Letterkey(app, "k:$k", k) }; repeat(app.keyColumns - row.size) { Spacer(Modifier.weight(1f)) } } }
                 Row(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) { Letterkey(app, "k: ", "Espacio"); Letterkey(app, "k:del", "Borrar") }
             }
-            if (app.naming) Column(Modifier.weight(1f)) { app.found.forEachIndexed { i, c -> Column(Modifier.fillMaxWidth().spot(app, "x:$i", 10.dp, 1.dp).padding(8.dp, 5.dp)) { T(bare(c.name).replace(" _ ", " & "), size = 17.sp, w = FontWeight.Medium); T(edition(c.name), size = 15.sp, c = l.mut) } } }
+            if (app.label != null) Box(Modifier.weight(1f)) { Button(app, "ls:save", "Guardar", "check") }
+            else if (app.naming) Column(Modifier.weight(1f)) { app.found.forEachIndexed { i, c -> Column(Modifier.fillMaxWidth().spot(app, "x:$i", 10.dp, 1.dp).padding(8.dp, 5.dp)) { T(bare(c.name).replace(" _ ", " & "), size = 17.sp, w = FontWeight.Medium); T(edition(c.name), size = 15.sp, c = l.mut) } } }
             else if (r.isEmpty()) Column(Modifier.weight(1f).fillMaxHeight()) {
-                T(if (app.query.isBlank()) "Busca en todas tus consolas a la vez." else if (app.sought != app.query) "" else "No hay ningún juego con ese nombre.", Modifier.padding(8.dp), 18.sp, c = l.mut, lines = 3)
+                T(if (app.query.isBlank()) "Busca en todas tus consolas a la vez." else if (app.sought != app.query) "" else app.missing(), Modifier.padding(8.dp), 18.sp, c = l.mut, lines = 5)
                 if (app.query.isBlank()) listOf("nes", "snes", "gba", "ps1", "md", "psp").chunked(3).forEach { row -> Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) { row.forEach { Toy(it, Modifier.weight(1f).height(62.dp).alpha(.75f), 2) } } }
             } else {
                 val at by remember(r) { derivedStateOf { app.gameOf(app.sel)?.let(r::indexOf) ?: -1 } }; val st = rememberLazyListState()
@@ -724,8 +731,10 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
                     drawRoundRect(Brush.verticalGradient(listOf(top, low)), cornerRadius = q); drawRoundRect(Brush.verticalGradient(0f to Color(0x40FFFFFF), .3f to l.line), Offset(k / 2, k / 2), Size(size.width - k, size.height - k), q, style = Stroke(k))
                 }.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { T("Ajustes rápidos", Modifier.weight(1f), 21.sp, FontWeight.Bold, italic = true); Icon("chip", l.mut, 18.dp); T(d.free, size = 16.sp, w = FontWeight.Bold) }
-                    if (app.cloudy) { val on = app.show != 0; val c = if (on) Color.White else l.fg
-                        Row(Modifier.fillMaxWidth().height(58.dp).spot(app, "show", 18.dp, quick = true).pad(on).padding(horizontal = 14.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) { Icon("cloud", c, 24.dp); T("Mostrar juegos", Modifier.weight(1f), 18.sp, FontWeight.Bold, c); T(SHOWS[app.show], size = 18.sp, w = FontWeight.Bold, c = c); Dots(3, app.show, c) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (app.cloudy) Knob(app, "show", "Juegos", SHOWS[app.show], app.show != 0) { Icon("cloud", it, 24.dp) }
+                        Knob(app, "lang", "Idioma", if (app.spanish) "Solo en español" else "Todos", app.spanish) { Icon("talk", it, 22.dp) }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Knob(app, "q:wifi", "Wifi", d.netText, d.net == Net.WIFI) { WifiIcon(d.net, d.bars, d.online, it, 24.dp) }
                         Knob(app, "q:bt", "Bluetooth", if (d.bluetooth) "Encendido" else "Apagado", d.bluetooth) { Icon("bt", it, 22.dp) }

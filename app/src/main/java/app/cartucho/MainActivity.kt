@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { app.folderChosen(it) }
     private val asker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { app.device.read(); app.homeAnswered() }
     private val files = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { app.biosChosen(it) }
+    private val copy = registerForActivityResult(ActivityResultContracts.OpenDocument()) { app.rescue.chosen(it) }
     private lateinit var root: Root
     private var started = false
 
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
         app = App(applicationContext, lifecycleScope, object : App.Host {
             override fun pickFolder() = attempt("Esta consola no tiene selector de carpetas") { picker.launch(null) }
             override fun pickBios() = attempt("Esta consola no tiene selector de archivos") { files.launch(arrayOf("*/*")) }
+            override fun pickCopy() = attempt("Esta consola no tiene selector de archivos") { copy.launch(arrayOf("application/zip", "application/octet-stream")) }
             override fun open(i: Intent) = attempt("Esta consola no tiene esa pantalla") { startActivity(i) }
             override fun play(i: Intent): Boolean { var ok = false; attempt("No se puede abrir este juego") { startActivity(i); ok = true }; return ok }
             override fun askHome(i: Intent) = attempt("Esta consola no deja cambiar la pantalla principal") { asker.launch(i) }

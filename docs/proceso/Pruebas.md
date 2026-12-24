@@ -111,6 +111,14 @@ Se llena del todo (`fallocate` y después `dd` hasta que falle) y se prueba a gu
 ## La copia de Android
 `bmgr transport com.android.localtransport/.LocalTransport` y `bmgr backupnow app.cartucho` la hacen dentro de la propia consola virtual, sin cuenta de Google. Queda en `/data/data/com.android.localtransport/files/1/_full/` y es un `.tar`: se abre y se mira que no lleve emuladores ni nada de Telegram. Después se deja el transporte de antes.
 
+## La copia de seguridad
+- **Ida y vuelta:** se guarda, se cambian las partidas y se recupera. La huella de los archivos tiene que ser la misma.
+- **En una consola «nueva»:** con la app parada se quitan de `cartucho.xml` la carpeta y lo jugado, y se abre. Al elegir la carpeta avisa de que hay una copia. **Antes, copia de ese archivo.**
+- **Dañada:** se corta un `.zip` a la mitad. Tiene que salir en rojo y no cambiar nada.
+
+## «Comprobar mi consola»
+Se ponen a propósito un `.zip` cortado, uno que por dentro es otra cosa, un archivo vacío, un `.cue` sin su pista, un disco 1 sin el 2, un resto `.descargando` y una BIOS quitada. Tienen que salir los siete, y ninguno más. Lo que decide es `faultOf`, que se prueba sin consola en `CheckupTest.kt`.
+
 ## Que no quede nada a medias
 - **Sin sitio:** `fallocate -l 3000M /data/local/tmp/relleno` llena la memoria sin tardar. Se borra al acabar. El tamaño del archivo engaña: hay que mirar lo que ocupa, con `ls -s`.
 - **Cerrada a la fuerza:** se mata la app en cuanto aparece algo en `descargas/documents`, se abre y se mira que se limpie.
@@ -122,6 +130,8 @@ Un fallo de movimiento no sale en una foto. Se graba con `screenrecord` y se mir
 Para reproducir el fallo de la 0.11 se crean dos mandos virtuales con `uinput`; el primero se queda quieto y ocupa el número 1. Ver [[Mandos]].
 
 Para el joystick derecho, el mando virtual mueve también los ejes RX y RY.
+
+Para la pausa al desconectarse, se cierra el programa que lo crea: para Android es lo mismo que apagarlo.
 
 ## Ensayar una actualización sin publicar
 1. Compilar dos versiones con `PAGE` (en `Update.kt`) apuntando al propio ordenador, `http://10.0.2.2:8099/`, y `usesCleartextTraffic` en el manifiesto. La segunda, con un `versionCode` mayor.

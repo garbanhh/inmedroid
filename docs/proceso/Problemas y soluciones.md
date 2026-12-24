@@ -62,6 +62,10 @@ Antes de investigar algo raro, mira si está aquí.
 | Al ver el emulador de PlayStation 2 antes de instalarlo, el título salía cortado por arriba | El texto no cabía en 640×480 | Si no cabe, se junta y se encoge |
 | Un juego de Nintendo 64 con «Dibujar aparte» se cerraba al guardar o al cargar | El emulador pide una función que LibretroDroid no da, y la usa sin mirar | El [[Puente]] se la da. Estaba desde la 0.14 |
 | Nintendo 64 perdía imágenes, y una quieta podía no llegar a verse | El emulador calla cuando no hay nada nuevo, y la que esperaba se quedaba sin enseñar | El [[Puente]] la enseña |
+| Un juego de Arcade se quedaba con el nombre del archivo («garou») y sin carátula, de vez en cuando y para siempre | Dos partes de la app preguntaban por los nombres a la vez al abrirla. La segunda veía que alguien los estaba leyendo y seguía sin esperar, y el nombre malo se guardaba en la lista | La segunda espera (`ShortNames.entry`). Hay una prueba automática que lo provoca. Y los nombres se rehacen una vez al actualizar (`LIST`) |
+| Al elegir la carpeta no salía «30 juegos encontrados» | Al volver del selector de Android la carpeta se miraba otra vez, y esa segunda vez cancelaba la primera con su aviso | El aviso pendiente lo da la que acaba (`telling`, en `App.kt`) |
+| En una lista, lo que aparecía arriba no se veía | Al añadir líneas, la lista se queda donde estaba y las nuevas quedan fuera | Vuelve a colocarse en lo marcado cuando cambian sus líneas (`Lines`) |
+| En 640×480, «2 instalados y 494 en la nube» salía cortado en casi todas las consolas del Clásico | Con el nombre de la consola en grande no quedaba alto para dos líneas | El nombre, algo más pequeño en pantallas estrechas |
 | Al fallar un emulador, algunas veces se acababa en el escritorio de Android en vez de en Inmedroid | Android cierra el juego que falla y, si el proceso ya ha muerto, también la pantalla de debajo. Depende de quién llegue antes, así que unas veces pasaba y otras no | El proceso termina él solo, y Android no lo trata como un fallo: [[Puente]] |
 
 ## Carátulas
@@ -89,6 +93,9 @@ Antes de investigar algo raro, mira si está aquí.
 | Un juego descargado sin botón para quitarlo | La lista de descargados se vació al guardarla con la memoria llena | Se escribe aparte y se cambia por la buena |
 | «Dentro no hay ningún juego de PlayStation 2», y sí lo había | Era un `.bin`, y solo se aceptaban `.iso` y `.chd` | Los mismos que abre el emulador: [[Consolas y marcas]] |
 | Buscando «Pokemon Esmeralda» no salía nada, y el juego estaba | Se buscaba lo escrito todo seguido, y se llama «Pokemon - Edicion Esmeralda» | [[D39 Se busca por palabras]] |
+| Buscando «Simpsons» no se veía el de PSP, y estaba | Se llama «Los Simpsons», y por el artículo quedaba en el puesto 31 | El artículo no cuenta: [[D39 Se busca por palabras]] |
+| Justo después de actualizar la app, el buscador decía que no había ningún juego | La lista de la nube aún se estaba preparando | Lo dice, y el juego sale solo cuando está |
+| La copia de Android se llenaba y dejaba partidas fuera | Contaba las letras de PSP como si fueran partidas, y no llevaba las tarjetas de Dreamcast y PlayStation 2 | Una sola regla para las dos copias (`savesIn`): [[D45 La copia de Android, sin emuladores]] |
 
 ## Al trabajar
 | Qué pasaba | Causa |

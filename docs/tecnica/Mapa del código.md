@@ -41,6 +41,12 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Td.kt` | Habla con TDLib. Tiene la lista cerrada de lo que se le puede pedir | [[Telegram]] |
 | `Telegram.kt` | Conexión, lectura de la lista y descargas | [[Telegram]], [[Descargas de la nube]] |
 | `Rar.kt`, `Downloads.kt` | Abrir `.rar` y seguir descargando con la pantalla apagada | [[Descargas de la nube]] |
+| `Copies.kt`, `Rescue.kt` | La copia de seguridad: el archivo, y guardarla y recuperarla | [[D49 La copia de seguridad en la tarjeta]] |
+| `Follow.kt` | Encuentra un juego que se ha cambiado de carpeta, o que está en otra consola | [[Biblioteca de juegos]] |
+| `Flow.kt` | A qué velocidad baja un juego y cuánto le falta | [[D50 Pausar sin perder lo bajado]] |
+| `Room.kt` | Cuánto ocupa cada cosa y qué se puede quitar | [[D51 Solo se quita lo que se puede recuperar]] |
+| `Checkup.kt` | «Comprobar mi consola», y cómo se sabe que un archivo está roto | [[D52 Comprobar sin tocar nada]] |
+| `CareUi.kt` | Las pantallas de copias, descargas, espacio, comprobar y listas, las mismas en los dos temas | [[Pantallas y navegación]] |
 | `Backup.kt` | Lo que entra en la copia de seguridad de Android | [[D45 La copia de Android, sin emuladores]] |
 | `Update.kt` | Actualizaciones de la propia app | [[Actualizaciones]] |
 | `Device.kt` | Wifi, batería, volumen, brillo, apps y espacio | [[Pantallas y navegación]] |

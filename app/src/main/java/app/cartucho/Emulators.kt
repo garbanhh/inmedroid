@@ -150,6 +150,13 @@ class Cores(ctx: Context) {
     fun swap(c: Core) = listOfNotNull(c, c.alt?.takeIf { other(it) != null }).forEach { k ->
         for (f in listOf(file(k), note(k))) { val t = File(f.path + ".tmp"); if (!f.renameTo(t) || !spare(f).renameTo(f) || !t.renameTo(spare(f))) throw Problem("No se ha podido cambiar de versión. Prueba otra vez") }
     }
+    /** Lo propio de un emulador, aparte del núcleo. En esas mismas carpetas puede haber BIOS y tarjetas de memoria: solo cuenta esto. */
+    private fun own(c: Core) = when { c.extra == null -> null; c.extra.into.isNotEmpty() -> File(system, c.extra.into); c.extra.zip == "Dolphin" -> File(system, "dolphin-emu/Sys"); else -> File(system, c.extra.zip) }
+    private fun all(c: Core): List<File> = listOf(ready(c), file(c), note(c), spare(file(c)), spare(note(c))) + listOfNotNull(own(c)) + c.alt?.let(::all).orEmpty()
+    /** Lo que ocupa con todo lo suyo. */
+    fun weight(c: Core) = all(c).sumOf { f -> f.walk().filter { it.isFile }.sumOf { it.length() } }
+    /** Lo quita. Las partidas, la BIOS y los ajustes se quedan: al volver a descargarlo, todo sigue como estaba. */
+    fun remove(c: Core) = all(c).forEach { it.deleteRecursively() }
     /** Hay una más nueva que ofrecer: ni es la que está puesta ni la que se quitó para volver atrás. */
     fun offers(c: Core, index: Map<String, Latest>) = index[c.lib]?.version.let { it != null && !sameCore(it, version(c)) && !sameCore(it, other(c)) }
 

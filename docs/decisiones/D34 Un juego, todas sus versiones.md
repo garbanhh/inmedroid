@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, nube]
 resumen: "Cada juego sale una sola vez, y al descargarlo se elige entre todas sus versiones"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 estado: vigente
 ---
 # D34 · Un juego, todas sus versiones
@@ -47,7 +47,7 @@ Se revisaron los 89 grupos de la colección real en los que el título no está 
 - **Elegir por el usuario** la versión en español sin preguntar. Se pidió poder elegir, y a veces la buena no es esa.
 - **Esconder las copias con fallos.** Van las últimas, pero están.
 - **Abrir los archivos para saber el idioma.** Habría que descargarlos.
-- **Un filtro por idioma** en las listas. Se puede añadir después si hace falta.
+- **Un filtro por idioma** en las listas. Se descartó entonces, y se añadió en la 0.24: [[D54 Solo en español]].
 
 ## Consecuencias
 - El idioma sale del nombre del archivo. Si el nombre miente, la app también: [[Versiones de un juego]].

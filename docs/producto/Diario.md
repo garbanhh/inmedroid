@@ -24,6 +24,9 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Parecía que START no iba en NAOMI: el «PRESS START» que sale jugando es para el jugador 2. Probado en 11 juegos, sin nada que arreglar. → [[Problemas y soluciones]]
 - Un panel encima del juego con cómo va la consola, como el de MSI Afterburner, para la [[v0.23 Panel de datos]]. → [[Panel de datos]], [[D48 Un panel para todas las consolas]]
 - Publicada la 0.23 y comprobada la actualización desde la 0.22.
+- Lo que faltaba de la revisión, todo junto en la [[v0.24 Tus partidas a salvo]]: copia de seguridad, favoritos que siguen al juego, pausa si se va el mando, descargas, espacio, «Comprobar mi consola», listas y filtro de español. → [[D49 La copia de seguridad en la tarjeta]], [[D50 Pausar sin perder lo bajado]], [[D51 Solo se quita lo que se puede recuperar]], [[D52 Comprobar sin tocar nada]], [[D53 Listas dentro de Favoritos]], [[D54 Solo en español]]
+- Al usar el buscador no salía «Los Simpsons», y estaba en el puesto 31. → [[D39 Se busca por palabras]]
+- Al probarla salieron varios fallos de antes, entre ellos juegos de Arcade que perdían su nombre. → [[Problemas y soluciones]]
 
 ## 23 de diciembre de 2026
 - [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.

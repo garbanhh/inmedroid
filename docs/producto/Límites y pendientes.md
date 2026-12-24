@@ -8,10 +8,7 @@ actualizada: 2026-12-24
 # Límites y pendientes
 
 ## Lo siguiente
-- **Copia de seguridad de partidas y ajustes.** Guardarlas en la tarjeta, recuperarlas y poder llevarlas a otra consola. Apuntado el 24-12-2026. Las consolas nuevas, que iban antes, ya están.
-  - Tiene que llevar las partidas de todos los juegos, sus huecos y los ajustes de cada emulador y de cada juego.
-  - No tiene que llevar los emuladores, que se descargan solos, ni nada de Telegram.
-  - Al recuperar no puede pisar una partida más nueva sin preguntar: [[D42 Una partida no está guardada hasta que lo está]].
+- **Más consolas, por tandas.** La que toca es la de los discos, con Saturn: [[Consolas por añadir]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
 
 ## Sin probar en una consola de verdad
 En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede con todo:
@@ -31,6 +28,9 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Los botones de las consolas de la [[v0.22 Diez consolas más]] | Se ha jugado con todas en la virtual, con un mando simulado. Falta repasarlos en la real, y el joystick derecho en Atari 5200 y 7800 |
 | La temperatura del procesador y el uso de la parte gráfica en el [[Panel de datos]] | La consola virtual no tiene esos sensores. En la real puede que Android no los deje leer: entonces no salen en la lista, y la temperatura es la de la batería |
 | «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
+| Llevar la copia de seguridad a otra consola de verdad | Se ha recuperado en la virtual con la app como recién instalada: vuelve todo. Falta hacerlo entre dos consolas, con la tarjeta de una a otra: [[D49 La copia de seguridad en la tarjeta]] |
+| La pausa al desconectarse el mando | Vista con mandos simulados. Falta con uno Bluetooth, que se apaga solo o se queda sin batería: [[Mandos]] |
+| Pausar una descarga muy grande y seguir al día siguiente | Se ha pausado, cerrado la app y seguido, con juegos de hasta 118 MB: [[D50 Pausar sin perder lo bajado]] |
 | Recuperar la copia de Android en otra consola | Se ha visto que se hace y qué lleva, no que vuelva bien |
 | El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
 | Los juegos de GameCube, Wii y PlayStation 2 partidos en `.rar` | Ocupan más de 4 GB y no caben en la consola virtual. Se ha probado con archivos pequeños hechos igual: [[Descargas de la nube]] |
@@ -40,6 +40,10 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - Probado con archivos inventados, que tienen el tamaño y las marcas de los de verdad. En la consola virtual se ha visto entera la de los discos de Famicom; de la de PlayStation 2, hasta que queda en su sitio. Falta abrir un juego de PlayStation 2 en la consola real.
 - Las de Atari Lynx, Atari 5200, NAOMI y Atomiswave son opcionales y se reconocen, pero no se ha abierto ningún juego con ellas puestas.
 - La de Master System se pone para las tres zonas si su nombre no dice de cuál es.
+
+## Lo que no ve «Comprobar mi consola»
+- Un archivo dañado por el medio: solo mira el principio y el final. Que no salga en la lista no quiere decir que el juego funcione. → [[D52 Comprobar sin tocar nada]]
+- De un juego del que solo está el disco 1 no sabe cuántos tenía, y lo dice así.
 
 ## Lo que no hacen los ajustes
 - Desde el launcher solo salen los del emulador principal. Los de MAME 2003-Plus y Citra, jugando.
@@ -65,8 +69,13 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - **Muchos juegos de Atari 2600 y Neo Geo Pocket no tienen carátula:** son programas de aficionados, y nadie la ha hecho.
 - En WonderSwan y Lynx no se ha puesto un ajuste para cambiar las imágenes por segundo: de eso ya se encarga la app, que las reparte con la pantalla.
 
+## El filtro de español
+- Se fía del nombre del archivo. Los que ponen «(Europe)» no salen, aunque muchos lleven español: [[D54 Solo en español]].
+
 ## Las partidas
-- No se pueden copiar a una tarjeta ni pasar a otra consola desde la app. Está apuntado arriba, en «Lo siguiente»: hoy solo está la copia de Android, que no todo el mundo tiene encendida ([[D45 La copia de Android, sin emuladores]]).
+- La copia de seguridad se guarda cuando se pide. No se hace sola: [[D49 La copia de seguridad en la tarjeta]].
+- Una partida solo vuelve con su juego si el archivo se llama igual en las dos consolas.
+- Si un juego se cambia de carpeta **y** de nombre a la vez, pierde el corazón y las veces jugadas: no hay forma de saber que es el mismo.
 - Dos copias del mismo juego partidas en varios archivos (`.cue`, `.gdi`) cuentan como juegos distintos si se llaman igual: comparar los discos enteros tardaría demasiado.
 - De cada emulador se guarda solo una versión anterior.
 
@@ -90,12 +99,13 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - En PlayStation 2 los discos se pasan juntos al emulador, que dice aceptarlo, pero no se ha podido probar.
 
 ## Ideas apuntadas
-- Un filtro para ver solo los juegos que están en español.
+- Las horas jugadas de cada juego.
+- Letra más grande en los menús, sin tener que cambiar la de Android.
+- Perfiles para varias personas, cada una con sus partidas y sus favoritos.
 - Más temas. Hay tres pensados que cambian el menú entero: una habitación, un manual y una aventura.
 - Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.
 - Micrófono de verdad en DS y 3DS, pidiendo el permiso.
 - Un juego de PSP puede necesitar el joystick derecho de otra manera. Si pasa a menudo, dejar elegir botón a botón.
-- Más consolas, por tandas: [[Consolas por añadir]]. Hecha la primera; la siguiente es la de los discos, con Saturn.
 - Otras nubes además de Telegram: la sección ya se llama [[Nube]] para eso.
 - Compartir un juego suelto desde la app de Telegram a Inmedroid, sin clave.
 - Entrar en Telegram con el número de teléfono, además de con el código QR.

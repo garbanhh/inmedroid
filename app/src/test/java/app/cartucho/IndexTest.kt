@@ -31,8 +31,9 @@ class IndexTest {
         val l = many(3000); val x = index(l)
         for (q in listOf("M", "SUPER", "ZELDA 3", "ANGEL", "THE", "Z", "NOHAY", "X")) {
             val s = Sought(q); assertTrue(q, l.all { q !in it.key || s.rank(it.key) >= 0 })
-            val slow = l.filter { s.rank(it.key) >= 0 }.sortedWith(compareBy({ s.rank(it.key) }, { if (s.rank(it.key) % 2 == 1) it.key.length else 0 })).map(x::head).distinct(); assertEquals(q, slow.take(30), x.search(q, 30))
-            assertEquals(q, slow.filter { !it.remote }.take(30), x.search(q, 30) { !it.remote })
+            val slow = l.filter { s.rank(it.key) >= 0 }.sortedWith(compareBy({ s.rank(it.key) }, { if (s.rank(it.key) % 2 == 1) it.key.length else 0 }, { if (s.rank(it.key) == 0 && !s.exact(it.key)) 1 else 0 }, { if (s.rank(it.key) == 0) unarticled(it.key) else "" })).map(x::head).distinct(); assertEquals(q, slow.take(30), x.search(q, 30))
+            // Los que ahora no se ven en las listas van detrás, pero están.
+            assertEquals(q, (slow.filter { !it.remote } + slow.filter { it.remote }).take(30), x.search(q, 30) { !it.remote })
         }
         assertEquals(emptyList<Game>(), x.search("", 30))
         // Con miles que lo llevan por el medio, el que empieza así sale igual.
@@ -47,7 +48,7 @@ class IndexTest {
         assertEquals(1, r("POKEMON VERSION ESMERALDA", "Pokemon - Edicion Esmeralda")); assertEquals(1, r("POKE ESM", "Pokemon - Edicion Esmeralda"))
         assertEquals(0, r("POKEMON - ED", "Pokemon - Edicion Esmeralda")); assertEquals(2, r("EDICION ESMERALDA", "Pokemon - Edicion Esmeralda"))
         assertEquals(-1, r("POKEMON ESMERALDA", "Pokemon - Edicion Rubi")); assertEquals(-1, r("POKEMON ESMERALDA", "Pokemon - Emerald Version"))
-        assertEquals(3, r("ZELDA OCARINA OF TIME", "Legend of Zelda, The - Ocarina of Time")); assertEquals(1, r("THE LEGEND OF ZELDA", "Legend of Zelda, The - Ocarina of Time"))
+        assertEquals(3, r("ZELDA OCARINA OF TIME", "Legend of Zelda, The - Ocarina of Time")); assertEquals(0, r("THE LEGEND OF ZELDA", "Legend of Zelda, The - Ocarina of Time"))
         // Juntas o separadas, y con guiones o apóstrofos por medio.
         for ((q, n) in listOf("MEGAMAN 2" to "Mega Man 2", "MEGA MAN 2" to "Megaman 2", "SPIDERMAN" to "Spider-Man 2", "SPIDER MAN 2" to "Spiderman 2", "ASSASSINS CREED" to "Assassin's Creed - Bloodlines", "FIFA 98" to "FIFA98", "FIFA98" to "FIFA 98 - Road to World Cup", "CRASH 3" to "Crash Bandicoot 3 - Warped")) assertTrue("$q en $n", r(q, n) in 0..4)
         // Los números, en cifras o romanos. Los cortos no valen por el medio de otra palabra.
@@ -124,5 +125,29 @@ class IndexTest {
         val psp = CONSOLES.first { it.id == "psp" }; fun p(i: Long, n: String) = Post(1, i, 10, n)
         val r = remotes(listOf(p(1, "Uno.iso.001"), p(2, "Uno.iso.002"), p(3, "Dos.PART1.RAR"), p(4, "Dos.part2.rar"), p(5, "Tres.iso"), p(6, "Cuatro.rar"), p(7, ".001"), p(8, "x.0a1")), mapOf(1 to psp))
         assertEquals(mapOf("Uno.iso" to 2, "Dos.rar" to 2, "Tres.iso" to 1, "Cuatro.rar" to 1), r.associate { it.game.file to it.posts.size })
+    }
+
+    /** Pasó de verdad: el de PSP salía en el puesto 31, detrás de todos los que empiezan por «Simpsons», y parecía que no estaba. */
+    @Test fun buscarSinArticulo() {
+        val names = listOf("psp" to "Los Simpsons - El Videojuego (ES).iso", "psp" to "Die Simpsons - Das Spiel (GE).iso", "psp" to "Simpson 1 - 2 Videogioco (IT).iso", "nds" to "Simpson, Les - Le Jeu (France).nds", "nds" to "Simpson, Los - El Videojuego (Spain).nds", "nds" to "Simpsons Game, The (Europe).nds",
+            "ps2" to "Simpsons, The - Road Rage (EU).zip", "gb" to "Bart Simpson's Escape from Camp Deadly (USA, Europe).zip", "psp" to "Lemmings (EU).iso")
+        val x = index(names.mapIndexed { i, (c, f) -> Game(c, Classifier.title(f, c), "tg:x/1/$i", f) }.sortedWith(Library.ORDER)); fun top(q: String, n: Int = 1) = x.search(q, 200).take(n).map { it.console + " " + it.title }
+        assertEquals(listOf("psp Los Simpsons - El Videojuego"), top("SIMPSONS")); assertEquals(listOf("psp Los Simpsons - El Videojuego"), top("LOS SIMPSONS")); assertEquals(listOf("psp Los Simpsons - El Videojuego"), top("LOS SIMPSON"))
+        assertEquals(listOf("nds Simpson, Los - El Videojuego", "psp Los Simpsons - El Videojuego"), top("SIMPSON", 2))
+        // Con el nombre de la consola, delante o detrás.
+        for (q in listOf("SIMPSONS PSP", "PSP SIMPSONS", "LOS SIMPSONS PSP")) { val l = x.search(q, 200); assertEquals(q, "Los Simpsons - El Videojuego", l[0].title); assertTrue(q, l.all { it.console == "psp" }) }
+        assertEquals(listOf("ps2 Simpsons, The - Road Rage"), top("SIMPSONS PLAYSTATION 2", 9)); assertEquals("gba" to "TETRIS", consoleIn("TETRIS GAME BOY ADVANCE")); assertNull(consoleIn("PSP")); assertNull(consoleIn("SIMPSONS"))
+        assertEquals("SIMPSONS", unarticled("LOS SIMPSONS")); assertEquals("LOS", unarticled("LOS")); assertEquals("LEMMINGS", unarticled("LEMMINGS"))
+    }
+
+    @Test fun soloEnEspanol() {
+        fun far(t: String, f: String) = Game("gba", t, "tg:x/1/" + f.hashCode(), f)
+        val es = far("Aventura", "Aventura (Spain).zip"); val en = far("Aventura", "Aventura (USA).zip"); val many = far("Carrera", "Carrera (Europe) (En,Fr,Es).zip"); val usa = far("Tren", "Tren (USA).zip"); val none = far("Barco", "Barco.zip")
+        val l = listOf(es, en, many, usa, none).sortedWith(Library.ORDER); val x = index(l)
+        assertEquals(listOf("Aventura", "Carrera"), x.of("gba", 0, true).map { it.title }); assertEquals(4, x.of("gba", 0).size); assertEquals(0, x.of("gba", 1, true).size); assertEquals(0, x.of("snes", 0, true).size)
+        assertTrue(x.spanish(en)); assertFalse(x.spanish(usa)); assertFalse(x.spanish(none))
+        // Si se ha descargado el inglés, el juego sigue saliendo: en la nube está el español.
+        val here = Game("gba", "Aventura", "content://a", "Aventura (USA).gba"); val y = index((l + here).sortedWith(Library.ORDER))
+        assertEquals(here, y.of("gba", 0, true).first()); assertEquals(1, y.of("gba", 1, true).size)
     }
 }

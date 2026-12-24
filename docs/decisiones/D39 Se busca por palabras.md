@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, juegos]
 resumen: "El buscador encuentra un juego por sus palabras, aunque no estén seguidas ni escritas igual"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 estado: vigente
 ---
 # D39 · Se busca por palabras
@@ -21,14 +21,24 @@ Con 1.500 juegos al azar de una biblioteca de verdad, escritos sin guiones ni pa
 - **Los números en cifras o romanos:** «Final Fantasy 7» y «Final Fantasy VII».
 - **Con palabras de más** que mucha gente pone o quita: «the», «de», «edición», «versión»…
 
+- **Sin el artículo del principio:** «Simpsons» y «Los Simpsons» son lo mismo, también en inglés, francés, alemán e italiano.
+- **Con el nombre de la consola,** delante o detrás: «Simpsons PSP» busca «Simpsons» solo en PSP.
+
 ## En qué orden salen
-1. Los que empiezan igual que lo escrito.
+1. Los que empiezan igual que lo escrito, sin contar el artículo. Los que solo están en alemán, italiano o japonés van detrás.
 2. Los que empiezan por la primera palabra y llevan las demás. Primero los nombres cortos, que son los que menos cosas de más llevan: «Final Fantasy VII» antes que «Final Fantasy - Legend of the 7th King».
 3. Los que lo llevan seguido, más adelante.
 4. Los que llevan las palabras repartidas.
 5. Los que las llevan en medio de otras: «onic» en «Sonic».
 
+Si se están viendo solo los instalados, o solo los que están en español ([[D54 Solo en español]]), los demás salen también, pero al final. Quien busca un juego quiere saber si lo tiene, no que la app le diga que no existe.
+
 Lo hace `Sought`, en `Names.kt`. Lo usa también el buscador de carátulas por nombre.
+
+## El juego que estaba y no salía
+En la [[v0.23 Panel de datos]] se buscó «Simpsons» para encontrar el de PSP. Se llama «**Los** Simpsons - El Videojuego», así que empezaba por «Los» y quedaba en el **puesto 31**, detrás de versiones en alemán, francés e italiano. Con «Simpson», en el 36. Quien lo buscaba lo dio por perdido. Ahora sale el **2** con las dos.
+
+Además, justo después de actualizar la app, la lista de la nube tarda unos segundos en estar preparada. Mientras tanto el buscador decía «No hay ningún juego con ese nombre», y no era verdad. Ahora dice que la está preparando y que, si el juego está, saldrá solo.
 
 ## La lista de resultados
 - **El nombre ocupa dos líneas.** Antes se cortaba en «Pokemon - Edi…», y todos parecían el mismo.

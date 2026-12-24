@@ -18,6 +18,13 @@ Si Telegram corta la descarga, se sigue sola desde donde iba (`fetch`, en `Teleg
 
 Sigue con la pantalla apagada y mientras se juega (`Downloads.kt`). Si la app se cierra, continúa donde iba.
 
+## Verlas, pausarlas y quitarlas
+En Ajustes → Nube → «Descargas». → [[D50 Pausar sin perder lo bajado]]
+- **En pausa** no se borra nada de lo que ha llegado, tampoco al limpiar los restos. Se queda en pausa al cerrar la app, hasta que se diga «Seguir».
+- **Al quitar una** se borra lo que llevaba. Tarda unos segundos en notarse en el espacio, porque antes hay que cerrar la conexión con Telegram.
+- **Las que fallan** se quedan en la lista con su causa, y con A se prueba otra vez.
+- El tiempo que falta sale de los últimos segundos (`Stream`, en `Flow.kt`).
+
 ## Comprimidos
 Se abren al llegar y **solo se queda el juego**. → [[D18 Descomprimir al descargar]]
 - **Conserva el nombre de la nube.** Si dentro hay un solo archivo, se guarda con ese nombre, salvo que ya haya partidas con el de dentro. Si hay varias pistas, los archivos no cambian y es la app la que recuerda el nombre. → [[D35 El juego se llama como en la nube]]

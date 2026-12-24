@@ -9,6 +9,9 @@ Una pantalla de inicio para consolas portátiles con Android que hace fácil jug
 - Si guardas juegos en la nube, eliges si se ven todos, solo los instalados o solo los de la nube.
 - Los emuladores funcionan dentro de la app. Se descargan solos la primera vez que hacen falta.
 - La partida se guarda al salir y sigue donde estaba.
+- Guarda una copia de tus partidas, ajustes y favoritos en la tarjeta, para recuperarlos o llevarlos a otra consola.
+- Repasa la consola y dice qué falla: juegos dañados o a medias, BIOS y emuladores que faltan, poco espacio.
+- Haces tus propias listas de juegos, y puedes ver solo los que están en español.
 - Puede traer los juegos que guardas en un grupo de Telegram, de uno en uno y cuando los eliges.
 - Se actualiza sola: cuando hay una versión nueva, aparece un botón en Inicio.
 

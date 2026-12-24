@@ -191,6 +191,13 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
     }
     fun leave(g: Game) { val k = key(g); synchronized(this) { seen[k]?.let { if (--it.places <= 0) seen.remove(k) } } }
 
+    /** Quita las guardadas, menos las de [keep], y dice cuánto ocupaban. Al volver a ver esos juegos, se descargan otra vez. */
+    suspend fun wipe(keep: Collection<Game>): Long {
+        val k = keep.mapTo(HashSet(), ::key); val l = have.keys.filter { it !in k }; l.forEach { have.remove(it); memory.remove(it) }
+        val n = withContext(Dispatchers.IO) { l.sumOf { x -> file(x).let { f -> f.length().takeIf { f.delete() } ?: 0L } } }
+        bytes = (bytes - n).coerceAtLeast(0); return n
+    }
+
     /** Vuelve a buscar las que no se encontraron, con las listas recién descargadas. */
     suspend fun again(games: List<Game>, first: String) {
         synchronized(this) { none.entries.removeAll { it.value != 0L }; retries.clear(); fresh = System.currentTimeMillis() - DAY; tried.clear(); shelved.evictAll() }

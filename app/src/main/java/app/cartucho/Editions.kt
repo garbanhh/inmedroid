@@ -16,7 +16,7 @@ class Edition(val places: Set<String>, val tongues: Set<String>, val many: Int, 
     /** Cuanto más bajo, antes sale: el español primero, y las pruebas y las copias con fallos al final. */
     val rank: Int get() {
         val l = if (spanish) (if (fan) 2 else if (tongues.size == 1) 0 else 1) else if ("en" in tongues || places.any { it in ENGLISH }) (if (fan) 5 else 3) else if ("EU" in places) 4 else if ("JP" in places) 8 else 6
-        return shelf * 100_000_000 + l * 10_000_000 + kind * 1_000_000 + disc.coerceAtMost(9) * 100_000 + (if ("Otra copia" in notes) 10_000 else 0) + notes.count { !it.startsWith("Revisión") && !it.startsWith("Versión") }.coerceAtMost(9) * 1000 + late + (if (sure) 0 else 500) + (99 - rev.coerceAtMost(99))
+        return shelf * IN_SPANISH + l * 10_000_000 + kind * 1_000_000 + disc.coerceAtMost(9) * 100_000 + (if ("Otra copia" in notes) 10_000 else 0) + notes.count { !it.startsWith("Revisión") && !it.startsWith("Versión") }.coerceAtMost(9) * 1000 + late + (if (sure) 0 else 500) + (99 - rev.coerceAtMost(99))
     }
 
     /** Las letras del recuadro: lo primero que se busca con la vista. */
@@ -317,3 +317,9 @@ internal fun bondOf(key: String): String {
     for ((n, x) in w.withIndex()) { if (w.size > 1 && (x in IDLE || n == 0 && (x == "A" || x == "AN"))) continue; val y = ROMANS[x] ?: x; if (out.isNotEmpty() && out.last().isDigit() && y[0].isDigit()) out.append(' '); out.append(y) }
     return if (out.isEmpty()) key else out.toString()
 }
+
+/** Esa versión ([Edition.rank]) dice que solo está en un idioma que no es ni español ni inglés. */
+internal fun foreign(rank: Int) = rank / IN_SPANISH == 2 && rank / 10_000_000 % 10 >= 6
+
+/** Por debajo de este número ([Edition.rank]) están las versiones en español. */
+internal const val IN_SPANISH = 100_000_000

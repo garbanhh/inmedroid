@@ -25,6 +25,8 @@ internal fun sheetFiles(name: String, text: String): List<String> = when (name.s
     else -> emptyList()
 }.distinct()
 
+/** Cómo acaba el nombre de una descarga que aún no está entera. */
+internal const val COMING = ".descargando"
 internal val SHEETS = setOf("cue", "gdi", "m3u")
 /** Dónde puede estar un archivo que nombra una lista de discos, en minúsculas: en la ruta que dice o, si no, junto a ella. [list] es el identificador de la lista. */
 internal fun pathsOf(list: String, path: String): List<String> {

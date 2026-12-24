@@ -26,6 +26,19 @@ class Pads(private val alone: Boolean) {
     }
 }
 
+/** Qué mandos de fuera se están usando, para saber si el que se desconecta deja a alguien sin jugar. */
+class Hands {
+    private val last = HashMap<Int, Long>()
+    private var now = -1
+    /** Se ha parado el juego porque uno se fue. */
+    var away = false
+    /** El mando [id] ha apretado algo en el momento [at] (en milésimas). Los de la propia consola no se pueden desconectar, pero cuentan como que se juega con ellos. */
+    fun used(id: Int, at: Long, outside: Boolean) { now = id; if (outside) last[id] = at else last.remove(id) }
+    /** Se ha desconectado [id]: verdadero si se estaba jugando con él. Uno que se apaga solo por llevar un rato sin tocarse, mientras se juega con otro, no molesta. */
+    fun lost(id: Int, at: Long): Boolean { val t = last.remove(id) ?: return false; return (id == now || at - t < RECENT).also { if (it) away = true } }
+    private companion object { const val RECENT = 60_000L }
+}
+
 /** Qué hace la palanca derecha en una consola. */
 enum class Right {
     /** Lo que hacía en la consola de verdad: otra palanca, los botones C o el puntero. */

@@ -11,6 +11,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
@@ -91,6 +92,14 @@ class Telegram private constructor(private val ctx: Context) {
     var queue by mutableStateOf<List<String>>(emptyList()); private set
     var progress by mutableFloatStateOf(0f); private set
     var phase by mutableStateOf(""); private set
+    /** Las ha parado el usuario. Se quedan en la cola, y la que iba por la mitad sigue luego por donde iba. */
+    var paused by mutableStateOf(false); private set
+    private val halt = MutableStateFlow(false)
+    /** Las que no se han podido descargar, y por qué, para volver a pedirlas. */
+    var failed by mutableStateOf<Map<String, String>>(emptyMap()); private set
+    /** Lo que llega por segundo; 0 mientras no se sabe. */
+    var speed by mutableLongStateOf(0); private set
+    private val pace = Stream()
     /** Los juegos descargados: dirección en el grupo, dirección en la consola y lo que hay que borrar para quitarlos. */
     private class Got(val at: String, val made: List<String>, val name: String)
     private var gotten by mutableStateOf<Map<String, Got>>(emptyMap())
@@ -133,7 +142,10 @@ class Telegram private constructor(private val ctx: Context) {
     }
 
     /** Lee lo guardado. No conecta con nadie. */
-    suspend fun load() {
+    suspend fun load() { try { fetch() } finally { loading = false } }
+    /** Lo guardado aún no está listo: puede haber juegos que todavía no se ven. */
+    var loading by mutableStateOf(true); private set
+    private suspend fun fetch() {
         if (loaded) return
         val (o, g) = withContext(Dispatchers.IO) {
             Pair(runCatching { JSONObject(stateFile.readText()) }.getOrNull(),
@@ -147,10 +159,13 @@ class Telegram private constructor(private val ctx: Context) {
         chosen = o.optJSONObject("chosen")?.let { c -> c.keys().asSequence().associate { it.toInt() to c.getString(it) } }.orEmpty()
         cursor = o.optLong("cursor", -1); lastRead = o.optLong("read")
         queue = o.optJSONArray("queue")?.let { a -> List(a.length()) { a.getString(it).let { u -> modern(u, group?.id ?: 0) ?: u } } }.orEmpty()
+        failed = o.optJSONObject("failed")?.let { f -> f.keys().asSequence().associateWith(f::getString) }.orEmpty()
         own(g); if (!prepared()) sort()
         // Hasta la 0.17 no se apuntaba el nombre: se saca de la lista del grupo.
         if (g.values.any { it.name.isEmpty() }) { own(g.mapValues { (k, v) -> remotes[k]?.takeIf { v.name.isEmpty() }?.let { Got(v.at, v.made, it.game.file) } ?: v }); saveGot() }
-        queue = queue.filter { it in remotes }; gate.withLock { sweep() }; pump()
+        queue = queue.filter { it in remotes }; failed = failed.filterKeys { it in remotes }
+        if (o.optBoolean("paused") && queue.isNotEmpty()) { still(true); progress = o.optDouble("at", 0.0).toFloat(); phase = PAUSED }
+        gate.withLock { sweep() }; pump()
     }
 
     /**
@@ -167,12 +182,15 @@ class Telegram private constructor(private val ctx: Context) {
 
     private fun save() {
         val cursor = cursor; val lastRead = lastRead; val queue = queue; val chosen = chosen; val topics = topics; val key = key; val group = group
-        write { write(cursor, lastRead, queue, chosen, topics, key, group) }
+        val held = if (paused) progress else -1f; val failed = failed
+        write { write(cursor, lastRead, queue, chosen, topics, key, group, held, failed) }
     }
-    private fun write(cursor: Long, lastRead: Long, queue: List<String>, chosen: Map<Int, String>, topics: List<Topic>, key: Pair<Int, String>?, group: Group?) {
+    private fun write(cursor: Long, lastRead: Long, queue: List<String>, chosen: Map<Int, String>, topics: List<Topic>, key: Pair<Int, String>?, group: Group?, held: Float, failed: Map<String, String>) {
         val o = JSONObject().put("cursor", cursor).put("read", lastRead).put("queue", JSONArray(queue)).put("chosen", JSONObject().apply { chosen.forEach { (k, v) -> put("$k", v) } })
             .put("topics", JSONArray().apply { topics.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } })
         key?.let { o.put("id", it.first).put("hash", it.second) }
+        if (held >= 0) o.put("paused", true).put("at", held.toDouble())
+        if (failed.isNotEmpty()) o.put("failed", JSONObject().apply { failed.forEach { (k, v) -> put(k, v) } })
         group?.let { o.put("group", JSONObject().put("id", it.id).put("name", it.name).put("forum", it.forum)) }
         dir.mkdirs(); val part = File(dir, "conexion.parte"); part.writeText(o.toString()); part.renameTo(stateFile)
     }
@@ -270,12 +288,15 @@ class Telegram private constructor(private val ctx: Context) {
      * Solo con TDLib cerrada y la cola vacía. Lo de una descarga cortada se guarda una hora, por si se vuelve a pedir.
      */
     private suspend fun sweep() {
-        if (td != null || queue.isNotEmpty() || cut != 0L && SystemClock.elapsedRealtime() - cut < HOUR) return
+        if (td != null || queue.isNotEmpty() && !loose || cut != 0L && SystemClock.elapsedRealtime() - cut < HOUR) return
         withContext(Dispatchers.IO) {
             val l = File(dir, "descargas").walk().filter { it.isFile && it.name != ".nomedia" }.toList() + listOf(File(dir, "montar")).filter { it.exists() }
             if (l.isNotEmpty()) { android.util.Log.i("Cartucho", "restos de descargas: ${l.size} archivos, ${l.sumOf { it.length() } / 1_000_000} MB"); l.forEach { it.delete() } }
         }
+        loose = false
     }
+    /** Se ha quitado de la cola la que estaba parada a medias: lo que llevaba sobra, aunque queden otras esperando, que no han empezado. */
+    private var loose = false
 
     private suspend fun shut() = gate.withLock {
         val t = td ?: return@withLock
@@ -345,7 +366,7 @@ class Telegram private constructor(private val ctx: Context) {
 
     /** Olvida lo leído del grupo; lo ya descargado se queda. */
     private fun forget() {
-        readJob?.cancel(); worker?.cancel(); write { listFile.delete(); doneFile.delete() }; topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); bytes = 0; strange = ""; seen = 0; queue = emptyList(); cursor = -1; lastRead = 0; changed()
+        readJob?.cancel(); worker?.cancel(); write { listFile.delete(); doneFile.delete() }; topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); bytes = 0; strange = ""; seen = 0; queue = emptyList(); failed = emptyMap(); still(false); cursor = -1; lastRead = 0; changed()
     }
 
     /** Borra de la consola todo lo que se guardaba de Telegram y cierra la sesión también allí. Si eso último no se consigue, lo dice: sin contestación, la sesión sigue abierta en la cuenta. */
@@ -478,7 +499,13 @@ class Telegram private constructor(private val ctx: Context) {
     /** Telegram corta a veces una descarga larga. Lo que ya ha llegado no se pierde, así que se sigue desde ahí; a la tercera sin avanzar, se deja. */
     private suspend fun fetch(t: Td, id: Int): JSONObject {
         var tries = 0; var at = progress
-        while (true) try { return patient(t, "downloadFile", "file_id" to id, "priority" to 16, "offset" to 0, "limit" to 0, "synchronous" to true).getJSONObject("local") } catch (e: TdError) {
+        while (true) try {
+            idle()
+            val f = patient(t, "downloadFile", "file_id" to id, "priority" to 16, "offset" to 0, "limit" to 0, "synchronous" to true).getJSONObject("local")
+            if (paused && !f.optBoolean("is_downloading_completed")) continue
+            return f
+        } catch (e: TdError) {
+            if (paused) continue
             if (progress > at) { at = progress; tries = 0 }
             if ("download has failed" !in e.text || ++tries > 3) throw e
             android.util.Log.i("Cartucho", "descarga cortada, se sigue: $e"); delay(tries * 2000L)
@@ -518,27 +545,72 @@ class Telegram private constructor(private val ctx: Context) {
     @Volatile private var before = 0L
     @Volatile private var total = 1L
     /** De uno en uno por ciento: así la pantalla no cambia con cada trocito que llega. */
-    private fun advance(n: Long) { progress = ((before + n) * 100 / total).coerceIn(0, 100) / 100f }
+    private fun advance(n: Long) {
+        progress = ((before + n) * 100 / total).coerceIn(0, 100) / 100f
+        if (pace.add(SystemClock.elapsedRealtime(), before + n)) speed = pace.speed
+    }
+    /** Cuántos segundos faltan para tener [bytes], al paso que va; null si no se sabe. */
+    fun wait(bytes: Long) = if (speed < 1000 || paused) null else bytes / speed
+    /** Lo que falta por llegar de toda la cola. */
+    val rest get() = queue.mapIndexed { i, u -> (remotes[u]?.size ?: 0).let { if (i == 0) (it * (1 - progress)).toLong() else it } }.sum()
 
-    fun download(uri: String) { if (uri in queue || uri !in remotes) return; queue = queue + uri; save(); pump() }
-    fun cancel(uri: String) { val first = queue.firstOrNull() == uri; queue = queue - uri; save(); if (first) current?.cancel() }
+    fun download(uri: String) { if (uri in queue || uri !in remotes) return; failed = failed - uri; queue = queue + uri; save(); pump() }
+    fun cancel(uri: String) {
+        if (uri in failed) { failed = failed - uri; save(); return }
+        val first = queue.firstOrNull() == uri; queue = queue - uri; if (first) drop(); save()
+    }
+    fun cancelAll() { queue = emptyList(); failed = emptyMap(); drop(); save() }
+    /** Ya no se quiere la que iba la primera. Si estaba parada, no hay nada en marcha que quite lo que llevaba. */
+    private fun drop() {
+        if (worker?.isActive == true) current?.cancel() else { loose = true; progress = 0f; scope.launch { gate.withLock { sweep() } } }
+        if (queue.isEmpty()) { still(false); if (worker?.isActive != true) phase = "" }
+    }
+    /** Pone [uri] detrás de la que se está descargando. */
+    fun sooner(uri: String) { val i = queue.indexOf(uri); if (i > 1) { queue = listOf(queue[0], uri) + (queue.drop(1) - uri); save() } }
+
+    private fun still(on: Boolean) { paused = on; halt.value = on; pace.clear(); speed = 0 }
+    /** La que se ha parado del todo, para que no se tome por una que ha fallado. */
+    private var held: String? = null
+    private var running: String? = null
+    /**
+     * Para la cola sin perder lo que llevaba. Si solo se estaba bajando un archivo, se suelta la conexión y luego se sigue por donde iba.
+     * De un juego en trozos, los que ya han llegado están a medio juntar: se queda esperando con todo abierto. Si ya ha llegado entero, se deja que acabe de guardarse.
+     */
+    fun pause() {
+        if (paused || queue.isEmpty()) return
+        still(true); save()
+        if (worker?.isActive != true) phase = PAUSED
+        else if (before == 0L) { held = running; current?.cancel() }
+        else fileId.takeIf { it != 0 }?.let { id -> scope.launch { runCatching { td?.ask("cancelDownloadFile", "file_id" to id, "only_if_pending" to false) } } }
+    }
+    fun resume() { if (!paused) return; still(false); save(); pump() }
+    /** Espera, si las descargas están en pausa, a que se quiten de ella. Mientras tanto la consola puede dormirse. */
+    private suspend fun idle() {
+        if (!halt.value) return
+        val p = phase; phase = PAUSED; Downloads.stop()
+        try { halt.first { !it } } finally { phase = p }
+        withContext(Dispatchers.Main) { Downloads.start(ctx) }
+    }
 
     private fun pump() {
-        if (worker?.isActive == true || queue.isEmpty()) return
+        if (paused || worker?.isActive == true || queue.isEmpty()) return
         worker = scope.launch {
             Downloads.start(ctx)
             try {
-                while (true) {
-                    val u = queue.firstOrNull() ?: break; val r = remotes[u]
-                    if (r != null) { val j = launch { one(u, r) }; current = j; j.join() }
-                    if (u in queue) { queue = queue - u; save() }
+                while (!paused) {
+                    val u = queue.firstOrNull() ?: break; val r = remotes[u]; held = null; loose = false
+                    if (r != null) { running = u; val j = launch { one(u, r) }; current = j; j.join() }
+                    if (u in queue && held != u) { queue = queue - u; save() }
                 }
-            } finally { current = null; progress = 0f; phase = ""; Downloads.stop() }
+            } finally {
+                current = null; running = null; pace.clear(); speed = 0; Downloads.stop()
+                if (paused && queue.isNotEmpty()) { phase = PAUSED; if (held == null) progress = 0f } else { progress = 0f; phase = ""; if (paused) still(false) }
+            }
         }
     }
 
     private suspend fun one(u: String, r: Remote) {
-        progress = 0f; phase = "Conectando"
+        progress = 0f; phase = "Conectando"; before = 0; pace.clear(); speed = 0
         try {
             val g = session { t -> phase = "Descargando"; bring(t, r) }
             own(gotten + (u to g)); queue = queue - u; save(); saveGot()
@@ -546,7 +618,8 @@ class Telegram private constructor(private val ctx: Context) {
         } catch (e: CancellationException) { throw e } catch (e: Gone) {
             tell("${r.game.title} ya no está en el grupo. Lo he quitado de la lista"); runCatching { lose(setOf(e.id)) }
         } catch (e: Exception) {
-            android.util.Log.w("Cartucho", "descargar ${r.game.file}", e); tell("${r.game.title}: ${explain(e)}")
+            android.util.Log.w("Cartucho", "descargar ${r.game.file}", e); val why = explain(e); tell("${r.game.title}: $why")
+            if (u in queue) failed = failed + (u to why.replaceFirstChar { it.uppercase() })
             if (cut != 0L) scope.launch { delay(HOUR + 60_000); gate.withLock { sweep() } }
         }
     }
@@ -619,11 +692,12 @@ class Telegram private constructor(private val ctx: Context) {
             advance(f.getJSONObject("local").optLong("downloaded_size"))
             val done = fetch(t, id)
             if (!done.optBoolean("is_downloading_completed")) throw Cut()
-            fileId = 0; before += p.size; advance(0)
+            fileId = 0; before += p.size; advance(0); if (before >= total) phase = "Guardando"
             return use(File(done.getString("path"))).also { runCatching { t.ask("deleteFile", "file_id" to id) } }
         } catch (e: CancellationException) {
-            // La ha parado el usuario: se quita lo que se llevaba. Si solo se ha cerrado la app, sigue ahí para la próxima vez.
-            withContext(NonCancellable) { runCatching { t.ask("cancelDownloadFile", "file_id" to id, "only_if_pending" to false); t.ask("deleteFile", "file_id" to id) } }; throw e
+            // La ha cancelado el usuario: se quita lo que se llevaba. Si solo está en pausa o se ha cerrado la app, sigue ahí para la próxima vez.
+            val keep = held != null
+            withContext(NonCancellable) { runCatching { t.ask("cancelDownloadFile", "file_id" to id, "only_if_pending" to false); if (!keep) t.ask("deleteFile", "file_id" to id) } }; throw e
         } catch (e: Exception) {
             // Si la descarga se ha cortado, lo que ya ha llegado sirve para seguir. Si lo que falla es el archivo, no se deja ocupando sitio.
             if (e is TdError || e is Cut) cut = SystemClock.elapsedRealtime() else withContext(NonCancellable) { runCatching { t.ask("deleteFile", "file_id" to id) } }
@@ -674,6 +748,9 @@ class Telegram private constructor(private val ctx: Context) {
     /** Se puede quitar de la consola: lo descargó la app. */
     fun canDrop(uri: String) = uri in owners
 
+    /** Lo que ocupa cada juego descargado, por su dirección en la consola. */
+    suspend fun weights(): Map<String, Long> { val l = gotten.values.filter { it.made.isNotEmpty() }; return withContext(Dispatchers.IO) { l.associate { g -> g.at to g.made.sumOf { heft(cr, Uri.parse(it)) } }.filterValues { it > 0 } } }
+
     /** Los archivos que en la última comprobación ya no estaban en el grupo. */
     private var missing: Set<Long> = emptySet()
     /** Si estos juegos descargados siguen en el grupo enteros, para poder volver a bajarlos. null: no se ha podido preguntar. */
@@ -705,6 +782,7 @@ class Telegram private constructor(private val ctx: Context) {
         /** Cuántas páginas de cien archivos se leen antes de cerrar TDLib y abrirla otra vez: son unos 55 MB. */
         private const val LEG = 150
         private const val HOUR = 3_600_000L
+        const val PAUSED = "En pausa"
         @Volatile private var one: Telegram? = null
         fun of(ctx: Context) = one ?: synchronized(this) { one ?: Telegram(ctx.applicationContext).also { one = it } }
     }
@@ -722,6 +800,9 @@ private fun kind(cr: android.content.ContentResolver, u: Uri): String? = runCatc
  * Borra lo que creó la app, archivo por archivo y del último al primero. Android borra las carpetas con todo lo que tengan, así que una solo se quita si se ha quedado
  * vacía: lo que haya puesto ahí el usuario es suyo. Devuelve lo que no se ha podido borrar y si ha quedado alguna carpeta con algo.
  */
+/** Lo que ocupa un archivo; 0 si ya no está o es una carpeta. */
+private fun heft(cr: android.content.ContentResolver, u: Uri): Long = runCatching { cr.query(u, arrayOf(DC.Document.COLUMN_SIZE, DC.Document.COLUMN_MIME_TYPE), null, null, null)?.use { if (it.moveToFirst() && it.getString(1) != DC.Document.MIME_TYPE_DIR) it.getLong(0) else 0L } }.getOrNull() ?: 0L
+
 private fun erase(cr: android.content.ContentResolver, made: List<Uri>): Pair<List<Uri>, Boolean> {
     val left = ArrayList<Uri>(); var others = false
     for (u in made.reversed()) {
@@ -772,7 +853,7 @@ private class Out(private val cr: android.content.ContentResolver, private val d
     fun text(u: Uri) = cr.openInputStream(u)!!.bufferedReader().use { it.readText() }
     fun head(u: Uri) = cr.openInputStream(u)!!.use { it.head() }
     fun undo() { erase(cr, made) }
-    private companion object { const val PARTE = ".descargando" }
+    private companion object { const val PARTE = COMING }
 }
 
 /** Mira cada poco si queda sitio, para no llenar la consola del todo: entonces fallaría cualquier otra cosa. */

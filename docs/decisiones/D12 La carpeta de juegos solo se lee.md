@@ -8,7 +8,7 @@ estado: vigente
 ---
 # D12 · La carpeta de juegos solo se lee
 
-**Decisión:** la carpeta de juegos se lee. Solo se escribe para guardar lo que se descarga de la nube o crear la carpeta vacía de una consola.
+**Decisión:** la carpeta de juegos se lee. Solo se escribe para guardar lo que se descarga de la nube o crear la carpeta vacía de una consola y, si se pide, para dejar en ella una copia de seguridad ([[D49 La copia de seguridad en la tarjeta]]).
 
 ## Por qué
 Una colección puede ser el trabajo de años, y perderla por un fallo de la app no tiene arreglo.

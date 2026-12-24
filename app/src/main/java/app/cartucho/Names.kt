@@ -13,7 +13,8 @@ open class ShortNames {
     /** La lista es larga y casi nunca hace falta: se lee la primera vez que se pregunta por un juego. */
     @Volatile var source: (() -> Unit)? = null
     protected fun entry(file: String): Entry? {
-        if (source != null) synchronized(this) { source?.let { source = null; runCatching(it) } }
+        // Solo se quita cuando ya está leída: si no, otro que pregunte a la vez no espera, y se queda sin nombre.
+        if (source != null) synchronized(this) { source?.let { runCatching(it); source = null } }
         return all[file.substringBeforeLast('.').lowercase()]
     }
     fun title(file: String) = entry(file)?.let { bare(it.name).substringBefore(" / ") }
@@ -78,6 +79,14 @@ private fun pairs(k: String): IntArray = IntArray((k.length - 1).coerceAtLeast(0
 
 /** Palabras que mucha gente no escribe, o escribe sin que estén en el nombre. */
 private val OPTIONAL = setOf("THE", "OF", "AND", "A", "AN", "Y", "E", "DE", "DEL", "EL", "LA", "LOS", "LAS", "EDICION", "EDITION", "VERSION")
+/** Con lo que empiezan muchos nombres sin que nadie lo tenga en cuenta: «Los Simpsons» va con los demás de los Simpson. */
+private val ARTICLES = listOf("LOS ", "LAS ", "EL ", "LA ", "THE ", "A ", "AN ", "UN ", "UNA ")
+/** El nombre, que va como [Game.key], sin el artículo de delante. */
+internal fun unarticled(k: String): String { for (a in ARTICLES) if (k.length > a.length && k.startsWith(a)) return k.substring(a.length); return k }
+/** «Simpsons PSP» es buscar «Simpsons» solo en PSP: la consola y lo demás. El nombre más largo gana: «Game Boy Advance» antes que «Game Boy». */
+private val NAMED by lazy { CONSOLES.flatMap { c -> (listOf(c.short, c.name, c.folder, c.id) + c.aliases).map { plain(it) to c.id } }.filter { it.first.length > 1 }.distinct().sortedByDescending { it.first.length } }
+internal fun consoleIn(q: String): Pair<String, String>? = NAMED.firstNotNullOfOrNull { (n, id) -> if (q.length < n.length + 2) null else if (q.endsWith(" $n")) id to q.dropLast(n.length).trim() else if (q.startsWith("$n ")) id to q.drop(n.length).trim() else null }?.takeIf { it.second.isNotEmpty() }
+
 private val TWINS = ROMAN.entries.flatMap { (r, n) -> listOf(r.uppercase() to n, n to r.uppercase()) }.toMap()
 
 /**
@@ -86,15 +95,18 @@ private val TWINS = ROMAN.entries.flatMap { (r, n) -> listOf(r.uppercase() to n,
  */
 internal class Sought(q: String) {
     private val whole = plain(q.trim())
+    private val short = unarticled(whole)
+    /** Se ha escrito con artículo: entonces van delante los que también lo llevan. */
+    fun exact(k: String) = short.length == whole.length || k.startsWith(whole)
     /** La última se puede estar escribiendo todavía, así que cuenta siempre. */
     private val typed = whole.split(SPLIT).filter { it.isNotEmpty() }.let { l -> l.filterIndexed { i, w -> i == l.lastIndex || w !in OPTIONAL } }.distinct()
     /** Las largas van delante, que son las que antes descartan un nombre. */
     private val parts = typed.sortedByDescending { it.length }
 
-    /** Cuánto se parece [k], que va como [Game.key]: 0, empieza igual; 1, empieza por la primera palabra y lleva las demás; 2, lo lleva seguido; 3, lleva las palabras; 4, las lleva por el medio de otras; -1, no es. */
+    /** Cuánto se parece [k], que va como [Game.key]: 0, empieza igual, con o sin artículo; 1, empieza por la primera palabra y lleva las demás; 2, lo lleva seguido; 3, lleva las palabras; 4, las lleva por el medio de otras; -1, no es. */
     fun rank(k: String): Int {
         if (whole.isEmpty()) return -1
-        if (k.startsWith(whole)) return 0
+        if (k.startsWith(whole) || k.startsWith(short) || unarticled(k).startsWith(short)) return 0
         var worst = if (parts.isEmpty()) -1 else 3
         for (w in parts) { val f = find(k, w); if (f < 0) { worst = -1; break }; if (f > worst) worst = f }
         if (worst == 3 && after(k, 0, typed[0]) >= 0) return 1

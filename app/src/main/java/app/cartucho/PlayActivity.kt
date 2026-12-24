@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.hardware.input.InputManager
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -107,6 +108,7 @@ class PlayActivity : ComponentActivity() {
         root.addView(ComposeView(this).apply { setContent { PlayUi(this@PlayActivity) } }, MATCH_PARENT, MATCH_PARENT)
         setContentView(root); fullScreen()
         onBackPressedDispatcher.addCallback(this) { toggleMenu() }
+        getSystemService(InputManager::class.java).registerInputDeviceListener(watcher, Handler(Looper.getMainLooper()))
         if (!available(core)) return fail(noEmulator(console))
         lifecycleScope.launch {
             try {
@@ -659,8 +661,24 @@ class PlayActivity : ComponentActivity() {
     private val axes = HashMap<Int, Pair<Int, Int>>()
     private fun axesOf(d: InputDevice?) = if (d == null) MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ else axes.getOrPut(d.id) { rightAxes { d.getMotionRange(it, InputDevice.SOURCE_JOYSTICK) != null } }
 
+    /** El último mando que ha apretado algo, y cuándo. */
+    private val hands = Hands()
+    /** Un mando que se apaga o se queda sin pilas a media partida: el juego se para solo, porque ya no se le puede mandar nada. */
+    private val watcher = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(id: Int) { if (menu && hands.away && InputDevice.getDevice(id)?.supportsSource(InputDevice.SOURCE_GAMEPAD) == true) { hands.away = false; say("Mando conectado. Puedes seguir jugando", 4000) } }
+        override fun onInputDeviceChanged(id: Int) {}
+        override fun onInputDeviceRemoved(id: Int) {
+            axes.remove(id); if (!hands.lost(id, android.os.SystemClock.uptimeMillis()) || tune != null || error.isNotEmpty() || leaving || !resumed) return
+            if (!menu) openMenu(); if (menu) say("El mando se ha desconectado. El juego está en pausa", 8000)
+        }
+    }
+
+    /** Se está jugando con el mando [d]. */
+    private fun hand(d: InputDevice?) { if (d != null) hands.used(d.id, android.os.SystemClock.uptimeMillis(), android.os.Build.VERSION.SDK_INT < 29 || d.isExternal) }
+
     /** Los teclados y botones sueltos (número 0) son siempre del jugador 1; los mandos, según [Pads]. */
     private fun port(e: android.view.InputEvent, press: Boolean) = e.device.let { d ->
+        if (press) hand(d)
         if (d == null || d.controllerNumber == 0) 0 else pads.port(if (android.os.Build.VERSION.SDK_INT >= 29 && !d.isExternal) Pads.BUILT_IN else d.descriptor, press)
     }
 
@@ -682,7 +700,7 @@ class PlayActivity : ComponentActivity() {
         if (e.keyCode == KeyEvent.KEYCODE_ESCAPE || e.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) { if (down && e.repeatCount == 0) toggleMenu(); return true }
         val k = KEYS[e.keyCode] ?: return super.dispatchKeyEvent(e)
         if (tune != null) { if (down && e.repeatCount == 0) MENU[k]?.let(::tuneKey); return true }
-        if (menu || error.isNotEmpty()) { if (down) menuKey(k, e.repeatCount > 0); return true }
+        if (menu || error.isNotEmpty()) { if (down) { hand(e.device); menuKey(k, e.repeatCount > 0) }; return true }
         if (e.repeatCount > 0) return true
         val p = port(e, down) ?: return true
         // Al soltarlo no hace falta mirar nada: para el juego no estaba apretado.
@@ -771,6 +789,8 @@ class PlayActivity : ComponentActivity() {
         }
         super.onPause()
     }
+
+    override fun onDestroy() { getSystemService(InputManager::class.java).unregisterInputDeviceListener(watcher); super.onDestroy() }
 
     override fun onStop() {
         super.onStop()

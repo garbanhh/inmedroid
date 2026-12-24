@@ -11,7 +11,13 @@ package app.cartucho
 class Index(val here: List<Game> = emptyList(), val all: List<Game> = here, private val origins: Map<String, Game> = emptyMap(), picks: Set<String> = emptySet()) {
     private val byUri = HashMap<String, Game>(all.size * 4 / 3 + 1)
     /** De cada consola: todos, los instalados y los de la nube, como en el ajuste «Mostrar juegos». */
-    private class Lists { val all = ArrayList<Game>(); val here = ArrayList<Game>(); val cloud = ArrayList<Game>() }
+    private inner class Lists {
+        val all = ArrayList<Game>(); val here = ArrayList<Game>(); val cloud = ArrayList<Game>()
+        fun of(show: Int): List<Game> = if (show == 0) all else if (show == 1) here else cloud
+        /** Lo mismo, pero solo los que están en español. Se separan la primera vez que se piden. */
+        private val spoken = arrayOfNulls<List<Game>>(3)
+        fun spanish(show: Int) = spoken[show] ?: of(show).filter(::spanish).also { spoken[show] = it }
+    }
     private val lists = HashMap<String, Lists>()
     /** Los juegos con más de un archivo, por su número ([Game.bond]) de menor a mayor, y los archivos de cada uno: el primero lo representa. */
     private val shared: LongArray
@@ -49,24 +55,32 @@ class Index(val here: List<Game> = emptyList(), val all: List<Game> = here, priv
     fun head(uri: String): Game? = byUri[uri]?.let(::head)
     /** Todos los archivos del juego de [g], también él. */
     fun files(g: Game): List<Game> = family(g)?.asList() ?: listOf(g)
+    /** Qué número de disco es; 0 si va en uno solo. */
+    fun disc(g: Game) = Edition.of(origins[g.uri] ?: g).disc
     fun versions(g: Game): List<Version> = versionsOf(files(g)) { origins[it.uri] ?: it }
-    fun of(console: String, show: Int): List<Game> = lists[console]?.let { if (show == 0) it.all else if (show == 1) it.here else it.cloud }.orEmpty()
+    /** Alguna versión del juego de [g] dice en su nombre que está en español. */
+    fun spanish(g: Game): Boolean = family(g)?.any { (origins[it.uri] ?: it).rank < IN_SPANISH } ?: ((origins[g.uri] ?: g).rank < IN_SPANISH)
+    fun of(console: String, show: Int, spanish: Boolean = false): List<Game> = lists[console]?.let { if (spanish) it.spanish(show) else it.of(show) }.orEmpty()
 
-    /** Los que se llaman como [q]: primero los que empiezan así, y luego los que más se parecen, según [Sought.rank]. [q] va en mayúsculas y sin acentos, como [Game.key]. */
-    fun search(q: String, max: Int, ok: (Game) -> Boolean = { true }): List<Game> {
+    /**
+     * Los que se llaman como [q]: primero los que empiezan así, y luego los que más se parecen, según [Sought.rank]. [q] va en mayúsculas y sin acentos, como [Game.key].
+     * Los que no son de [first] no se esconden: van detrás. Quien busca un juego por su nombre quiere encontrarlo.
+     */
+    fun search(q: String, max: Int, first: (Game) -> Boolean = { true }): List<Game> {
         if (q.isEmpty()) return emptyList()
         // Se mira el nombre de todas las versiones, que a veces cambia un poco, pero cada juego sale una vez.
-        val out = LinkedHashSet<Game>(); fun add(g: Game) { head(g).let { if (ok(it)) out += it } }
-        // Por orden, los que empiezan igual están juntos.
-        var i = all.binarySearch { if (it.key < q) -1 else 1 }.let { -it - 1 }
-        while (i < all.size && out.size < max && all[i].key.startsWith(q)) add(all[i++])
-        if (out.size >= max) return out.toList()
-        val s = Sought(q); val near = Array(4) { ArrayList<Game>() }
-        for (g in all) { val r = s.rank(g.key); if (r > 0) near[r - 1] += g }
+        val out = LinkedHashSet<Game>(); like(q, null) { out += head(it) }
+        consoleIn(q)?.let { (c, w) -> like(w, c) { out += head(it) } }
+        val (a, b) = out.partition(first); return (a + b).take(max)
+    }
+    private inline fun like(q: String, console: String?, add: (Game) -> Unit) {
+        val s = Sought(q); val near = Array(5) { ArrayList<Game>() }
+        for (g in all) if (console == null || g.console == console) { val r = s.rank(g.key); if (r >= 0) near[r] += g }
+        // Por orden alfabético, sin contar el artículo. Los que solo están en alemán, italiano o japonés, al final.
+        near[0] = near[0].map { g -> Triple(head(g).let { it.remote && foreign(it.rank) }, !s.exact(g.key), unarticled(g.key)) to g }.sortedWith(compareBy({ it.first.first }, { it.first.second }, { it.first.third })).mapTo(ArrayList()) { it.second }
         // Con las palabras sueltas, el nombre más corto es el que menos cosas de más lleva.
-        near[0].sortBy { it.key.length }; near[2].sortBy { it.key.length }
-        for (l in near) for (g in l) { if (out.size >= max) return out.toList(); add(g) }
-        return out.toList()
+        near[1].sortBy { it.key.length }; near[3].sortBy { it.key.length }
+        for (l in near) l.forEach(add)
     }
 }
 

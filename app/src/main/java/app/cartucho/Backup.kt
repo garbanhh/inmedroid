@@ -20,7 +20,7 @@ class Backup : BackupAgent() {
 /** Los archivos que caben en [room], por orden de lo que duele perderlos: ajustes de la app, de cada juego, partidas de los propios juegos y, por último, los huecos y la automática. */
 internal fun kept(files: File, prefs: File, room: Long): List<File> {
     fun inside(f: File) = f.walk().filter { it.isFile && !it.name.endsWith(".tmp") }.sortedBy { it.length() }.toList()
-    val saves = inside(File(files, "saves")); val own = saves.filter { !state(it.name) }.toSet(); var left = room
+    val saves = savesIn(files).map { it.second }.sortedBy { it.length() }; val own = saves.filter { !state(it.name) }.toSet(); var left = room
     return (inside(prefs) + inside(File(files, "ajustes")) + own + (saves - own)).filter { f -> (f.length() <= left).also { if (it) left -= f.length() } }
 }
 /** Una partida guardada por la app (un hueco, su foto o la automática), y no por el juego. */

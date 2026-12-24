@@ -22,6 +22,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D22 La sección se llama Nube]]
 - [[D23 Selección por filas]]
 - [[D33 Un tema con más detalle]]
+- [[D53 Listas dentro de Favoritos]]
 
 ## Emuladores
 - [[D07 Emuladores dentro de la app]]
@@ -43,6 +44,12 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D11 Las listas de carátulas van dentro]]
 - [[D12 La carpeta de juegos solo se lee]]
 - [[D30 Las marcas de los nombres se aprenden]]
+- [[D54 Solo en español]]
+
+## Mantenimiento
+- [[D49 La copia de seguridad en la tarjeta]]
+- [[D51 Solo se quita lo que se puede recuperar]]
+- [[D52 Comprobar sin tocar nada]]
 
 ## Publicación
 - [[D13 Nombre nuevo, identificador de siempre]]
@@ -61,6 +68,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D38 El marco se queda arriba]]
 - [[D39 Se busca por palabras]]
 - [[D43 Quitar un juego y nada más]]
+- [[D50 Pausar sin perder lo bajado]]
 
 ## Rendimiento
 - [[D26 La biblioteca repartida de antemano]]

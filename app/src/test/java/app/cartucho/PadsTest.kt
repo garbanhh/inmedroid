@@ -5,6 +5,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PadsTest {
+    @Test fun mandoQueSeDesconecta() {
+        val h = Hands(); h.used(7, 0, true); assertTrue(h.lost(7, 500_000)); assertTrue(h.away); assertFalse(h.lost(7, 500_001)); assertFalse(h.lost(9, 1))
+        // Dos jugadores: que se vaya cualquiera para el juego. Pero uno olvidado, que se apaga solo mientras se juega con la consola, no.
+        h.used(1, 1000, true); h.used(2, 2000, true); assertTrue(h.lost(1, 3000)); h.used(3, 4000, true); h.used(0, 600_000, false); assertFalse(h.lost(3, 600_001)); assertFalse(h.lost(0, 600_002))
+    }
+
     @Test fun `el primer mando que aprieta es el jugador 1, tenga el numero que tenga`() {
         val p = Pads(false)
         assertNull(p.port("fantasma", false)) // Está conectado, pero nadie lo toca.

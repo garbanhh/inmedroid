@@ -17,7 +17,7 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
 
     /** [known]: los juegos que ya se conocían, por su dirección, para no volver a prepararlos. */
     suspend fun scan(known: Map<String, Game> = emptyMap()): List<Game> = coroutineScope {
-        bytes = 0; val games = ArrayList<Game>(maxOf(known.size, 16)); val lists = ArrayList<Pair<String, Uri>>() // Cada .m3u: su identificador y su dirección.
+        bytes = 0; val halves = ArrayList<Pair<Uri, Long>>(); val games = ArrayList<Game>(maxOf(known.size, 16)); val lists = ArrayList<Pair<String, Uri>>() // Cada .m3u: su identificador y su dirección.
         // Todas las direcciones empiezan igual; construirlas una a una con Android es mucho más lento.
         val start = DC.buildDocumentUriUsingTree(tree, "x").toString().dropLast(1)
         val root = DC.getTreeDocumentId(tree)
@@ -28,8 +28,9 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
             // Varias carpetas a la vez: casi todo el tiempo se va en esperar a Android.
             val found = level.map { (id, _) -> async(READERS) { children(id) } }.awaitAll()
             level.forEachIndexed { i, (_, inside) -> for (d in found[i]) {
-                if (d.dir) { if (depth < 5 && !d.name.startsWith(".") && !d.name.equals("BIOS", true)) next += d.id to (Classifier.folder(d.name) ?: inside); continue }
+                if (d.dir) { if (depth < 5 && !d.name.startsWith(".") && !d.name.equals("BIOS", true) && d.name != BACKUPS) next += d.id to (Classifier.folder(d.name) ?: inside); continue }
                 if (d.name.substringAfterLast('.').lowercase() !in EXTRAS) bytes += d.size
+                if (d.name.endsWith(COMING)) halves += DC.buildDocumentUriUsingTree(tree, d.id) to d.size
                 val c = Classifier.file(d.name, inside) ?: continue; val u = start + Uri.encode(d.id)
                 games += known[u]?.takeIf { it.console == c.id && it.file == d.name } ?: Game(c.id, Classifier.title(d.name, c.id), u, d.name)
                 if (d.name.endsWith(".m3u", true)) lists += d.id to Uri.parse(u)
@@ -37,10 +38,14 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
             if (next.isEmpty()) break
             level = next
         }
+        this@Library.halves = halves
         // Un juego de varios discos sale una sola vez: se esconden los discos que nombra su lista.
         val parts = lists.flatMap { (id, u) -> runCatching { sheetFiles("a.m3u", cr.openInputStream(u)!!.bufferedReader().use { it.readText() }) }.getOrDefault(emptyList()).flatMap { pathsOf(id, it) } }.toHashSet()
         (if (parts.isEmpty()) games else games.filter { Uri.decode(it.uri.removePrefix(start)).lowercase() !in parts }).sortedWith(ORDER)
     }
+
+    /** Descargas que se quedaron a medias: su dirección y lo que ocupan. */
+    var halves: List<Pair<Uri, Long>> = emptyList(); private set
 
     /** Busca archivos a partir de la carpeta de un juego, siguiendo rutas como «../discos/juego.chd». */
     class Near(private val cr: ContentResolver, private val game: Uri) {
@@ -70,6 +75,15 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
         children(root).find { it.dir && Classifier.folder(it.name) == c }?.let { return DC.buildDocumentUriUsingTree(tree, it.id) }
         return DC.createDocument(cr, DC.buildDocumentUriUsingTree(tree, root), DC.Document.MIME_TYPE_DIR, c.folder) ?: error("No se pudo crear la carpeta")
     }
+
+    /** Una carpeta de la app, junto a las de los juegos; null si no está y no se ha pedido crearla con [make]. */
+    fun box(name: String, make: Boolean): Uri? {
+        val root = DC.getTreeDocumentId(tree)
+        children(root).find { it.dir && it.name == name }?.let { return DC.buildDocumentUriUsingTree(tree, it.id) }
+        return if (make) DC.createDocument(cr, DC.buildDocumentUriUsingTree(tree, root), DC.Document.MIME_TYPE_DIR, name) else null
+    }
+    /** Los archivos de una carpeta, con su dirección. */
+    fun docs(dir: Uri): List<Pair<Uri, Doc>> = children(DC.getDocumentId(dir)).filter { !it.dir }.map { DC.buildDocumentUriUsingTree(tree, it.id) to it }
 
     /** Los archivos que hay en una carpeta, por su nombre en minúsculas. */
     fun inside(dir: Uri): Map<String, Uri> = children(DC.getDocumentId(dir)).associate { it.name.lowercase() to DC.buildDocumentUriUsingTree(tree, it.id) }
@@ -110,6 +124,18 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
         fun parts(cr: ContentResolver, game: Uri): List<Uri> {
             val n = DC.getDocumentId(game).substringAfterLast('/'); if (n.substringAfterLast('.').lowercase() !in SHEETS) return emptyList()
             val near = Near(cr, game); return sheetFiles(n, cr.openInputStream(game)!!.bufferedReader().use { it.readText() }).mapNotNull { near.find(near.start, it)?.first }
+        }
+
+        /** Los archivos que nombra un juego en varios archivos y que no están, también los de los discos de una lista. */
+        fun lost(cr: ContentResolver, game: Uri): List<String> {
+            val near = Near(cr, game); val out = ArrayList<String>()
+            fun look(u: Uri, name: String, from: List<String>, deep: Int) {
+                for (x in sheetFiles(name, cr.openInputStream(u)!!.bufferedReader().use { it.readText() })) {
+                    val (v, at) = near.find(from, x) ?: run { out += baseName(x); null } ?: continue
+                    if (deep < 2 && x.substringAfterLast('.').lowercase() in SHEETS) look(v, baseName(x), at, deep + 1)
+                }
+            }
+            look(game, DC.getDocumentId(game).substringAfterLast('/'), near.start, 0); return out
         }
 
         /** Contenido de la carpeta BIOS, si existe junto a las de los juegos. */
