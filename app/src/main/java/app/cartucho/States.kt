@@ -44,14 +44,15 @@ internal fun readState(f: File): ByteArray {
  * Lo que el juego le cuenta al launcher en «partida.txt», porque son dos procesos: cómo va ([how]), con qué nombre se guarda ([id], «consola/archivo»),
  * dónde está ([uri]) y cuándo se empezó a ver ([began]; 0 si aún no se ha visto nada).
  */
-internal class Mark(val how: String, val id: String = "", val uri: String = "", val began: Long = 0) {
+/** [began] es cuándo se vio el juego por primera vez, y [ms], lo que se lleva jugado desde entonces. */
+internal class Mark(val how: String, val id: String = "", val uri: String = "", val began: Long = 0, val ms: Long = 0) {
     /** Se escribe encima, sin vaciarlo antes: así cabe también con la memoria llena, y quien lo lea a la vez no lo encuentra en blanco. */
     fun write(f: File) = runCatching {
-        val b = "$how\n$id\n$uri\n$began\n".toByteArray(); RandomAccessFile(f, "rw").use { it.write(b); it.setLength(b.size.toLong()) }
+        val b = "$how\n$id\n$uri\n$began\n$ms\n".toByteArray(); RandomAccessFile(f, "rw").use { it.write(b); it.setLength(b.size.toLong()) }
     }.isSuccess
 
     companion object {
-        fun read(f: File): Mark = runCatching { f.readLines() }.getOrDefault(emptyList()).let { l -> Mark(l.getOrElse(0) { "" }, l.getOrElse(1) { "" }, l.getOrElse(2) { "" }, l.getOrNull(3)?.toLongOrNull() ?: 0) }
+        fun read(f: File): Mark = runCatching { f.readLines() }.getOrDefault(emptyList()).let { l -> Mark(l.getOrElse(0) { "" }, l.getOrElse(1) { "" }, l.getOrElse(2) { "" }, l.getOrNull(3)?.toLongOrNull() ?: 0, l.getOrNull(4)?.toLongOrNull() ?: 0) }
     }
 }
 

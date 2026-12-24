@@ -35,7 +35,7 @@ El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se
 Todas las listas van en el orden de `Library.ORDER`.
 
 ## Un juego que cambia de sitio
-Los favoritos, las listas y lo jugado se apuntan con la dirección del juego, y al moverlo a otra carpeta cambia. Después de cada lectura, los que ya no están donde estaban se buscan entre los que hay (`follow`, en `Follow.kt`): el de la misma consola y el mismo nombre se queda con todo, y si hay varios, el de la carpeta más parecida.
+Los favoritos, las listas y lo jugado se apuntan con la dirección del juego, y al moverlo a otra carpeta cambia. Después de cada lectura, los que ya no están donde estaban se buscan entre los que hay (`follow`, en `Follow.kt`): el de la misma consola y el mismo nombre se queda con todo. Si hay varios, tiene que ser uno de los que acaban de aparecer: una copia que ya estaba antes no es el juego que se ha movido. De los que queden, el de la carpeta más parecida.
 
 Hay muchos `disc.gdi`, cada uno en su carpeta: con esos el nombre no basta. Vale si la carpeta se llama igual, o si ha desaparecido uno solo y ha aparecido otro. Lo que no se encuentra se deja apuntado como estaba: puede que solo falte la tarjeta.
 

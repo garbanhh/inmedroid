@@ -9,7 +9,9 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -32,6 +34,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var root: Root
     private var started = false
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         // Android puede abrir otra copia al usarlo como pantalla principal: solo se queda la última.
@@ -45,7 +48,7 @@ class MainActivity : ComponentActivity() {
             override fun play(i: Intent): Boolean { var ok = false; attempt("No se puede abrir este juego") { startActivity(i); ok = true }; return ok }
             override fun askHome(i: Intent) = attempt("Esta consola no deja cambiar la pantalla principal") { asker.launch(i) }
         })
-        root = Root(this).apply { isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false; addView(ComposeView(context).apply { setContent { androidx.compose.foundation.layout.Box {
+        root = Root(this).apply { isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false; addView(ComposeView(context).apply { setParentCompositionContext(createLifecycleAwareWindowRecomposer(Motion(context) { app.option("motion") == 1 }, lifecycle)); setContent { androidx.compose.foundation.layout.Box {
             Ui(app)
             // Entre prueba y prueba el juego se cierra: aquí se sigue viendo la misma pantalla, con cualquier tema.
             app.tuning?.let { g -> TuneScreen(CONSOLES.first { it.id == g.console }, g.title, Tune.Run("Abriendo el juego otra vez", app.tuneStep), emptyList(), 0, {}, app::stopTuning) }
@@ -88,6 +91,8 @@ class MainActivity : ComponentActivity() {
         root.postDelayed({ if (hasWindowFocus()) fullScreen() }, 500)
     }
 
+    // Es la función de siempre de Android. Lint avisa porque androidx la marca como suya, pero no hay otra manera de recoger los botones aquí.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(e: KeyEvent) = handle(e) || super.dispatchKeyEvent(e)
 
     private fun handle(e: KeyEvent): Boolean {

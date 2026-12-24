@@ -42,5 +42,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.22 Diez consolas más]] | 24-12-2026 | De 18 consolas a 28, con Atari, NEC, SNK y Bandai, y los juegos de Satellaview |
 | [[v0.23 Panel de datos]] | 24-12-2026 | Un panel encima del juego con cómo va la consola, que se pone y se quita jugando |
 | [[v0.24 Tus partidas a salvo]] | 24-12-2026 | Copia de seguridad, pantalla de descargas, espacio, «Comprobar mi consola», listas propias y un buscador que encuentra |
+| [[v0.25 Todo o nada]] | 24-12-2026 | Recuperar una copia ya no se queda a medias, tiempo de juego, letra grande, mucho contraste, y avisa de emuladores dañados y juegos repetidos |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

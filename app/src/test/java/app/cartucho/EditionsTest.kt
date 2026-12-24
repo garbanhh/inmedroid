@@ -11,7 +11,7 @@ class EditionsTest {
 
     @Test fun elIdioma() {
         check("Juego (Spain).zip", "ES", "Español"); check("Juego (S).zip", "ES", "Español"); check("Juego (ES).iso", "ES", "Español", "psp"); check("Juego (SP).iso", "ES", "Español", "psp")
-        check("Juego (Europe) (En,Fr,De,Es,It).zip", "ES", "Español y 4 idiomas más"); check("Juego (Europe) (En,Es).zip", "ES", "Español e inglés".replace(" e ", " y ")); check("Juego (EU) (ES - IT).iso", "ES", "Español y italiano".replace(" y i", " y i"), "psp")
+        check("Juego (Europe) (En,Fr,De,Es,It).zip", "ES", "Español y 4 idiomas más"); check("Juego (Europe) (En,Es).zip", "ES", "Español e inglés"); check("Juego (EU) (ES - IT).iso", "ES", "Español e italiano", "psp")
         check("Juego (France).zip", "FR", "Francia"); check("Juego (F).zip", "FR", "Francia"); check("Juego (FR).iso", "FR", "Francia", "psp"); check("Juego (G).zip", "DE", "Alemania"); check("Juego (EU) (GE).iso", "EU", "Europa", "psp")
         check("Juego (USA).zip", "US", "Estados Unidos"); check("Juego (U) [!].zip", "US", "Estados Unidos"); check("Juego (Japan).zip", "JP", "Japón"); check("Juego (J).zip", "JP", "Japón"); check("Juego (USA, Europe).zip", "EU", "Europa y Estados Unidos")
         check("Juego (World).zip", "W", "Todo el mundo"); check("Juego.zip", "?", "Idioma desconocido"); check("Juego (E) (M5).zip", "EU", "Europa"); assertEquals("5 idiomas, no dice cuáles", of("Juego (E) (M5).zip").about)

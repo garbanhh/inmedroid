@@ -96,16 +96,16 @@ private fun App.lead(): Console? = when {
     val look = remember(app) {
         fun tone(brand: (Brand) -> Long, console: (Console) -> Long) = Color(app.lead()?.let(console) ?: brand(BRANDS[app.brand]))
         fun tint() = app.lead().let { vivid(it?.color ?: BRANDS[app.brand].color) }
-        fun pick(light: Color, tinted: () -> Color, night: Color) = { when (app.option("look")) { 1 -> light; 2 -> tinted(); else -> night } }
-        Look(pick(Color(0xFFF1EEE7), { mix(tint(), Color.Black, .58f) }, Color(0xFF0F0F10)), pick(Ink, { Color.White }, Color.White), pick(Color.White, { Color(0x47000000) }, Color(0xFF232326)), pick(Color(0xFF5F5A52), { Color(0xCCFFFFFF) }, Color(0xFFA9A9AE)),
+        fun pick(light: Color, tinted: () -> Color, night: Color, sharp: Color) = { when (app.option("look")) { 1 -> light; 2 -> tinted(); 3 -> sharp; else -> night } }
+        Look(pick(Color(0xFFF1EEE7), { mix(tint(), Color.Black, .58f) }, Color(0xFF0F0F10), Color.Black), pick(Ink, { Color.White }, Color.White, Color.White), pick(Color.White, { Color(0x47000000) }, Color(0xFF232326), Color(0xFF0E0E10)), pick(Color(0xFF5F5A52), { Color(0xCCFFFFFF) }, Color(0xFFA9A9AE), Color(0xFFE6E6EA)),
             { when (app.option("accent")) { 1 -> Color(0xFF7A4BD1); 2 -> Color(0xFF2F6FD6); 3 -> Color(0xFF23855A); 4 -> Color(0xFFC2611A); 5 -> Color(0xFFC03445); else -> tone(Brand::color, Console::color) } }, { tone(Brand::dark, Console::dark) },
-            pick(Color.White, { Color(0x33000000) }, Color(0xFF2D2D31)), pick(Color(0x211D1A16), { Color(0x2EFFFFFF) }, Color(0x17FFFFFF)), true)
+            pick(Color.White, { Color(0x33000000) }, Color(0xFF2D2D31), Color(0xFF141417)), pick(Color(0x211D1A16), { Color(0x2EFFFFFF) }, Color(0x17FFFFFF), Color(0x8CFFFFFF)), true, { app.option("look") == 3 })
     }
     val tint by remember(app) { derivedStateOf { vivid(app.lead()?.color ?: BRANDS[app.brand].color) } }
     val hue = animateColorAsState(tint, tween(280), label = "color")
     val ctx = LocalContext.current; val ring = remember { Ring() }
     LaunchedEffect(app.loaded) { if (app.loaded) { delay(600); warmBrand(app, app.brand, ctx); CONSOLES.forEach { Photos.load(ctx, it.id, 8) } } }
-    CompositionLocalProvider(LocalLook provides look, LocalHue provides hue, LocalRing provides ring, LocalReal provides LocalDensity.current) {
+    CompositionLocalProvider(LocalLook provides look, LocalHue provides hue, LocalRing provides ring, LocalReal provides LocalDensity.current, LocalGrowth provides if (app.option("text") == 1) GROWTH_RICH else 0f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Back(hue)
             Box(Modifier.fillMaxSize().displayCutoutPadding()) { BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -126,7 +126,7 @@ private fun App.lead(): Console? = when {
     val l = LocalLook.current; val w = constraints.maxWidth; val h = constraints.maxHeight
     val glow = remember { Backdrop.glow() }; val pads = remember(w, h) { Backdrop.pads(w, h, minOf(w / 640f, h / 480f)) }
     Canvas(Modifier.fillMaxSize()) {
-        drawRect(l.bg)
+        drawRect(l.bg); if (l.sharp) return@Canvas
         drawImage(glow, dstSize = IntSize(w, h), colorFilter = ColorFilter.tint(hue.value), filterQuality = FilterQuality.Low)
         drawImage(pads, colorFilter = ColorFilter.tint(l.fg), alpha = if (l.fg == Ink) .05f else .035f)
     }
@@ -185,7 +185,7 @@ private val TAB_ICONS = mapOf(Screen.HOME to "home", Screen.CONSOLES to "pad", S
 
 @Composable private fun RowScope.Head(app: App) {
     val l = LocalLook.current; val d = app.device; val p = page(app)
-    if (p.tab != null) Tabs(app, p, Modifier.weight(1f)) else Row(Modifier.weight(1f).padding(start = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    if (p.tab != null) Modifier.weight(1f).let { Steady { Tabs(app, p, it) } } else Row(Modifier.weight(1f).padding(start = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         when (p) {
             Screen.GAME, Screen.LIBRARY, Screen.EMPTY, Screen.EMU, Screen.OPTIONS -> Toy(app.console.id, Modifier.size(52.dp, 39.dp), 2)
             Screen.SEARCH -> Icon(if (app.label == null) "search" else "list", l.fg, 24.dp); Screen.APP -> Icon("games", l.fg, 24.dp); Screen.COVER -> Icon("image", l.fg, 24.dp); Screen.VERSIONS -> Icon("cards", l.fg, 24.dp)
@@ -253,7 +253,7 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag
     }.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Hour()
         Middle(app, hints.size > 3, Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { hints.forEach { (k, t) -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Cap(k); T(t, size = 17.sp, w = FontWeight.Bold) } } }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { hints.forEach { (k, t) -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Cap(k); Steady(hints.size > 3) { T(t, size = 17.sp, w = FontWeight.Bold) } } } }
     }
 }
 
@@ -366,7 +366,7 @@ private fun App.ringed() = if (screen == Screen.QUICK) "q/$sel" else sel
         } }
     }) {
         if (!on.value || app.roll != null) return@Canvas
-        val g = 12.dp.toPx(); val b = Size(size.width - 2 * g, size.height - 2 * g); val o = Offset(g, g); val c = if (white.value) Color.White else l.fg; val k = 3.5.dp.toPx()
+        val g = 12.dp.toPx(); val b = Size(size.width - 2 * g, size.height - 2 * g); val o = Offset(g, g); val c = if (l.sharp) l.mark else if (white.value) Color.White else l.fg; val k = (if (l.sharp) 5 else 3.5f).toFloat() * 1.dp.toPx()
         // El resplandor son unas cuantas rayas cada vez más leves: difuminar de verdad gastaría mucho.
         for (i in 1..4) { val g = i * 2.4.dp.toPx(); drawRoundRect(hue.value.copy(alpha = .3f / i), Offset(o.x - g + k / 2, o.y - g + k / 2), Size(b.width + 2 * g - k, b.height + 2 * g - k), CornerRadius(r.value.toPx() + g), Stroke(2.6.dp.toPx())) }
         drawRoundRect(c, Offset(o.x + k / 2, o.y + k / 2), Size(b.width - k, b.height - k), CornerRadius(r.value.toPx() - k / 2), Stroke(k))
@@ -398,12 +398,13 @@ private val RECT = androidx.compose.animation.core.TwoWayConverter<Rect, Animati
 /** El panel de color: una pieza del plástico de esa consola o marca, con sus relieves y los cantos a la luz. */
 @Composable internal fun Shell(id: String, m: Modifier = Modifier, r: Dp = 24.dp, c: () -> Color = LocalHue.current::value, under: DrawScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
     var size by remember { mutableStateOf(IntSize.Zero) }; var relief by remember { mutableStateOf<Pair<String, ImageBitmap>?>(null) }
-    var rim by remember { mutableStateOf<ImageBitmap?>(null) }; val unit = LocalDensity.current
+    var rim by remember { mutableStateOf<ImageBitmap?>(null) }; val unit = LocalDensity.current; val look = LocalLook.current
     LaunchedEffect(id, size) { if (size.width > 0) { val w = minOf(size.width, 900); relief = id to Reliefs.load(id, w, size.height * w / size.width) } }
     LaunchedEffect(size) { if (size.width > 0) rim = with(unit) { Reliefs.rim(size.width, size.height, r.toPx(), 1.dp.toPx()) } }
     Box(m.onSizeChanged { size = it }.clip(RoundedCornerShape(r)).drawBehind {
         val x = c(); drawRect(Brush.verticalGradient(0f to edge(x, Color.White, .1f), .42f to x, 1f to edge(x, Color.Black, .48f)))
         under(); relief?.let { (of, b) -> if (of == id) drawImage(b, dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.Low) }
+        if (look.sharp) drawRect(look.shade)
     }.drawWithContent { drawContent(); rim?.let { drawImage(it) } }, content = content)
 }
 

@@ -28,6 +28,9 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Al usar el buscador no salía «Los Simpsons», y estaba en el puesto 31. → [[D39 Se busca por palabras]]
 - Al probarla salieron varios fallos de antes, entre ellos juegos de Arcade que perdían su nombre. → [[Problemas y soluciones]]
 - Publicada la 0.24 y comprobada la actualización desde la 0.23.
+- Una segunda revisión, hecha con otra herramienta, encuentra ocho fallos. Comprobados uno a uno, los ocho son ciertos, y siete son de la 0.24. Arreglados en la [[v0.25 Todo o nada]]. → [[D55 Recuperar es todo o nada]]
+- Terminado lo que quedaba de la primera revisión, en esa misma versión: tiempo de juego, letra grande, contraste, sin animaciones, emuladores dañados y juegos repetidos. → [[D56 El tiempo de juego]], [[D57 Que se lea bien]], [[D52 Comprobar sin tocar nada]]
+- Los archivos de código más grandes, repartidos. Y preparadas las pruebas que hará GitHub con cada cambio. → [[Mapa del código]], [[D58 Lo que se prueba solo]]
 
 ## 23 de diciembre de 2026
 - [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.

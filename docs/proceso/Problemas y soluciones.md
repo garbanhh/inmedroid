@@ -67,6 +67,14 @@ Antes de investigar algo raro, mira si está aquí.
 | En una lista, lo que aparecía arriba no se veía | Al añadir líneas, la lista se queda donde estaba y las nuevas quedan fuera | Vuelve a colocarse en lo marcado cuando cambian sus líneas (`Lines`) |
 | En 640×480, «2 instalados y 494 en la nube» salía cortado en casi todas las consolas del Clásico | Con el nombre de la consola en grande no quedaba alto para dos líneas | El nombre, algo más pequeño en pantallas estrechas |
 | Al fallar un emulador, algunas veces se acababa en el escritorio de Android en vez de en Inmedroid | Android cierra el juego que falla y, si el proceso ya ha muerto, también la pantalla de debajo. Depende de quién llegue antes, así que unas veces pasaba y otras no | El proceso termina él solo, y Android no lo trata como un fallo: [[Puente]] |
+| Al recuperar una copia, si se cortaba quedaban unas partidas de la copia y otras de antes | Los archivos se cambiaban uno a uno mientras se leía | Se prepara todo aparte y se pone de golpe: [[D55 Recuperar es todo o nada]] |
+| Podía volver una partida automática vieja teniendo progreso más nuevo | Solo se comparaban los archivos que se llamaban igual | Se mira la partida entera y cuándo se jugó (`compare`, en `Copies.kt`) |
+| «Comprobar mi consola» daba por buena una copia estropeada | Solo leía el principio | La lee entera |
+| Limpiar los restos podía borrar un archivo ajeno | Se reconocían por cómo acaba el nombre | La app apunta los que empieza (`Drafts`) |
+| Un `.cue` vacío no salía como dañado | No nombra ninguna pista, así que no faltaba ninguna | Si no nombra nada, está vacío |
+| Al mover un juego del que había otra copia, el corazón se iba a la otra | Entre varios se elegía por la carpeta, sin mirar cuál acababa de aparecer | Primero, los que acaban de aparecer (`follow`) |
+| El botón «Ver consolas» salía en blanco en el Clásico a 640×480 | El texto de encima se quedaba con el sitio y al botón no le quedaba alto para el suyo | El botón se mide primero, y la explicación se acorta |
+| Una partida no contaba si Android cerraba Inmedroid mientras se jugaba | Al volver, se buscaba el juego en una lista que aún no se había leído | Se apunta por su dirección, sin esperar a la lista: [[D56 El tiempo de juego]] |
 
 ## Carátulas
 | Qué pasaba | Causa | Solución |
@@ -107,6 +115,7 @@ Antes de investigar algo raro, mira si está aquí.
 | La consola virtual se cierra | Añadirle una tarjeta SD falsa |
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |
 | En la consola virtual todos los juegos salen «va lento», y «Optimizar» dice que sobra fuerza | A veces la pantalla simulada solo enseña 30 imágenes por segundo, con cualquier emulador. Antes de culpar a uno se compara con otra consola |
+| Todo tarda en salir diez veces más, con cualquier versión | Un proceso gráfico de la consola virtual (`graphics.allocator`) se queda al 100 %. Se ve con `top`. Reiniciarla por dentro no basta: se apaga y se enciende |
 | Medidas sin sentido | El ordenador estaba compilando a la vez. Se repiten |
 | Todo va tres veces más lento, también lo que no se ha tocado | La consola virtual lleva horas encendida. Se apaga, se enciende y se mide otra vez |
 | Ajustes de la app vacíos después de cambiar una opción desde fuera dos veces seguidas | Se borraba la línea entera del archivo, y con ella el cierre. Se cambia solo la opción |

@@ -23,6 +23,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D23 Selección por filas]]
 - [[D33 Un tema con más detalle]]
 - [[D53 Listas dentro de Favoritos]]
+- [[D57 Que se lea bien]]
 
 ## Emuladores
 - [[D07 Emuladores dentro de la app]]
@@ -45,9 +46,11 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D12 La carpeta de juegos solo se lee]]
 - [[D30 Las marcas de los nombres se aprenden]]
 - [[D54 Solo en español]]
+- [[D56 El tiempo de juego]]
 
 ## Mantenimiento
 - [[D49 La copia de seguridad en la tarjeta]]
+- [[D55 Recuperar es todo o nada]]
 - [[D51 Solo se quita lo que se puede recuperar]]
 - [[D52 Comprobar sin tocar nada]]
 
@@ -80,3 +83,4 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 
 ## Trabajo
 - [[D24 Documentar en docs con enlaces]]
+- [[D58 Lo que se prueba solo]]

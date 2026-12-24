@@ -10,6 +10,10 @@ actualizada: 2026-12-24
 ## Las automáticas
 `gradle testDebugUnitTest`. Cubren lo que decide sin pantalla: reconocer juegos y temas, emparejar nombres, mezclar la nube, qué grupos salen, leer la clave, versiones de la app y de los juegos (`EditionsTest.kt`), mandos, joystick derecho y marcas. `IndexTest.kt` compara cada atajo para bibliotecas grandes con la forma lenta de hacerlo.
 
+GitHub las pasa solas con cada cambio, junto con las notas, el repaso de Android (`gradle lintDebug`) y la compilación: [[D58 Lo que se prueba solo]]. Aquí también se hacen antes de subir nada.
+
+Para ver si algo depende de este ordenador, se copia el código a otra carpeta y se compila con `-Duser.home=<otra carpeta vacía>`: no encuentra ni la firma ni lo ya compilado.
+
 `OptionsTest.kt` compara cada ajuste del menú con los que tienen de verdad los emuladores para ARM: que exista, que sus valores sean esos y que el de fábrica coincida. La lista está en `app/src/test/resources/opciones.txt` y se renueva así, con los emuladores descargados en una carpeta:
 
     node herramientas/opciones.js <carpeta> app/src/test/resources/opciones.txt
@@ -36,6 +40,12 @@ Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
 
 ## Cambiar el tamaño de letra con la app abierta
 `settings put system font_scale 1.3`, y después `1.0`. La app tiene que seguir delante.
+
+## Para ver mejor
+Cada pantalla nueva se mira también con **letra grande**, con **mucho contraste** y sin animaciones, a 640×480. Ninguna palabra puede quedar cortada. Si no cabe, esa parte va dentro de `Steady`, que la deja con la letra normal.
+
+## El tiempo de juego
+Se mira en `files/partida.txt`, la última línea, en milisegundos. Hay que ver que con el menú abierto no sube, que al matar solo el launcher se cuenta igual al volver, y que al reabrir el juego por un ajuste sigue siendo una partida.
 
 ## Juegos de varios discos
 Que el menú diga «2 de 2» no basta: hay que mirar qué archivo tiene abierto el emulador. Se cambia de disco, se sale, se vuelve, y otra vez se mira:
@@ -115,9 +125,16 @@ Se llena del todo (`fallocate` y después `dd` hasta que falle) y se prueba a gu
 - **Ida y vuelta:** se guarda, se cambian las partidas y se recupera. La huella de los archivos tiene que ser la misma.
 - **En una consola «nueva»:** con la app parada se quitan de `cartucho.xml` la carpeta y lo jugado, y se abre. Al elegir la carpeta avisa de que hay una copia. **Antes, copia de ese archivo.**
 - **Dañada:** se corta un `.zip` a la mitad. Tiene que salir en rojo y no cambiar nada.
+- **Dañada por dentro:** se cambia un byte de los datos, no del final. Hay que comprobar que lo guardado cambia de verdad: en una tarjeta de memoria casi vacía, un byte distinto puede dar lo mismo al descomprimir, y entonces la copia está bien.
+- **Cortada al recuperar:** con 1.500 archivos y uno de 60 MB, se mata la app al aparecer `recuperando/nuevo` y, otra vez, al aparecer `recuperando/listo.txt`. En la primera no cambia nada; en la segunda, al abrirla están todos los de la copia.
+- **Más nueva en otro archivo:** en la copia, la partida automática; en la consola, solo la memoria del juego, posterior. Tiene que preguntar.
 
 ## «Comprobar mi consola»
 Se ponen a propósito un `.zip` cortado, uno que por dentro es otra cosa, un archivo vacío, un `.cue` sin su pista, un disco 1 sin el 2, un resto `.descargando` y una BIOS quitada. Tienen que salir los siete, y ninguno más. Lo que decide es `faultOf`, que se prueba sin consola en `CheckupTest.kt`.
+
+Un emulador se daña con `dd` cambiando un byte, y otro cortándolo. «Repararlo» se prueba sin internet, y no puede tocar nada, y con internet. Un juego se copia dos veces, una tal cual y otra con unas letras cambiadas: solo sale la primera.
+
+También se deja un archivo ajeno acabado en `.descargando`: no tiene que salir, y al acabar tiene que seguir ahí.
 
 ## Que no quede nada a medias
 - **Sin sitio:** `fallocate -l 3000M /data/local/tmp/relleno` llena la memoria sin tardar. Se borra al acabar. El tamaño del archivo engaña: hay que mirar lo que ocupa, con `ls -s`.

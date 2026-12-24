@@ -64,23 +64,24 @@ class Index(val here: List<Game> = emptyList(), val all: List<Game> = here, priv
 
     /**
      * Los que se llaman como [q]: primero los que empiezan así, y luego los que más se parecen, según [Sought.rank]. [q] va en mayúsculas y sin acentos, como [Game.key].
+     * Si dice una consola, «Mario NES», van delante los de esa consola, menos si hay un juego que empieza justo así, como «Mario Kart DS».
      * Los que no son de [first] no se esconden: van detrás. Quien busca un juego por su nombre quiere encontrarlo.
      */
     fun search(q: String, max: Int, first: (Game) -> Boolean = { true }): List<Game> {
         if (q.isEmpty()) return emptyList()
         // Se mira el nombre de todas las versiones, que a veces cambia un poco, pero cada juego sale una vez.
-        val out = LinkedHashSet<Game>(); like(q, null) { out += head(it) }
-        consoleIn(q)?.let { (c, w) -> like(w, c) { out += head(it) } }
+        val out = LinkedHashSet<Game>(); val rest = ArrayList<Game>(); val c = consoleIn(q); like(q, null) { r, g -> if (c == null || r == 0) out += head(g) else rest += g }
+        if (c != null) { like(c.second, c.first) { _, g -> out += head(g) }; rest.forEach { out += head(it) } }
         val (a, b) = out.partition(first); return (a + b).take(max)
     }
-    private inline fun like(q: String, console: String?, add: (Game) -> Unit) {
+    private inline fun like(q: String, console: String?, add: (Int, Game) -> Unit) {
         val s = Sought(q); val near = Array(5) { ArrayList<Game>() }
         for (g in all) if (console == null || g.console == console) { val r = s.rank(g.key); if (r >= 0) near[r] += g }
         // Por orden alfabético, sin contar el artículo. Los que solo están en alemán, italiano o japonés, al final.
         near[0] = near[0].map { g -> Triple(head(g).let { it.remote && foreign(it.rank) }, !s.exact(g.key), unarticled(g.key)) to g }.sortedWith(compareBy({ it.first.first }, { it.first.second }, { it.first.third })).mapTo(ArrayList()) { it.second }
         // Con las palabras sueltas, el nombre más corto es el que menos cosas de más lleva.
         near[1].sortBy { it.key.length }; near[3].sortBy { it.key.length }
-        for (l in near) l.forEach(add)
+        near.forEachIndexed { r, l -> l.forEach { add(r, it) } }
     }
 }
 

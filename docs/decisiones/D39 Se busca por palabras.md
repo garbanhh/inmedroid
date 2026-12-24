@@ -22,7 +22,7 @@ Con 1.500 juegos al azar de una biblioteca de verdad, escritos sin guiones ni pa
 - **Con palabras de más** que mucha gente pone o quita: «the», «de», «edición», «versión»…
 
 - **Sin el artículo del principio:** «Simpsons» y «Los Simpsons» son lo mismo, también en inglés, francés, alemán e italiano.
-- **Con el nombre de la consola,** delante o detrás: «Simpsons PSP» busca «Simpsons» solo en PSP.
+- **Con el nombre de la consola,** delante o detrás: «Simpsons PSP» busca «Simpsons» en PSP. Esos van delante. Si hay un juego que empieza justo así, como «Mario Kart DS», ese es el primero.
 
 ## En qué orden salen
 1. Los que empiezan igual que lo escrito, sin contar el artículo. Los que solo están en alemán, italiano o japonés van detrás.
@@ -39,6 +39,9 @@ Lo hace `Sought`, en `Names.kt`. Lo usa también el buscador de carátulas por n
 En la [[v0.23 Panel de datos]] se buscó «Simpsons» para encontrar el de PSP. Se llama «**Los** Simpsons - El Videojuego», así que empezaba por «Los» y quedaba en el **puesto 31**, detrás de versiones en alemán, francés e italiano. Con «Simpson», en el 36. Quien lo buscaba lo dio por perdido. Ahora sale el **2** con las dos.
 
 Además, justo después de actualizar la app, la lista de la nube tarda unos segundos en estar preparada. Mientras tanto el buscador decía «No hay ningún juego con ese nombre», y no era verdad. Ahora dice que la está preparando y que, si el juego está, saldrá solo.
+
+## «Mario NES» enseñaba uno de Game Boy Advance
+Ese juego lleva «NES» en su nombre («Classic NES Series - Super Mario Bros.»), y lo escrito se buscaba primero como nombre y después como consola. Desde la [[v0.25 Todo o nada]] es al revés. El otro no se esconde: va detrás.
 
 ## La lista de resultados
 - **El nombre ocupa dos líneas.** Antes se cortaba en «Pokemon - Edi…», y todos parecían el mismo.

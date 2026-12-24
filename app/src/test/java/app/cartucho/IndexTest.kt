@@ -140,6 +140,16 @@ class IndexTest {
         assertEquals("SIMPSONS", unarticled("LOS SIMPSONS")); assertEquals("LOS", unarticled("LOS")); assertEquals("LEMMINGS", unarticled("LEMMINGS"))
     }
 
+    @Test fun laConsolaQueSeEscribeVaDelante() {
+        fun g(id: String, file: String) = Game(id, Classifier.title(file, id), "content://x/$id/$file", file)
+        val x = Index(listOf(g("nes", "Super Mario Bros. (USA).nes"), g("gba", "Classic NES Series - Super Mario Bros. (USA).gba"), g("nds", "Mario Kart DS (Europe).nds"), g("nds", "Mario Party DS (Europe).nds"), g("gba", "Mario Kart - Super Circuit (Europe).gba")).sortedWith(Library.ORDER))
+        fun found(q: String) = x.search(q, 200).map { it.console + " " + it.title.substringBefore(" (") }
+        // El de Game Boy Advance también lleva «NES» en el nombre: no se esconde, pero va detrás.
+        assertEquals(listOf("nes", "gba"), x.search("MARIO NES", 200).map { it.console }); assertEquals("nes", x.search("NES MARIO", 200)[0].console)
+        // Si un juego se llama justo así, va el primero.
+        assertEquals("nds Mario Kart DS", found("MARIO KART DS")[0]); assertEquals("gba", x.search("MARIO GBA", 200)[0].console); assertTrue(found("MARIO").size == 5)
+    }
+
     @Test fun soloEnEspanol() {
         fun far(t: String, f: String) = Game("gba", t, "tg:x/1/" + f.hashCode(), f)
         val es = far("Aventura", "Aventura (Spain).zip"); val en = far("Aventura", "Aventura (USA).zip"); val many = far("Carrera", "Carrera (Europe) (En,Fr,Es).zip"); val usa = far("Tren", "Tren (USA).zip"); val none = far("Barco", "Barco.zip")

@@ -54,7 +54,7 @@ internal fun nick(c: Console) = if (c.name.length > 11) c.folder else c.name
         if (r.busy.isNotEmpty()) Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             T("${r.busy}: ${(r.progress * 100).toInt()} %. No apagues la consola.", size = 14.sp, w = FontWeight.Bold); Bar(r.progress, Modifier.padding(top = 6.dp).fillMaxWidth())
         }
-        if (list != null && list.isEmpty()) T(if (app.folder == null) "Primero elige tu carpeta de juegos, que es donde se guarda." else "Guarda en un solo archivo tus partidas, tus ajustes, tus favoritos y tus listas. Los juegos no van dentro.\n\nSe queda en tu carpeta de juegos, en «$BACKUPS». Si cambias de consola, pon ahí la tarjeta y recupérala desde esta pantalla.", Modifier.padding(8.dp), 16.sp, lines = 12)
+        if (list != null && list.isEmpty()) Steady { T(if (app.folder == null) "Primero elige tu carpeta de juegos, que es donde se guarda." else "Guarda en un solo archivo tus partidas, tus ajustes, tus favoritos y tus listas. Los juegos no van dentro.\n\nSe queda en tu carpeta de juegos, en «$BACKUPS». Si cambias de consola, pon ahí la tarjeta y recupérala desde esta pantalla.", Modifier.padding(8.dp), 16.sp, lines = 12) }
         else if (list != null) Lines(app, list.indices.map { "cp:$it" }, Modifier.weight(1f)) { i ->
             val c = list.getOrNull(i) ?: return@Lines; val h = c.head
             Entry(app, "cp:$i", if (h == null) "info" else "box", h?.let { Rescue.whenWas(it.at) } ?: c.name, if (h == null) "Está dañada y no se puede usar" else Rescue.inside(h) + if (h.device != android.os.Build.MODEL) " • de una ${h.device}" else "", if (c.size > 0) size(c.size) else "", if (h == null) WRONG else l.fg)
@@ -143,7 +143,7 @@ private val BLUE = Color(0xFF4D9BF5); private val PINK = Color(0xFFF0719B); priv
             Pill(app, "ck:again", if (going) "Repasando…" else "Comprobar otra vez", true, icon = "refresh")
             val n = list?.count { it.level > 0 }
             if (going && list == null) Bar(k.progress, Modifier.padding(horizontal = 10.dp).weight(1f))
-            else if (n != null) T(if (n == 0) "Todo está bien" else if (n == 1) "Hay 1 cosa que mirar" else "Hay $n cosas que mirar", Modifier.padding(start = 8.dp).weight(1f), 16.sp, FontWeight.Bold)
+            else if (n != null) Steady { T(if (n == 0) "Todo está bien" else if (n == 1) "Hay 1 cosa que mirar" else "Hay $n cosas que mirar", Modifier.padding(start = 8.dp).weight(1f), 16.sp, FontWeight.Bold) }
         }
         if (list != null) Lines(app, list.map { "ck:" + it.id }, Modifier.weight(1f)) { i ->
             val f = list.getOrNull(i) ?: return@Lines; val tint = when (f.level) { 0 -> FINE; 1 -> DOUBT; else -> WRONG }

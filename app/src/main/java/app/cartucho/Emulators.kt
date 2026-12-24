@@ -137,6 +137,8 @@ class Cores(ctx: Context) {
     private fun abi() = Build.SUPPORTED_ABIS.firstOrNull { it in setOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86") } ?: "arm64-v8a"
     fun file(c: Core) = File(dir, c.lib + ".so")
     private fun note(c: Core) = File(dir, c.lib + ".txt")
+    /** El código de control de lo que se instaló, para saber después si se ha estropeado. Los de antes de la 0.25 no lo tienen. */
+    private fun seal(c: Core) = File(dir, c.lib + ".crc")
     /** Se escribe al terminar de descargar los archivos propios del emulador. */
     private fun ready(c: Core) = File(dir, c.lib + ".listo")
     fun has(c: Core): Boolean = file(c).exists() && (c.extra == null || ready(c).exists()) && (c.alt == null || file(c.alt).exists())
@@ -149,16 +151,24 @@ class Cores(ctx: Context) {
     /** Pone la versión guardada y guarda la que había. Haciéndolo otra vez, se vuelve a la de ahora. */
     fun swap(c: Core) = listOfNotNull(c, c.alt?.takeIf { other(it) != null }).forEach { k ->
         for (f in listOf(file(k), note(k))) { val t = File(f.path + ".tmp"); if (!f.renameTo(t) || !spare(f).renameTo(f) || !t.renameTo(spare(f))) throw Problem("No se ha podido cambiar de versión. Prueba otra vez") }
+        // El código de control va con su archivo; puede que alguno de los dos no lo tenga.
+        val s = seal(k); val t = File(s.path + ".tmp"); s.renameTo(t); spare(s).renameTo(s); t.renameTo(spare(s))
     }
     /** Lo propio de un emulador, aparte del núcleo. En esas mismas carpetas puede haber BIOS y tarjetas de memoria: solo cuenta esto. */
     private fun own(c: Core) = when { c.extra == null -> null; c.extra.into.isNotEmpty() -> File(system, c.extra.into); c.extra.zip == "Dolphin" -> File(system, "dolphin-emu/Sys"); else -> File(system, c.extra.zip) }
-    private fun all(c: Core): List<File> = listOf(ready(c), file(c), note(c), spare(file(c)), spare(note(c))) + listOfNotNull(own(c)) + c.alt?.let(::all).orEmpty()
+    private fun all(c: Core): List<File> = listOf(ready(c), file(c), note(c), seal(c), spare(file(c)), spare(note(c)), spare(seal(c))) + listOfNotNull(own(c)) + c.alt?.let(::all).orEmpty()
     /** Lo que ocupa con todo lo suyo. */
     fun weight(c: Core) = all(c).sumOf { f -> f.walk().filter { it.isFile }.sumOf { it.length() } }
     /** Lo quita. Las partidas, la BIOS y los ajustes se quedan: al volver a descargarlo, todo sigue como estaba. */
     fun remove(c: Core) = all(c).forEach { it.deleteRecursively() }
     /** Hay una más nueva que ofrecer: ni es la que está puesta ni la que se quitó para volver atrás. */
     fun offers(c: Core, index: Map<String, Latest>) = index[c.lib]?.version.let { it != null && !sameCore(it, version(c)) && !sameCore(it, other(c)) }
+
+    /** El núcleo está entero: es lo que se instaló o, si no se apuntó, al menos no le falta un trozo. */
+    fun sound(c: Core) = listOfNotNull(c, c.alt).all(::fine)
+    private fun fine(k: Core): Boolean { val f = file(k); if (!f.exists()) return true; val s = runCatching { seal(k).readText().toLong() }.getOrNull(); return if (s != null) crcOf(f) == s else whole(f) }
+    /** Olvida qué versión es la dañada, para que al llegar la nueva no se quede como «la anterior». El archivo sigue ahí hasta entonces: si la descarga falla, no se pierde nada. */
+    fun scrap(c: Core) = listOfNotNull(c, c.alt).filterNot(::fine).forEach { note(it).delete() }
 
     /** Lo último publicado de cada núcleo. */
     fun latest(): Map<String, Latest> = coreIndex(Web.text("$base.index-extended"))
@@ -195,15 +205,23 @@ class Cores(ctx: Context) {
                 if (e == null) throw IOException("sin núcleo")
                 so.outputStream().use { o -> val b = ByteArray(1 shl 16); while (true) { val n = z.read(b); if (n < 0) break; o.write(b, 0, n) } }
             }
-            so.setReadOnly()
+            val sum = crcOf(so); so.setReadOnly()
             // La misma otra vez no se guarda: se perdería la anterior de verdad.
-            if (file(c).exists() && version(c) != null && !sameCore(version(c), new.version)) { file(c).renameTo(spare(file(c))); note(c).renameTo(spare(note(c))) } else file(c).delete()
-            if (!so.renameTo(file(c))) { spare(file(c)).renameTo(file(c)); spare(note(c)).renameTo(note(c)); throw IOException("no se pudo guardar") }
-            note(c).writeText(new.version)
+            if (file(c).exists() && version(c) != null && !sameCore(version(c), new.version)) { file(c).renameTo(spare(file(c))); note(c).renameTo(spare(note(c))); spare(seal(c)).delete(); seal(c).renameTo(spare(seal(c))) } else file(c).delete()
+            if (!so.renameTo(file(c))) { spare(file(c)).renameTo(file(c)); spare(note(c)).renameTo(note(c)); spare(seal(c)).renameTo(seal(c)); throw IOException("no se pudo guardar") }
+            note(c).writeText(new.version); seal(c).writeText("$sum")
         } catch (e: java.util.zip.ZipException) { throw Problem("La descarga ha llegado mal. Prueba otra vez")
         } finally { zip.delete(); so.delete() }
     }
 }
+
+/** Un programa de Android (ELF) dice al principio dónde acaba su último índice, que va al final: si el archivo no llega hasta ahí, le falta un trozo. */
+internal fun whole(f: File): Boolean = runCatching {
+    val h = ByteArray(64); java.io.DataInputStream(f.inputStream()).use { it.readFully(h) }; val b = java.nio.ByteBuffer.wrap(h).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    if (b.getInt(0) != 0x464C457F) return@runCatching false
+    val (at, each, n) = if (h[4].toInt() == 2) Triple(b.getLong(40), b.getShort(58), b.getShort(60)) else Triple(b.getInt(32).toLong(), b.getShort(46), b.getShort(48))
+    f.length() >= at + each * n
+}.getOrDefault(false)
 
 /** Versión publicada de un núcleo: su fecha y código de control, como "2026-12-22 efd892da", y el archivo donde está. */
 class Latest(val version: String, val file: String)

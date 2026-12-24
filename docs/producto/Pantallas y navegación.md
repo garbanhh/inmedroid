@@ -28,7 +28,7 @@ Dentro de un juego los botones son del juego: ver [[Partida]].
 ## Las pantallas
 - **Inicio.** El último juego en grande, los siguientes debajo, «Al azar», «Favoritos», las partidas de las dos últimas semanas y el espacio: lo que queda, lo que ocupan los juegos y lo que ocupan las carátulas.
 - **Consolas.** A la izquierda, la lista de marcas; a la derecha, las fotos de sus consolas. Al entrar en una marca, la lista pasa a ser la de sus consolas y a la derecha salen los juegos. Un paso más a la derecha y ya se eligen. → [[D21 Menú por marcas]]
-- **Ficha de un juego.** Jugar o descargar, versiones si tiene varias, favorito, cambiar la carátula, listas y quitarlo de la consola si vino de la nube. Si no caben todos los botones, los últimos llevan solo el dibujo; en pantallas anchas, el Clásico los pone en dos filas.
+- **Ficha de un juego.** Cuándo se jugó, cuántas veces, cuánto tiempo y en qué idioma está. Botones: jugar o descargar, versiones si tiene varias, favorito, cambiar la carátula, listas y quitarlo de la consola si vino de la nube. Si no caben todos los botones, los últimos llevan solo el dibujo; en pantallas anchas, el Clásico los pone en dos filas.
 - **Listas de un juego.** En cuáles está. A lo mete o lo saca, Y cambia el nombre de la lista y X la borra. → [[D53 Listas dentro de Favoritos]]
 - **Versiones de un juego.** Sale al descargar un juego que tiene varias, y con el botón «Versiones» de su ficha cuando ya se tiene alguna. A descarga o juega, X la quita de la consola. → [[D34 Un juego, todas sus versiones]]
 - **Favoritos.** Arriba se elige qué se ve: todos, una de las listas propias o una consola.
@@ -58,6 +58,12 @@ En Ajustes → Aspecto → «Tema» se elige cómo se dibujan los menús: **Clá
 - Abajo, junto a la hora, sale cómo va la descarga.
 
 El porqué y cómo está hecho: [[D33 Un tema con más detalle]].
+
+## Para verlo mejor
+En Ajustes → Aspecto, y valen en los dos temas y dentro de los juegos: → [[D57 Que se lea bien]]
+- **Tamaño de la letra:** normal o grande.
+- **Apariencia → Mucho contraste:** fondo negro, letra blanca y lo elegido en amarillo.
+- **Animaciones:** se pueden quitar.
 
 ## Cómo funciona por dentro
 Cada pantalla se describe como **filas de elementos** (`rows()` en `App.kt`) y la cruceta mueve la marca (`sel`) por esas filas. No se usa el foco de Android. El porqué está en [[D23 Selección por filas]].

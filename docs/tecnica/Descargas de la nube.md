@@ -11,7 +11,7 @@ Si el juego tiene varias versiones, primero se elige una. → [[D34 Un juego, to
 
 1. Entra en una cola. Se baja uno cada vez. Los discos de una misma versión van seguidos, y la ficha dice por cuál va. Con el primero ya se puede empezar a jugar: el aviso dice «ya está el disco 1 de 2», y «listo para jugar» solo sale cuando están todos.
 2. Se mira si hay sitio: hace falta el tamaño del juego más 200 MB, y también en la memoria de la consola si los juegos van en una tarjeta.
-3. TDLib lo baja a la memoria de la app y se copia a la carpeta de su consola con el nombre `….descargando`. Solo al terminar recibe el suyo, para que nadie lo tome por un juego entero.
+3. TDLib lo baja a la memoria de la app y se copia a la carpeta de su consola con el nombre `….descargando`. Solo al terminar recibe el suyo, para que nadie lo tome por un juego entero. Mientras tanto está apuntado como de la app: si queda un resto, solo se quita si consta ahí. → [[D12 La carpeta de juegos solo se lee]]
 4. Sale en la lista al momento, sin volver a mirar la carpeta.
 
 Si Telegram corta la descarga, se sigue sola desde donde iba (`fetch`, en `Telegram.kt`). Si se corta tres veces más sin avanzar nada, se avisa. Cuando a un juego en la consola le falta un disco, su ficha lleva el botón «Versiones», y desde ahí se pide.

@@ -12,7 +12,10 @@ import androidx.core.content.edit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.FileOutputStream
 import java.time.Instant
@@ -33,6 +36,7 @@ private const val SPARE = 30_000_000L
 class Rescue(private val ctx: Context, private val scope: CoroutineScope, private val app: App) {
     private val prefs = ctx.getSharedPreferences("cartucho", Context.MODE_PRIVATE)
     private val cr = ctx.contentResolver
+    private val drafts = Drafts.of(ctx)
     /** Las que hay, de la más nueva a la más vieja; null mientras se miran. */
     var list by mutableStateOf<List<CopyFile>?>(null); private set
     /** Lo que se está haciendo, y cuánto va de 0 a 1. */
@@ -50,11 +54,18 @@ class Rescue(private val ctx: Context, private val scope: CoroutineScope, privat
         val f = app.folder
         list = if (f == null) emptyList() else withContext(Dispatchers.IO) { runCatching {
             val lib = Library(cr, Uri.parse(f)); val dir = lib.box(BACKUPS, false) ?: return@runCatching emptyList()
-            lib.docs(dir).filter { it.second.name.endsWith(".zip", true) }.map { (u, d) -> CopyFile(u, d.name, d.size, read(u)) }.sortedByDescending { it.head?.at ?: 0 }
+            lib.docs(dir).filter { it.second.name.endsWith(".zip", true) }.map { (u, d) -> CopyFile(u, d.name, d.size, if (u to d.size in spoilt) null else read(u)) }.sortedByDescending { it.head?.at ?: 0 }
         }.getOrDefault(emptyList()) }
         app.fixSelection()
     }
-    /** Lo que dice la copia de sí misma, o null si está dañada. Entera solo se lee al recuperarla. */
+    /** Las que se han leído enteras y no están bien: su dirección y lo que ocupan. */
+    private val spoilt = java.util.Collections.synchronizedSet(HashSet<Pair<Uri, Long>>())
+    /** Lee la copia entera para saber si serviría. [tell] recibe cuánto va, de 0 a 1. */
+    internal suspend fun sound(c: CopyFile, tell: (Float) -> Unit): Boolean = withContext(Dispatchers.IO) {
+        val total = c.head!!.items.sumOf { it.size }.coerceAtLeast(1)
+        try { cr.openInputStream(c.uri)!!.use { verify(it) { n -> ensureActive(); tell(n.toFloat() / total) } }; true } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "copia dañada", e); if (e is Problem) spoilt += c.uri to c.size; false }
+    }
+    /** Lo que dice la copia de sí misma, o null si está dañada. Entera solo se lee al recuperarla y en «Comprobar mi consola». */
     private fun read(u: Uri): Head? = runCatching { if (flaw(cr, u, "copia.zip", "") != null) null else cr.openInputStream(u)!!.use(::headOf) }.getOrNull()
 
     /** Hay una copia en la carpeta que se acaba de elegir, y aquí aún no se ha jugado a nada: casi seguro que es una consola nueva. */
@@ -101,15 +112,15 @@ class Rescue(private val ctx: Context, private val scope: CoroutineScope, privat
     }
 
     /** Hace una copia y, antes de darla por buena, la vuelve a leer entera. [using] no se borra aunque sea de las viejas. */
-    private suspend fun write(using: Uri?): Head {
+    private suspend fun write(using: Uri?): Head = gate.withLock {
         val tree = Uri.parse(app.folder ?: throw Problem("Primero elige tu carpeta de juegos")); val diary = app.diary().lines(); val was = busy; busy = "Guardando la copia"
         val h = withContext(Dispatchers.IO) {
             val lib = Library(cr, tree); val dir = runCatching { lib.box(BACKUPS, true) }.getOrNull() ?: throw Problem("No se puede escribir en tu carpeta de juegos")
-            // Lo que quedara de una copia que se cortó.
-            lib.docs(dir).filter { it.second.name.endsWith(PART) }.forEach { runCatching { DC.deleteDocument(cr, it.first) } }
+            // Lo que quedara de una copia que se cortó. Si no consta que la empezara la app, no se toca.
+            lib.docs(dir).filter { it.second.name.endsWith(PART) && it.second.id in drafts }.forEach { (u, d) -> if (runCatching { DC.deleteDocument(cr, u) }.getOrDefault(false)) drafts.done(d.id) }
             val found = itemsIn(ctx.filesDir); val now = System.currentTimeMillis(); val h = Head(now, android.os.Build.MODEL, app.version, found.map { it.first }, diary); val total = h.items.sumOf { it.size }
-            val name = "Inmedroid " + DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(now)) + ".zip"
-            val t = DC.createDocument(cr, dir, "application/octet-stream", name + PART) ?: throw Problem("No se puede escribir en tu carpeta de juegos")
+            val name = OURS + STAMP.withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(now)) + ".zip"
+            val t = DC.createDocument(cr, dir, "application/octet-stream", name + PART) ?: throw Problem("No se puede escribir en tu carpeta de juegos"); val id = DC.getDocumentId(t); drafts.add(id)
             try {
                 (cr.openFileDescriptor(t, "w") ?: throw Problem("No se puede escribir en tu carpeta de juegos")).use { p ->
                     val room = runCatching { Os.fstatvfs(p.fileDescriptor).let { it.f_bavail * it.f_frsize } }.getOrDefault(Long.MAX_VALUE)
@@ -117,13 +128,13 @@ class Rescue(private val ctx: Context, private val scope: CoroutineScope, privat
                     val o = FileOutputStream(p.fileDescriptor).buffered(1 shl 16); pack(o, h, found.map { it.second }, counter(total)); o.flush(); Os.fsync(p.fileDescriptor)
                 }
                 busy = "Comprobando la copia"; progress = 0f; cr.openInputStream(t)!!.use { verify(it, counter(total)) }
-                DC.renameDocument(cr, t, name) ?: throw Problem("No se puede escribir en tu carpeta de juegos")
-            } catch (e: Throwable) { runCatching { DC.deleteDocument(cr, t) }; throw e }
+                DC.renameDocument(cr, t, name) ?: throw Problem("No se puede escribir en tu carpeta de juegos"); drafts.done(id)
+            } catch (e: Throwable) { if (runCatching { DC.deleteDocument(cr, t) }.getOrDefault(false)) drafts.done(id); throw e }
             val mine = prefs.getString("copias", "")!!.lines().filter { it.isNotEmpty() } + name; val there = lib.docs(dir).filter { it.second.name in mine && it.first != using }.sortedByDescending { it.second.name }
             there.drop(KEEP).forEach { runCatching { DC.deleteDocument(cr, it.first) } }
             prefs.edit { putString("copias", there.take(KEEP).joinToString("\n") { it.second.name }) }; h
         }
-        busy = was; progress = 0f; return h
+        busy = was; progress = 0f; h
     }
 
     private fun recover(c: CopyFile) {
@@ -131,24 +142,45 @@ class Rescue(private val ctx: Context, private val scope: CoroutineScope, privat
         val h = c.head ?: return app.say("Esta copia está dañada y no se puede usar", 4000)
         if (!app.confirm("recuperar " + c.uri, "¿Recuperar ${inside(h)}? Lo que solo esté en la consola no se borra. Pulsa A otra vez", 7000)) return
         work("Revisando la copia") {
-            val (head, plan) = withContext(Dispatchers.IO) { val x = cr.openInputStream(c.uri)!!.use { verify(it, counter(h.items.sumOf { i -> i.size })) }; x to compare(x, ctx.filesDir) }
+            val last = app.lastPlayed()
+            val (head, plan) = withContext(Dispatchers.IO) { val x = try { cr.openInputStream(c.uri)!!.use { verify(it, counter(h.items.sumOf { i -> i.size })) } } catch (e: Problem) { spoilt += c.uri to c.size; throw e }; x to compare(x, ctx.filesDir, last) }
             if (plan.newer.isEmpty()) put(c, head, plan, emptySet()) else { ask = Ask(c, head, plan); app.fixSelection(); app.select("cp:mine") }
         }
     }
 
-    /** Pone en la consola lo de la copia, menos las partidas de [mine]. */
-    private suspend fun put(c: CopyFile, head: Head, plan: Plan, mine: Set<String>) {
-        busy = "Recuperando"; progress = 0f; val same = head.device == android.os.Build.MODEL; val what = plan.put.filter { groupOf(it.path) !in mine }
-        withContext(Dispatchers.IO) {
+    /** Pone en la consola lo de la copia, menos las partidas de [mine]. O todo, o nada: ver [Restore]. */
+    private suspend fun put(c: CopyFile, head: Head, plan: Plan, mine: Set<String>) = gate.withLock {
+        busy = "Recuperando"; progress = 0f; val same = head.device == android.os.Build.MODEL; val what = plan.put.filter { groupOf(it.path) !in mine }; val r = Restore(ctx.filesDir)
+        val job = try { withContext(Dispatchers.IO) {
             val need = what.sumOf { it.size } + SPARE; if (ctx.filesDir.usableSpace < need) throw Problem("No queda sitio en la consola: hacen falta ${size(need)}")
-            if (what.isNotEmpty()) cr.openInputStream(c.uri)!!.use { unpack(it, ctx.filesDir, what.mapTo(HashSet()) { x -> x.path }, !same, counter(head.items.sumOf { x -> x.size })) }
+            val tell = counter(head.items.sumOf { x -> x.size })
+            cr.openInputStream(c.uri)!!.use { r.prepare(it, what.mapTo(HashSet()) { x -> x.path }, same, mine) { n -> ensureActive(); tell(n) } }
+            r.finish()!!
+        } } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            android.util.Log.w("Cartucho", "recuperar", e)
+            throw Problem((if (e is Problem) e.message + "." else if (full(e)) "No queda sitio." else "No se ha podido. ¿Está puesta la tarjeta?") + " No ha cambiado nada")
         }
-        app.adopt(Diary.read(head.diary), same, mine)
+        adopt(r, job)
         val n = what.mapNotNullTo(HashSet()) { groupOf(it.path) }.size
         app.say(if (n == 0) "Listo. Las partidas ya estaban como en la copia, y han vuelto los ajustes y favoritos" else "Listo: ${if (n == 1) "1 partida recuperada" else "$n partidas recuperadas"}, con tus ajustes y favoritos", 6000)
     }
+    private suspend fun adopt(r: Restore, job: Restore.Job) { app.adopt(Diary.read(job.head.diary), job.same, job.mine); withContext(Dispatchers.IO) { r.clear() } }
+
+    /** Si la consola se apagó mientras se recuperaba una copia, acaba de poner las partidas. Va antes de que se pueda abrir un juego. Devuelve lo que falta, que necesita la lista de juegos. */
+    internal suspend fun resume(): (suspend () -> Unit)? = gate.withLock {
+        val r = Restore(ctx.filesDir)
+        try { withContext(Dispatchers.IO) { r.finish() }?.let { job -> { adopt(r, job); app.say("Se apagó mientras recuperabas una copia. Ya he acabado: está todo", 7000) } } } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            android.util.Log.w("Cartucho", "acabar de recuperar", e); { app.say("No se pudo acabar de recuperar la copia. Prueba otra vez", 7000) }
+        }
+    }
 
     companion object {
+        /** Android puede rehacer la pantalla a la mitad, y con ella la app entera: que no trabajen las dos a la vez con los mismos archivos. */
+        private val gate = Mutex()
+        private const val OURS = "Inmedroid "
+        private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss")
+        /** Cuándo se hizo una copia, por su nombre: para las que no se pueden leer. Null si no es de las que hace la app. */
+        internal fun dateOf(name: String): Long? = if (!name.startsWith(OURS)) null else runCatching { java.time.LocalDateTime.parse(name.removePrefix(OURS).removeSuffix(".zip"), STAMP).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull()
         internal fun inside(h: Head) = h.saves.let { if (it == 1) "1 partida" else "$it partidas" } + ", ajustes y favoritos"
         private val DAY = DateTimeFormatter.ofPattern("d 'de' MMMM", java.util.Locale.forLanguageTag("es")); private val YEAR = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.forLanguageTag("es")); private val TIME = DateTimeFormatter.ofPattern("H:mm")
         /** «Hoy a las 15:39», «12 de octubre a las 9:05». */

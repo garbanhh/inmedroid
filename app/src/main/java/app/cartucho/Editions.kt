@@ -1,5 +1,11 @@
 package app.cartucho
 
+/** Una lista dicha como se dice: «a, b y c», y «español e inglés». */
+internal fun said(l: List<String>) = if (l.size < 2) l.joinToString("") else l.dropLast(1).joinToString(", ") + (if (Regex("^h?[ií](?![aeou])", RegexOption.IGNORE_CASE).containsMatchIn(l.last())) " e " else " y ") + l.last()
+
+/** De dónde es un juego o en qué idioma está, para su ficha; null si su nombre no lo dice. */
+internal fun origin(g: Game): String? = Edition.of(g).let { e -> if (e.places.isEmpty() && e.tongues.isEmpty()) null else e.name }
+
 /**
  * Lo que dice el nombre de un archivo de esa versión del juego: de dónde es, en qué idiomas está y qué clase de copia es.
  * [places] y [tongues] van con sus letras («ES», «es»); [many] es cuántos idiomas trae cuando no dice cuáles («M5»).
@@ -22,13 +28,13 @@ class Edition(val places: Set<String>, val tongues: Set<String>, val many: Int, 
     /** Las letras del recuadro: lo primero que se busca con la vista. */
     val badge get() = if (spanish) "ES" else if (fan && tongues.isNotEmpty()) tongues.first().uppercase() else places.firstOrNull { it != "W" } ?: tongues.firstOrNull()?.uppercase() ?: if (places.isEmpty()) "?" else "W"
     val name: String get() = when {
-        spanish -> if (tongues.size == 1) "Español" else "Español y " + (if (tongues.size == 2) TONGUES.getValue(tongues.first { it != "es" }).lowercase() else "${tongues.size - 1} idiomas más")
-        fan && tongues.isNotEmpty() -> tongues.joinToString(" y ") { TONGUES.getValue(it) }.lowercase().replaceFirstChar { it.uppercase() }
-        places.isNotEmpty() -> places.take(3).map { PLACES.getValue(it) }.let { l -> if (l.size == 1) l[0] else l.dropLast(1).joinToString(", ") + " y " + l.last() }
+        spanish -> if (tongues.size <= 2) said(listOf("Español") + tongues.filter { it != "es" }.map { TONGUES.getValue(it).lowercase() }) else "Español y ${tongues.size - 1} idiomas más"
+        fan && tongues.isNotEmpty() -> said(tongues.map { TONGUES.getValue(it) }).lowercase().replaceFirstChar { it.uppercase() }
+        places.isNotEmpty() -> said(places.take(3).map { PLACES.getValue(it) })
         tongues.isNotEmpty() -> talk().replaceFirstChar { it.uppercase() }
         else -> "Idioma desconocido"
     }
-    private fun talk() = tongues.map { TONGUES.getValue(it).lowercase() }.let { l -> if (l.size == 1) l[0] else if (l.size > 3) "${l.size} idiomas, sin español" else l.dropLast(1).joinToString(", ") + (if (l.last().startsWith("i")) " e " else " y ") + l.last() }
+    private fun talk() = tongues.map { TONGUES.getValue(it).lowercase() }.let { l -> if (l.size > 3) "${l.size} idiomas, sin español" else said(l) }
     /** Lo demás que se sabe, en una línea. */
     val about: String get() = listOfNotNull(
         places.take(3).joinToString(", ") { PLACES.getValue(it) }.takeIf { it.isNotEmpty() && spanish && !fan },

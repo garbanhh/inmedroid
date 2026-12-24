@@ -129,7 +129,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
 }
 
 /** Los nombres de las pantallas, entre los botones con los que se pasan. */
-@Composable internal fun BoardTabs(b: Board, m: Modifier = Modifier) = BoxWithConstraints(m.fillMaxWidth()) {
+@Composable internal fun BoardTabs(b: Board, m: Modifier = Modifier) = Steady { BoxWithConstraints(m.fillMaxWidth()) {
     val l = LocalLook.current; val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     // En las pantallas estrechas la letra encoge lo justo para que quepan todas.
     val fit = (maxWidth.value / ((if (b.tabs.size > 6) 505 else if (b.tabs.size > 5) 450 else 385) * scale)).coerceIn(.7f, 1.15f)
@@ -141,7 +141,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
         }
         cap("R1", 1)
     }
-}
+} }
 
 @Composable internal fun Modifier.press(f: () -> Unit) = clickable(remember { MutableInteractionSource() }, null, onClick = f)
 
@@ -194,7 +194,7 @@ private fun lines(space: Dp, n: Int): Pair<Int, Dp> { val fit = (space / LOW).to
     val l = LocalLook.current; val now = b.value(o); val n = o.values.size; val top = 27.dp
     val fit = ((height - top) / LOW).toInt().coerceAtLeast(2); val long = o.values.maxOf { it.second.length }
     // Tantas columnas como dejen leer los nombres enteros; si aun así no caben todos, van en páginas.
-    val most = (width.value / (long * 7f + 40)).toInt().coerceIn(1, 4); val columns = ((n + fit - 1) / fit).coerceAtMost(most)
+    val most = (width.value / (long * (if (LocalGrowth.current > 0) 8.5f else 7f) + 40)).toInt().coerceIn(1, 4); val columns = ((n + fit - 1) / fit).coerceAtMost(most)
     val tall = if (columns * fit >= n) (n + columns - 1) / columns else fit
     SideEffect { b.tall = tall; b.room = tall * columns }
     val size = minOf((height - top) / tall, 38.dp); val first = b.pick / (tall * columns) * (tall * columns)
@@ -212,15 +212,15 @@ private fun lines(space: Dp, n: Int): Pair<Int, Dp> { val fit = (space / LOW).to
 
 /** Para qué sirve el ajuste marcado, cómo venía de fábrica y qué pasa al cambiarlo. */
 @Composable private fun About(b: Board, o: Opt, m: Modifier, big: Boolean) = Column(m) {
-    val l = LocalLook.current; val list = b.rows; val notes = if (o === RESET) emptyList() else listOfNotNull(
+    val l = LocalLook.current; val more = LocalGrowth.current > 0; val list = b.rows; val notes = if (o === RESET) emptyList() else listOfNotNull(
         "Igual en todas las consolas".takeIf { o.everywhere }, "Solo en este juego".takeIf { b.here(o) }, "Puesto en todos los juegos".takeIf { b.shared(o) }, "De fábrica: ${o.label(o.def)}".takeIf { b.value(o) != o.def }, "Reabre el juego y sigues donde estabas".takeIf { o.reopen && b.choices.inGame }, "Se nota al empezar el juego de nuevo".takeIf { o.fresh })
     // Qué número es, y una flecha si hay más por encima o por debajo de los que se ven.
     val open = b.pick >= 0; val at = if (open) b.pick else b.sel.coerceAtMost(list.lastIndex); val n = if (open) o.values.size else list.size; val fit = if (open) b.room else b.fit
     val place = listOfNotNull("▲".takeIf { at >= fit }, "▼".takeIf { (at / fit + 1) * fit < n }, "${at + 1} de $n").joinToString(" ")
     if (big) T(o.name, Modifier.padding(bottom = 6.dp), 20.sp, FontWeight.Black, lines = 2)
-    T(o.hint, if (big) Modifier else Modifier.height(33.dp), if (big) 15.sp else 13.sp, lines = if (big) 7 else 2)
+    T(o.hint, if (big) Modifier else Modifier.height(if (more) 41.dp else 33.dp), if (big) 15.sp else 13.sp, lines = if (big) 7 else 2)
     if (big) notes.forEach { T("• $it", Modifier.padding(top = 6.dp), 13.sp, c = l.mut, lines = 2) }
-    else Row(Modifier.height(17.dp), verticalAlignment = Alignment.CenterVertically) {
+    else Row(Modifier.height(if (more) 20.dp else 17.dp), verticalAlignment = Alignment.CenterVertically) {
         T(notes.joinToString(" • "), Modifier.weight(1f), 11.5.sp, c = l.mut)
         T(place, Modifier.press(b::more), 11.5.sp, c = l.mut)
     }

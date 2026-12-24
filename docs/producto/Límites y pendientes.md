@@ -32,6 +32,8 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | La pausa al desconectarse el mando | Vista con mandos simulados. Falta con uno Bluetooth, que se apaga solo o se queda sin batería: [[Mandos]] |
 | Pausar una descarga muy grande y seguir al día siguiente | Se ha pausado, cerrado la app y seguido, con juegos de hasta 118 MB: [[D50 Pausar sin perder lo bajado]] |
 | Recuperar la copia de Android en otra consola | Se ha visto que se hace y qué lleva, no que vuelva bien |
+| La letra grande y «Mucho contraste» de la [[v0.25 Todo o nada]] | Solo vistos en la consola virtual. Falta ver en la pantalla de verdad si se lee tan bien como parece |
+| Las pruebas en GitHub | Las mismas órdenes funcionan en una copia limpia del código. En GitHub empiezan al subir el primer cambio: [[D58 Lo que se prueba solo]] |
 | El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
 | Los juegos de GameCube, Wii y PlayStation 2 partidos en `.rar` | Ocupan más de 4 GB y no caben en la consola virtual. Se ha probado con archivos pequeños hechos igual: [[Descargas de la nube]] |
 | La velocidad y la memoria con más de 100.000 archivos en la nube | Solo hay medidas de la consola virtual, aunque ya con un grupo de verdad: [[Rendimiento]] |
@@ -42,8 +44,11 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - La de Master System se pone para las tres zonas si su nombre no dice de cuál es.
 
 ## Lo que no ve «Comprobar mi consola»
-- Un archivo dañado por el medio: solo mira el principio y el final. Que no salga en la lista no quiere decir que el juego funcione. → [[D52 Comprobar sin tocar nada]]
+- Un juego dañado por el medio: solo mira el principio y el final. Que no salga en la lista no quiere decir que el juego funcione. → [[D52 Comprobar sin tocar nada]]
 - De un juego del que solo está el disco 1 no sabe cuántos tenía, y lo dice así.
+- De un emulador instalado antes de la 0.25 solo ve si le falta un trozo. Desde que se actualiza, también si ha cambiado algo por dentro.
+- Dos juegos iguales comprimidos de distinta manera, uno en `.zip` y otro en `.7z`: por fuera son archivos distintos.
+- Los restos de descargas que dejara una versión anterior a la 0.25: no consta que sean de la app, así que no los toca. Acaban en `.descargando` y se pueden borrar a mano. → [[D12 La carpeta de juegos solo se lee]]
 
 ## Lo que no hacen los ajustes
 - Desde el launcher solo salen los del emulador principal. Los de MAME 2003-Plus y Citra, jugando.
@@ -72,6 +77,10 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 ## El filtro de español
 - Se fía del nombre del archivo. Los que ponen «(Europe)» no salen, aunque muchos lleven español: [[D54 Solo en español]].
 
+## El tiempo de juego
+- Cuenta desde la [[v0.25 Todo o nada]]. De antes solo se sabe cuántas veces se jugó: [[D56 El tiempo de juego]].
+- Es de cada archivo: dos versiones del mismo juego llevan cada una el suyo.
+
 ## Las partidas
 - La copia de seguridad se guarda cuando se pide. No se hace sola: [[D49 La copia de seguridad en la tarjeta]].
 - Una partida solo vuelve con su juego si el archivo se llama igual en las dos consolas.
@@ -87,6 +96,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - Al cambiar de pestaña no entra en la lista, y el Clásico sí. Es a propósito: [[D38 El marco se queda arriba]].
 
 ## Con la letra de Android grande
+- Para leer mejor es preferible la de la app, en Aspecto, que está hecha para que quepa: [[D57 Que se lea bien]].
 - En el tema Clásico, en 640×480 y con la letra al 130 %, la pestaña «Ajustes» y algún texto de Inicio salen cortados. Con la letra normal cabe todo.
 
 ## Por decidir
@@ -99,8 +109,6 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - En PlayStation 2 los discos se pasan juntos al emulador, que dice aceptarlo, pero no se ha podido probar.
 
 ## Ideas apuntadas
-- Las horas jugadas de cada juego.
-- Letra más grande en los menús, sin tener que cambiar la de Android.
 - Perfiles para varias personas, cada una con sus partidas y sus favoritos.
 - Más temas. Hay tres pensados que cambian el menú entero: una habitación, un manual y una aventura.
 - Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.

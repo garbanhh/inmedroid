@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
     Column(Modifier.fillMaxSize()) {
         if (l.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().card(22.dp).padding(24.dp), Arrangement.Center) {
             T("Aún no has jugado a nada", size = 30.sp, w = FontWeight.Black, italic = true)
-            T("Aquí aparecerán tus últimos juegos, para seguir con un solo botón.", Modifier.padding(top = 8.dp, bottom = 18.dp), 18.sp, lines = 3)
+            T("Aquí aparecerán tus últimos juegos, para seguir con un solo botón.", Modifier.weight(1f, false).padding(top = 8.dp, bottom = 18.dp), 18.sp, lines = 3)
             Row { Button(app, "consoles", "Ver consolas", "pad", true) }
         } else {
             Latest(app, l, Modifier.fillMaxWidth().height(114.dp + more * .5f))
@@ -237,10 +237,10 @@ internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at -
                         if (inside) {
                             val c = CONSOLES[x]; val games = app.gamesOf(c).size; val zoom by animateFloatAsState(if (on) 1.16f else 1f, tween(160, easing = EASE), label = "foto")
                             Toy(c.id, Modifier.size(42.dp, 32.dp).graphicsLayer { scaleX = zoom; scaleY = zoom }, 8)
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f)) { Steady {
                                 T(c.name, size = 17.5.sp, w = if (on) FontWeight.Bold else FontWeight.Medium, c = if (lit) l.bg else if (games == 0 && !on) l.mut else l.fg)
                                 T(if (games == 0) "Sin juegos" else count(games), size = 15.sp, c = if (lit) mix(l.fg, l.bg, .72f) else l.mut)
-                            }
+                            } }
                         } else {
                             BrandSign(BRANDS[x])
                             T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, Modifier.weight(1f), 16.sp, if (on) FontWeight.Bold else FontWeight.Medium, if (lit) l.bg else if (on) l.fg else l.mut)
@@ -478,8 +478,10 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
             Row(Modifier.padding(top = if (busy) 10.dp else 16.dp).fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 val p = app.playedOf(g); val n = app.versionCount(g)
                 if (g.remote) { Datum("cloud", "Está en", "la nube", 1f); if (n > 1 && !busy) Datum("cards", "Para elegir", "$n versiones", 1f) else Datum("chip", "Ocupa", app.cloudSize(g)?.let(::size) ?: "—", 1f) }
-                else { Datum("clock", "Jugado", p?.let(::since) ?: "nunca", 1.06f); Datum("play", "Partidas", "${p?.times ?: 0}", 1.06f, true); weigh(app, g)?.let { Datum("chip", "Ocupa", it, .88f) } }
+                else { Datum("clock", "Jugado", p?.let(::since) ?: "nunca", 1.06f); p?.let { spent(it.ms) }?.let { Datum("play", "Tiempo", it, 1.06f, true) } ?: Datum("play", "Partidas", "${p?.times ?: 0}", 1.06f, true); weigh(app, g)?.let { Datum("chip", "Ocupa", it, .88f) } }
             }
+            // De un juego de la nube con varias versiones no se sabe aún cuál será.
+            if (!busy && (!g.remote || app.versionCount(g) == 1)) remember(g.uri) { origin(g) }?.let { Box(Modifier.padding(top = 12.dp)) { Fact("talk", it, 17.sp) } }
             if (q == 0) {
                 Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x73000000)).drawBehind { val v = app.cloud.progress; drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8FF0AA), Color(0xFF3FB565))), size = Size(size.width * v, size.height), cornerRadius = CornerRadius(6.dp.toPx())) })
                 Row(Modifier.padding(top = 5.dp), Arrangement.spacedBy(8.dp)) { val all = app.cloudSize(g) ?: 0; T("${(app.cloud.progress * 100).toInt()} %", Modifier.widthIn(min = 48.dp), 17.sp, FontWeight.Bold, Color.White, shade = true); T("${app.doing(g)} • ${size(all)}", size = 17.sp, c = Color.White, shade = true) }
@@ -611,9 +613,10 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
 /** Los apartados a la izquierda, cada uno con su color, y sus líneas a la derecha. Todo a la vista. */
 @Composable internal fun Tuning(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val l = LocalLook.current; val unit = LocalDensity.current; val h = minOf(maxHeight / SECTIONS.size, 56.dp); val px = with(unit) { h.toPx() }; val now = app.section; val c = HUES[now % HUES.size]
+    val side = if (LocalGrowth.current > 0 && maxWidth > 700.dp) 232.dp else 212.dp
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
         val focus by remember { derivedStateOf { app.sel.startsWith("n:") } }; val at by animateFloatAsState(now.toFloat(), tween(130, easing = EASE), label = "apartado")
-        Column(Modifier.width(212.dp).drawBehind { mark(l, c, focus, at * px, px, 13.dp.toPx()) }) {
+        Column(Modifier.width(side).drawBehind { mark(l, c, focus, at * px, px, 13.dp.toPx()) }) {
             SECTIONS.forEachIndexed { n, (title, _) ->
                 val on = n == now
                 Row(Modifier.fillMaxWidth().height(h).tap(app, "n:$n").padding(start = 11.dp, end = 8.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {

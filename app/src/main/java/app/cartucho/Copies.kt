@@ -1,9 +1,6 @@
 package app.cartucho
 
-import java.io.DataOutputStream
 import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.CRC32
@@ -68,7 +65,7 @@ internal fun allowed(path: String): Boolean {
     return when (p[0]) { "saves" -> p.size > 2; "ajustes" -> p.last().endsWith(".txt"); "system" -> CARD.matches(path.removePrefix("system/")); else -> false }
 }
 
-private fun crcOf(f: File) = CRC32().also { c -> f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; c.update(b, 0, n) } } }.value
+internal fun crcOf(f: File) = CRC32().also { c -> f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; c.update(b, 0, n) } } }.value
 
 /** Lo que iría ahora en una copia. */
 internal fun itemsIn(files: File): List<Pair<Item, File>> = (settingsIn(files) + savesIn(files)).filter { '\t' !in it.first && '\n' !in it.first }.map { (p, f) -> Item(p, f.lastModified(), f.length(), crcOf(f)) to f }
@@ -91,7 +88,7 @@ internal fun headOf(i: InputStream): Head = try {
 } catch (e: IllegalArgumentException) { throw Problem("La copia está dañada") } catch (e: IndexOutOfBoundsException) { throw Problem("La copia está dañada") }
 
 /** Recorre la copia entera. Falla si le falta algo, si algo no es como se guardó o si quiere escribir donde no debe. [each] recibe cada archivo mientras se lee. */
-private fun walk(i: InputStream, tell: (Long) -> Unit, each: (Item) -> OutputStream?): Head {
+internal fun walk(i: InputStream, tell: (Long) -> Unit, each: (Item) -> OutputStream?): Head {
     try {
         val z = ZipInputStream(i.buffered(1 shl 16), Charsets.UTF_8)
         if (z.nextEntry?.name != INDEX) throw Problem("Ese archivo no es una copia de Inmedroid")
@@ -107,29 +104,23 @@ private fun walk(i: InputStream, tell: (Long) -> Unit, each: (Item) -> OutputStr
 }
 internal fun verify(i: InputStream, tell: (Long) -> Unit = {}): Head = walk(i, tell) { null }
 
-/** Qué cambiaría al recuperar una copia: los archivos que hay que poner y, de ellos, los de partidas que en la consola son más nuevas. */
+/** Qué cambiaría al recuperar una copia: los archivos que hay que poner y las partidas en las que en la consola se ha llegado más lejos. */
 internal class Plan(val put: List<Item>, val newer: Set<String>)
-internal fun compare(head: Head, files: File): Plan {
-    val put = head.items.filter { x -> File(files, x.path).let { !it.isFile || it.length() != x.size || crcOf(it) != x.crc } }
-    // Las horas se guardan con distinta precisión en cada sitio: dos segundos no son una partida más nueva.
-    return Plan(put, put.filter { x -> File(files, x.path).let { it.isFile && it.lastModified() > x.at + 2000 } }.mapNotNullTo(LinkedHashSet()) { groupOf(it.path) })
-}
-
-/** Pone en la app lo de [what], leyéndolo de la copia. Cada archivo se cambia de golpe, cuando el nuevo ya está entero. [strange]: la copia es de otra consola. */
-internal fun unpack(i: InputStream, files: File, what: Set<String>, strange: Boolean, tell: (Long) -> Unit = {}) {
-    var last: Pair<File, Item>? = null
-    fun settle() { val (t, x) = last ?: return; last = null; val f = File(files, x.path); if (!t.renameTo(f)) { t.delete(); throw IOException("no se puede poner ${x.path}") }; f.setLastModified(x.at) }
-    try {
-        walk(i, tell) { x ->
-            settle(); if (x.path !in what) return@walk null
-            val f = File(files, x.path); f.parentFile!!.mkdirs()
-            // Lo que iba bien en otra consola puede no ir en esta: con la copia de antes, si el juego se cierra, vuelve lo que había.
-            if (strange && x.path.startsWith("ajustes/")) File(f.path + ".antes").let { b -> if (!b.exists()) if (f.exists()) f.copyTo(b) else b.createNewFile() }
-            val t = File(f.path + ".tmp"); last = t to x; val o = FileOutputStream(t)
-            object : DataOutputStream(o) { override fun close() { flush(); runCatching { o.fd.sync() }.onFailure { o.close(); throw it }; o.close() } }
-        }
-        settle()
-    } finally { last?.first?.delete() }
+/** Las horas se guardan con distinta precisión en cada sitio: dos segundos no son una partida más nueva. */
+private const val SLACK = 2000L
+/**
+ * [played]: cuándo se jugó por última vez a cada partida, por lo que dice [groupOf]. Se mira la partida entera y no archivo por archivo: al abrir un juego manda la automática,
+ * así que poner una vieja junto a una memoria más nueva también es volver atrás.
+ */
+internal fun compare(head: Head, files: File, played: Map<String, Long> = emptyMap()): Plan {
+    val (put, same) = head.items.partition { x -> File(files, x.path).let { !it.isFile || it.length() != x.size || crcOf(it) != x.crc } }
+    val last = HashMap<String, Long>(); for (x in head.items) groupOf(x.path)?.let { last[it] = maxOf(last[it] ?: 0, x.at) }
+    val equal = same.mapTo(HashSet()) { it.path }; val touched = put.mapNotNullTo(LinkedHashSet()) { groupOf(it.path) }
+    val newer = put.filter { x -> File(files, x.path).let { it.isFile && it.lastModified() > x.at + SLACK } }.mapNotNullTo(HashSet()) { groupOf(it.path) }
+    for ((p, f) in savesIn(files)) { val g = groupOf(p); if (g != null && g in touched && p !in equal && f.lastModified() > last.getValue(g) + SLACK) newer += g }
+    // Algunos guardan en una tarjeta que comparten todos los juegos: ahí solo se sabe por cuándo se jugó. Se apunta un poco después de guardar.
+    for (g in touched) if ((played[g] ?: 0) > last.getValue(g) + 60_000) newer += g
+    return Plan(put, touched.filterTo(LinkedHashSet()) { it in newer })
 }
 
 /** Lo que se apunta de los juegos y del menú. Los juegos van como [Ref], para reconocerlos en otra consola; de la nube no sale nada más que su nombre. */
@@ -138,7 +129,7 @@ internal class Diary(val options: Map<String, Int>, val favs: List<Ref>, val pla
     fun lines(): List<String> = buildList {
         fun put(vararg x: Any) { val l = x.map { it.toString() }; if (l.none { s -> '\t' in s || '\n' in s }) add(l.joinToString("\t")) }
         fun ref(r: Ref) = arrayOf<Any>(r.console, r.name, r.path)
-        options.forEach { (k, v) -> put("opcion", k, v) }; favs.forEach { put("favorito", *ref(it)) }; played.forEach { (r, p) -> put("jugado", p.times, p.last, *ref(r)) }; picks.forEach { put("elegido", *ref(it)) }
+        options.forEach { (k, v) -> put("opcion", k, v) }; favs.forEach { put("favorito", *ref(it)) }; played.forEach { (r, p) -> put("jugado", p.times, p.last, *ref(r), p.ms) }; picks.forEach { put("elegido", *ref(it)) }
         apart.forEach { (r, n) -> put("aparte", n, *ref(r)) }; days.forEach { (d, n) -> put("dia", d, n) }; hidden.forEach { put("oculta", it) }
         lists.forEach { (n, l) -> put("lista", n); l.forEach { put("en", n, *ref(it)) } }
         games.forEach { (k, v) -> put("partida", when (v) { is Boolean -> "si"; is Int -> "numero"; is String -> "texto"; else -> return@forEach }, k, v) }
@@ -151,7 +142,7 @@ internal class Diary(val options: Map<String, Int>, val favs: List<Ref>, val pla
             for (s in l) runCatching {
                 val x = s.split('\t'); fun ref(i: Int) = Ref(x[i], x[i + 2], x[i + 1])
                 when (x[0]) {
-                    "opcion" -> options[x[1]] = x[2].toInt(); "favorito" -> favs += ref(1); "jugado" -> played[ref(3)] = Played(x[1].toInt(), x[2].toLong()); "elegido" -> picks += ref(1); "aparte" -> apart[ref(2)] = x[1]
+                    "opcion" -> options[x[1]] = x[2].toInt(); "favorito" -> favs += ref(1); "jugado" -> played[ref(3)] = Played(x[1].toInt(), x[2].toLong(), x.getOrNull(6)?.toLongOrNull() ?: 0); "elegido" -> picks += ref(1); "aparte" -> apart[ref(2)] = x[1]
                     "dia" -> days[x[1].toLong()] = x[2].toInt(); "oculta" -> hidden += x[1]; "lista" -> { lists.getOrPut(x[1]) { ArrayList() } }; "en" -> lists.getOrPut(x[1]) { ArrayList() } += ref(2)
                     "partida" -> games[x[2]] = when (x[1]) { "si" -> x[3].toBooleanStrict(); "numero" -> x[3].toInt(); else -> x[3] }
                 }

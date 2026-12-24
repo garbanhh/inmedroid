@@ -20,12 +20,13 @@ import java.util.Date
 import java.util.Locale
 
 /** Los colores de lo que sale encima de un juego: siempre oscuro, con el de su consola. */
-internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xFF232326), Color(0xFFB9B9BE), vivid(c.color), Color(c.dark))
+internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.Black, Color.White, Color(0xFF0E0E10), Color(0xFFE6E6EA), vivid(c.color), Color(c.dark), Color(0x8CFFFFFF), true)
+    else Look(Color(0xFF0F0F10), Color.White, Color(0xFF232326), Color(0xFFB9B9BE), vivid(c.color), Color(c.dark), Color.Transparent, false)
 
 /** Lo que se dibuja encima del juego: la espera, los avisos y el único menú, igual para todas las consolas. */
 @Composable fun PlayUi(p: PlayActivity) {
     val c = p.console
-    CompositionLocalProvider(LocalLook provides inGame(c)) {
+    CompositionLocalProvider(LocalLook provides inGame(c, p.sharp), LocalGrowth provides if (p.big) GROWTH else 0f) {
         Box(Modifier.fillMaxSize()) {
             when {
                 p.error.isNotEmpty() -> Column(Modifier.fillMaxSize().background(Color(0xFF0F0F10)).padding(40.dp, 20.dp), Arrangement.Center) {
@@ -36,7 +37,7 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
                         Box(Modifier.clip(RoundedCornerShape(21.dp)).background(if (on) Color.White else Color(0xFF232326)).clickable { p.choose(i) }.padding(18.dp, 9.dp)) { T(if (id == "bios") "Instalar BIOS" else "Volver", w = FontWeight.Bold, c = if (on) Color.Black else Color.White) }
                     } }
                 }
-                p.tune != null -> TuneScreen(c, p.title, p.tune!!, p.tuneItems, p.sel, p::tunePick, p::tuneBack)
+                p.tune != null -> TuneScreen(c, p.title, p.tune!!, p.tuneItems, p.sel, p::tunePick, p::tuneBack, LocalLook.current)
                 p.progress != null -> Column(Modifier.fillMaxSize().background(Color(c.dark)), Arrangement.Center, Alignment.CenterHorizontally) {
                     ConsolePhoto(c.id, Modifier.height(120.dp))
                     T(p.title, Modifier.padding(top = 16.dp, start = 24.dp, end = 24.dp), 22.sp, FontWeight.Bold)
@@ -63,7 +64,7 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
         Box(Modifier.weight(1f)) { if (b.tab == Tab.GAME) Session(p, wide) else BoardPage(b, Modifier.fillMaxSize()) }
         Row(Modifier.fillMaxWidth().padding(top = 5.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             if (b.tab == Tab.GAME) { Hint("L1 R1", "AJUSTES") { b.turn(1) }; Hint("A", "ELEGIR") {}; Hint("B", "JUGAR") { p.toggleMenu() } }
-            else {
+            else Steady(!wide) {
                 // Dice para quién son los cambios, y con Y se pasa de lo uno a lo otro.
                 if (b.pick < 0) { if (b.tab != Tab.PANEL) Hint("Y", if (b.alone) "PARA: ESTE JUEGO" else "PARA: TODOS") { b.scope() }; Hint("X", "DE FÁBRICA") { b.press(Key.X) } }
                 Hint("A", "ELEGIR") {}; Hint("B", if (b.pick < 0) "JUGAR" else "VOLVER") { p.toggleMenu() }
@@ -132,7 +133,7 @@ private fun date(at: Long) = SimpleDateFormat("d MMM, HH:mm", Locale.forLanguage
  * Optimizar un juego: la pregunta, la espera y el resultado. La enseñan el juego y, mientras se cierra y se abre entre prueba y prueba, también el launcher.
  * No se mueve nada a propósito: lo que se dibuje aquí le quita fuerza al juego que se está midiendo.
  */
-@Composable internal fun TuneScreen(c: Console, title: String, t: Tune, items: List<String>, sel: Int, pick: (Int) -> Unit, back: () -> Unit) = CompositionLocalProvider(LocalLook provides inGame(c)) {
+@Composable internal fun TuneScreen(c: Console, title: String, t: Tune, items: List<String>, sel: Int, pick: (Int) -> Unit, back: () -> Unit, look: Look = inGame(c)) = CompositionLocalProvider(LocalLook provides look) {
     val l = LocalLook.current
     Column(Modifier.fillMaxSize().background(l.bg).padding(28.dp, 16.dp)) {
         Column(Modifier.weight(1f).widthIn(max = 620.dp), Arrangement.Center) {

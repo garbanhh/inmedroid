@@ -3,9 +3,6 @@ package app.cartucho
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
-import android.system.ErrnoException
-import android.system.Os
-import android.system.OsConstants
 import android.provider.DocumentsContract as DC
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -22,7 +19,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -30,14 +26,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import kotlin.coroutines.coroutineContext
 
 /**
  * Los juegos que el usuario guarda en un grupo de Telegram: los enseña y descarga los que elija.
@@ -631,7 +625,7 @@ class Telegram private constructor(private val ctx: Context) {
         val near = posts.filter { it.topic == r.posts[0].topic }.associateBy { it.name.lowercase() }
         // De los de NAOMI que iban en disco, el .zip solo lleva la llave.
         if (disc != null && disc !in near) throw Problem("es de disco, y en el grupo solo está su llave. Falta «$disc», y sin él no se abre.")
-        val out = Out(cr, lib.place(c), lib) { Device(ctx).space(folder)?.let { if (it.card) it.free else it.inner }.let { it == null || it < 0 || it > 100_000_000L } }
+        val out = Out(cr, lib.place(c), lib, Drafts.of(ctx)) { Device(ctx).space(folder)?.let { if (it.card) it.free else it.inner }.let { it == null || it < 0 || it > 100_000_000L } }
         know(t, group!!.id)
         // Una recreativa necesita a veces la BIOS de su placa o el juego del que sale: se traen también si están en el grupo.
         val all = if (c.id != "arcade") emptyMap() else (posts.filter { it.topic in boards }.associateBy { it.name.lowercase() } + near)
@@ -788,83 +782,13 @@ class Telegram private constructor(private val ctx: Context) {
     }
 }
 
-private const val NO_ROOM = "No queda sitio para este juego."
-
 /** Alguien ha borrado ese archivo del grupo. */
 private class Gone(val id: Long) : IOException("ya no está en el grupo")
-
-/** Qué es un archivo de la carpeta de juegos, o null si no está. */
-private fun kind(cr: android.content.ContentResolver, u: Uri): String? = runCatching { cr.query(u, arrayOf(DC.Document.COLUMN_MIME_TYPE), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
-
-/**
- * Borra lo que creó la app, archivo por archivo y del último al primero. Android borra las carpetas con todo lo que tengan, así que una solo se quita si se ha quedado
- * vacía: lo que haya puesto ahí el usuario es suyo. Devuelve lo que no se ha podido borrar y si ha quedado alguna carpeta con algo.
- */
-/** Lo que ocupa un archivo; 0 si ya no está o es una carpeta. */
-private fun heft(cr: android.content.ContentResolver, u: Uri): Long = runCatching { cr.query(u, arrayOf(DC.Document.COLUMN_SIZE, DC.Document.COLUMN_MIME_TYPE), null, null, null)?.use { if (it.moveToFirst() && it.getString(1) != DC.Document.MIME_TYPE_DIR) it.getLong(0) else 0L } }.getOrNull() ?: 0L
-
-private fun erase(cr: android.content.ContentResolver, made: List<Uri>): Pair<List<Uri>, Boolean> {
-    val left = ArrayList<Uri>(); var others = false
-    for (u in made.reversed()) {
-        val dir = (kind(cr, u) ?: continue) == DC.Document.MIME_TYPE_DIR
-        // Si dentro sigue algo del propio juego, la carpeta se queda para la próxima vez.
-        if (dir) { if (left.isNotEmpty()) { left.add(0, u); continue }; if (!Library.empty(cr, u)) { others = true; continue } }
-        if (!runCatching { DC.deleteDocument(cr, u) }.getOrDefault(false) && kind(cr, u) != null) left.add(0, u)
-    }
-    return left to others
-}
 
 /** La descarga no ha llegado entera. */
 private class Cut : IOException("descarga a medias")
 
-/** Se ha acabado el sitio mientras se escribía. */
-internal fun full(e: Throwable): Boolean = generateSequence(e) { it.cause }.take(8).any { (it as? ErrnoException)?.errno == OsConstants.ENOSPC || "ENOSPC" in it.message.orEmpty() }
-
 /** Lo que no puede ir en el nombre de un archivo, o descuadraría la lista guardada. */
 private val ODD = Regex("[\\t\\r\\n/\\\\]")
 
-/** Una carpeta donde se dejan archivos. Apunta los que crea, para poder deshacerlo. */
-private class Out(private val cr: android.content.ContentResolver, private val dir: Uri, private val lib: Library, val made: MutableList<Uri> = ArrayList(), private val room: () -> Boolean) {
-    val had = HashMap(lib.inside(dir))
-
-    fun folder(name: String): Out {
-        had[name.lowercase()]?.let { return Out(cr, it, lib, made, room) }
-        val d = DC.createDocument(cr, dir, DC.Document.MIME_TYPE_DIR, name) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")
-        made += d; return Out(cr, d, lib, made, room)
-    }
-
-    /** Mientras se escribe lleva otro nombre, para que nadie lo tome por un juego entero. Lo que ya estaba no se toca. */
-    suspend fun put(name: String, write: suspend (OutputStream) -> Unit): Uri {
-        had[name.lowercase()]?.let { if (!it.toString().endsWith(PARTE)) return it }
-        had.remove((name + PARTE).lowercase())?.let { runCatching { DC.deleteDocument(cr, it) } }
-        val t = DC.createDocument(cr, dir, "application/octet-stream", name + PARTE) ?: throw Problem("No se puede escribir en tu carpeta de juegos.")
-        try {
-            (cr.openFileDescriptor(t, "w") ?: throw Problem("No se puede escribir en tu carpeta de juegos.")).use { p ->
-                write(Watched(java.io.FileOutputStream(p.fileDescriptor), room))
-                // Con la memoria llena, Android dice que sí a todo y tira lo que no cabe. La verdad solo se sabe obligándole a guardarlo.
-                try { Os.fsync(p.fileDescriptor) } catch (e: ErrnoException) {
-                    if (e.errno == OsConstants.ENOSPC || e.errno == OsConstants.EDQUOT) throw Problem(NO_ROOM)
-                    if (e.errno == OsConstants.EIO) throw Problem("No se ha podido guardar en tu carpeta de juegos. Prueba otra vez.")
-                }
-            }
-            val u = DC.renameDocument(cr, t, name) ?: t; made += u; had[name.lowercase()] = u; return u
-        } catch (e: Throwable) { runCatching { DC.deleteDocument(cr, t) }; throw e }
-    }
-    fun text(u: Uri) = cr.openInputStream(u)!!.bufferedReader().use { it.readText() }
-    fun head(u: Uri) = cr.openInputStream(u)!!.use { it.head() }
-    fun undo() { erase(cr, made) }
-    private companion object { const val PARTE = COMING }
-}
-
-/** Mira cada poco si queda sitio, para no llenar la consola del todo: entonces fallaría cualquier otra cosa. */
-private class Watched(private val o: OutputStream, private val room: () -> Boolean) : OutputStream() {
-    private var next = 0L
-    private fun count(n: Int) { next -= n; if (next < 0) { next = 32L shl 20; if (!room()) throw Problem(NO_ROOM) } }
-    override fun write(b: ByteArray, off: Int, len: Int) { count(len); o.write(b, off, len) }
-    override fun write(b: Int) { count(1); o.write(b) }
-}
-
-/** Copia sin acaparar: se puede parar a mitad. */
-private suspend fun flow(i: InputStream, o: OutputStream) { val b = ByteArray(1 shl 17); while (true) { coroutineContext.ensureActive(); val n = i.read(b); if (n < 0) break; o.write(b, 0, n) } }
-
-private fun JSONArray?.orEmpty(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }
+internal fun JSONArray?.orEmpty(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }

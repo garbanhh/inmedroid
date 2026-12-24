@@ -61,6 +61,10 @@ class PlayActivity : ComponentActivity() {
     private var game: GLRetroView? = null
     private var owner = Owner()
     private val prefs by lazy { getSharedPreferences("partida", Context.MODE_PRIVATE) }
+    /** Lo elegido en Ajustes → Aspecto que también vale jugando. Cada partida estrena proceso, así que se lee siempre lo último. */
+    private val menus by lazy { getSharedPreferences("cartucho", Context.MODE_PRIVATE) }
+    val sharp get() = menus.getInt("opt_look", 0) == 3
+    val big get() = menus.getInt("opt_text", 0) == 1
 
     // ---- Lo que enseña la interfaz ----
     var progress by mutableStateOf<Float?>(0f); private set
@@ -103,6 +107,9 @@ class PlayActivity : ComponentActivity() {
         use(if (prefs.getBoolean(altKey, false)) main.alt ?: main else main)
         slot = lastSlot()
         testing = intent.getBooleanExtra("tune", false) && book.game == id && book.lib == core.lib; if (testing) tune = Tune.Run("", book.trials.size + 1)
+        began = intent.getLongExtra("began", 0)
+        // Si Android ha cerrado el juego y lo vuelve a abrir él, lo último apuntado va por delante de lo que se le dijo al abrirlo.
+        clock = Clock(maxOf(intent.getLongExtra("ms", 0), Mark.read(marker(this)).let { if (began > 0 && it.began == began) it.ms else 0 }))
         mark(if (testing) "probando" else "jugando")
         root = FrameLayout(this).apply { setBackgroundColor(0xFF000000.toInt()); isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         root.addView(ComposeView(this).apply { setContent { PlayUi(this@PlayActivity) } }, MATCH_PARENT, MATCH_PARENT)
@@ -384,8 +391,11 @@ class PlayActivity : ComponentActivity() {
     }
 
     /** Le cuenta al launcher cómo va la partida y de qué juego es. */
-    private fun mark(how: String) { Mark(how, id, intent.getStringExtra("uri").orEmpty(), began).write(marker(this)) }
-    /** Cuándo se vio el juego por primera vez. Al reabrirse por un ajuste o para una prueba no es otra partida, así que no cuenta. */
+    @Synchronized private fun mark(how: String) { Mark(how, id, intent.getStringExtra("uri").orEmpty(), began, clock.total).write(marker(this)) }
+    /** Apunta por dónde va el tiempo jugado. Si entre tanto se ha salido, ya está apuntado, y con otra cosa que contar. */
+    @Synchronized private fun jot() { if (resumed) mark("jugando") }
+    private var clock = Clock()
+    /** Cuándo se vio el juego por primera vez. Al reabrirse por un ajuste o para una prueba no es otra partida: sigue la misma. */
     @Volatile private var began = 0L
 
     /** Nombre del juego una vez descomprimido. */
@@ -465,9 +475,10 @@ class PlayActivity : ComponentActivity() {
         if (frames == WARM) {
             discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0)
             if (testing) insert(prefs.getInt(discKey("auto"), inserted)).also { settled { lifecycleScope.launch { runCatching { withContext(Dispatchers.IO) { readState(File("$base.auto")) } }.onSuccess { test(it) }.onFailure { tuneBack() } } } }
-            else { if (began == 0L && !intent.getBooleanExtra("again", false)) { began = System.currentTimeMillis(); mark("jugando") }; resumeAuto() }
+            else { if (began == 0L) { began = System.currentTimeMillis(); mark("jugando") }; resumeAuto() }
         }
         if (testing || tune != null) return
+        if (clock.tick(android.os.SystemClock.elapsedRealtime())) disk.execute(::jot)
         if (frames == 30 && core.lib == "fbneo") checkArcade()
         if (frames == WARM + 180) trying().delete()
         if (frames % 900 == 0) keepSram()
@@ -695,6 +706,8 @@ class PlayActivity : ComponentActivity() {
         for (p in 0 until Pads.MAX) for (s in listOf(GLRetroView.MOTION_SOURCE_DPAD, GLRetroView.MOTION_SOURCE_ANALOG_LEFT, GLRetroView.MOTION_SOURCE_ANALOG_RIGHT)) v.sendMotionEvent(s, 0f, 0f, p)
     }
 
+    // El aviso de Lint es el mismo que en [MainActivity].
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
         if (e.keyCode == KeyEvent.KEYCODE_ESCAPE || e.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) { if (down && e.repeatCount == 0) toggleMenu(); return true }

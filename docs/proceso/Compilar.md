@@ -27,6 +27,7 @@ Desde la carpeta del repositorio:
 - La versión para publicar tarda más de un minuto: R8 quita lo que sobra. Lo que no puede quitar está en `proguard-rules.pro`.
 - La carpeta de compilación está fuera del repositorio porque Windows no admite rutas tan largas.
 - La firma se lee de una carpeta que no está en el repositorio, con su contraseña en `firma.properties`: [[Publicar una versión]].
+- GitHub lo compila todo desde cero con cada cambio: [[D58 Lo que se prueba solo]].
 - Sin la firma, la app sale igualmente, pero Android no la instala encima de la publicada.
 
 Después: [[Pruebas]] y [[Publicar una versión]].

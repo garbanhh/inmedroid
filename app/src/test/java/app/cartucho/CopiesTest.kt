@@ -16,7 +16,7 @@ class CopiesTest {
     private val a = File(dir, "a"); private val b = File(dir, "b")
     private fun File.put(path: String, t: String, at: Long = 1_000_000_000_000) = File(this, path).run { parentFile!!.mkdirs(); writeText(t); setLastModified(at) }
     private fun copy(from: File, diary: List<String> = emptyList(), device: String = "RG"): ByteArray = ByteArrayOutputStream().also { o -> itemsIn(from).let { l -> pack(o, Head(5, device, "0.24", l.map { it.first }, diary), l.map { it.second }) } }.toByteArray()
-    private fun back(z: ByteArray, to: File, strange: Boolean = false, keep: Set<String> = emptySet()) { val h = verify(z.inputStream()); unpack(z.inputStream(), to, compare(h, to).put.filter { groupOf(it.path) !in keep }.map { it.path }.toSet(), strange) }
+    private fun back(z: ByteArray, to: File, strange: Boolean = false, keep: Set<String> = emptySet()) { val h = verify(z.inputStream()); Restore(to).run { prepare(z.inputStream(), compare(h, to).put.filter { groupOf(it.path) !in keep }.map { it.path }.toSet(), !strange); finish(); clear() } }
     private fun refuses(f: () -> Unit) = try { f(); false } catch (e: Problem) { true }
 
     @Test fun queLleva() {
@@ -42,6 +42,64 @@ class CopiesTest {
         back(z, b); assertEquals("vieja", File(b, "saves/gb/a.gb.auto").readText())
     }
 
+    /** Al abrir un juego manda la partida automática: poner una vieja junto a una memoria más nueva también es volver atrás. */
+    @Test fun loMasNuevoPuedeEstarEnOtroArchivo() {
+        a.put("saves/gb/Rio.gb.auto", "vieja", 1_000_000); a.put("saves/gb/Mar.gb.auto", "de la copia", 9_000_000); a.put("saves/gb/Mar.gb.srm", "igual", 8_000_000); val h = headOf(copy(a).inputStream())
+        b.put("saves/gb/Rio.gb.srm", "después", 5_000_000); assertEquals(setOf("saves/gb/Rio.gb"), compare(h, b).newer)
+        // La memoria de la consola es más vieja que la copia, o es la misma: no hay nada que preguntar.
+        b.put("saves/gb/Rio.gb.srm", "antes", 900_000); b.put("saves/gb/Mar.gb.srm", "igual", 8_000_000); assertEquals(emptySet<String>(), compare(h, b).newer)
+        // Una partida que solo está aquí, de otro juego, no cuenta.
+        b.put("saves/gb/Rio 2.gb.srm", "otro", 99_000_000); assertEquals(emptySet<String>(), compare(h, b).newer)
+        // Los que guardan en una tarjeta que comparten todos: se sabe por cuándo se jugó.
+        assertEquals(setOf("saves/gb/Rio.gb"), compare(h, b, mapOf("saves/gb/Rio.gb" to 5_000_000L, "saves/gb/Mar.gb" to 9_030_000L, "saves/gb/Nada.gb" to 5_000_000L)).newer)
+        // Si ya está todo como en la copia, da igual que se haya jugado después.
+        val same = headOf(copy(b).inputStream()); assertEquals(emptySet<String>(), compare(same, b, mapOf("saves/gb/Rio.gb" to 99_000_000L)).newer)
+    }
+
+    // ---- Todo o nada ----
+
+    private fun File.all() = walk().filter { it.isFile }.associate { it.relativeTo(this).invariantSeparatorsPath to it.readText() }
+    /** Dos partidas que cambian, una que solo está en la copia, unos ajustes y algo que no se toca. */
+    private fun scene(): ByteArray {
+        a.put("saves/gb/a.gb.auto", "nueva a".repeat(20_000)); a.put("saves/gb/b.gb.srm", "nueva b"); a.put("saves/gb/c.gb.auto", "nueva c"); a.put("ajustes/gb.txt", "nuevos"); a.put("saves/gb/z.gb.auto", kotlin.random.Random(24).nextBytes(200_000).toString(Charsets.ISO_8859_1))
+        b.put("saves/gb/a.gb.auto", "vieja a"); b.put("saves/gb/b.gb.srm", "vieja b"); b.put("ajustes/gb.txt", "viejos"); b.put("saves/gb/otro.gb.auto", "solo aquí"); return copy(a, listOf("opcion\ttheme\t1"))
+    }
+    private fun everything(z: ByteArray) = headOf(z.inputStream()).items.map { it.path }.toSet()
+
+    @Test fun siSeCortaAlLeerNoCambiaNada() {
+        val z = scene(); val was = b.all()
+        for (n in listOf(z.size / 2, z.size / 4)) { assertTrue(refuses { Restore(b).prepare(z.copyOf(n).inputStream(), everything(z), true) }); assertEquals(was, b.all()) }
+        // La tarjeta deja de responder a la mitad.
+        val bad = object : java.io.InputStream() { val i = z.inputStream(); var n = 0; override fun read(): Int = if (n++ > z.size / 2) throw java.io.IOException("tarjeta") else i.read() }
+        assertTrue(runCatching { Restore(b).prepare(bad, everything(z), true) }.exceptionOrNull() is java.io.IOException); assertEquals(was, b.all()); assertNull(Restore(b).finish())
+        // Se apagó mientras se preparaba: al volver se tira lo que hubiera.
+        b.put("recuperando/nuevo/saves/gb/a.gb.auto", "a medias"); assertNull(Restore(b).finish()); assertEquals(was, b.all())
+    }
+
+    @Test fun siSeApagaAlPonerloSeAcabaAlVolver() {
+        val z = scene(); val r = Restore(b); r.prepare(z.inputStream(), everything(z), true, setOf("saves/gb/mia.gb")); assertEquals("vieja a", File(b, "saves/gb/a.gb.auto").readText())
+        // Una ya estaba puesta y de otra solo se había quitado la vieja.
+        fun go(from: String, to: String) { File(b, to).parentFile!!.mkdirs(); assertTrue(File(b, from).renameTo(File(b, to))) }
+        go("saves/gb/a.gb.auto", "recuperando/antes/saves/gb/a.gb.auto"); go("recuperando/nuevo/saves/gb/a.gb.auto", "saves/gb/a.gb.auto"); go("saves/gb/b.gb.srm", "recuperando/antes/saves/gb/b.gb.srm")
+        val job = Restore(b).finish()!!; assertTrue(job.same); assertEquals(setOf("saves/gb/mia.gb"), job.mine); assertEquals(1, Diary.read(job.head.diary).options["theme"]); assertEquals(everything(z), job.put.toSet())
+        // Hasta que no se apuntan también los favoritos y los ajustes, sigue pendiente. Repetirlo no cambia nada.
+        assertNotNull(Restore(b).finish()); Restore(b).clear(); assertNull(Restore(b).finish())
+        assertEquals(a.all() + ("saves/gb/otro.gb.auto" to "solo aquí"), b.all()); assertEquals(1_000_000_000_000, File(b, "saves/gb/b.gb.srm").lastModified())
+    }
+
+    @Test fun siAlgoNoSePuedePonerVuelveTodo() {
+        // Donde tendría que ir la carpeta de una, que es la última que se pone, hay un archivo.
+        a.put("system/dc/vmu_save_A1.bin", "memoria"); val z = scene(); b.put("system/dc", "estorba"); val was = b.all(); val r = Restore(b); r.prepare(z.inputStream(), everything(z), false)
+        assertTrue(runCatching { r.finish() }.exceptionOrNull() is java.io.IOException); assertEquals(was, b.all()); assertNull(Restore(b).finish())
+    }
+
+    /** Que un archivo acabe como los de la app no quiere decir que sea suyo. */
+    @Test fun soloSeLimpiaLoQueCreoLaApp() {
+        val f = File(dir, "a-medias.txt"); val d = Drafts(f); d.add("primary:Juegos/gba/Mío.gba$COMING"); d.add("primary:Juegos/gba/Otro.gba$COMING"); d.done("primary:Juegos/gba/Otro.gba$COMING")
+        val e = Drafts(f); assertTrue("primary:Juegos/gba/Mío.gba$COMING" in e); assertFalse("primary:Juegos/gba/Otro.gba$COMING" in e); assertFalse("primary:Juegos/gba/Del usuario.gba$COMING" in e)
+        e.done("primary:Juegos/gba/Mío.gba$COMING"); assertFalse("primary:Juegos/gba/Mío.gba$COMING" in Drafts(f)); assertFalse("x" in Drafts(File(dir, "no está")))
+    }
+
     @Test fun deOtraConsolaLosAjustesSePuedenDeshacer() {
         a.put("ajustes/ps1/a.cue.txt", "nuevo"); a.put("ajustes/ps1.txt", "nuevo"); b.put("ajustes/ps1.txt", "el que iba bien"); val z = copy(a); back(z, b, strange = true)
         assertEquals("nuevo", File(b, "ajustes/ps1.txt").readText()); assertEquals("el que iba bien", File(b, "ajustes/ps1.txt.antes").readText()); assertEquals("", File(b, "ajustes/ps1/a.cue.txt.antes").readText())
@@ -65,9 +123,9 @@ class CopiesTest {
 
     @Test fun apuntes() {
         val r = Ref("gba", "Juegos/gba/Un juego (Spain).gba"); val n = Ref("ps1", "Otro.chd", "Otro (Europe).zip")
-        val d = Diary(mapOf("theme" to 1), listOf(r, n), mapOf(r to Played(7, 99)), listOf(n), mapOf(r to "Un juego [gba].gba"), mapOf(20000L to 3), setOf("a:x/y"), linkedMapOf("Pendientes" to listOf(r), "Vacía" to emptyList()), mapOf("alt_arcade_x.zip" to true, "disc_ps1/Otro.chd.auto" to 1, "tuned_a" to "{x=1}"))
+        val d = Diary(mapOf("theme" to 1), listOf(r, n), mapOf(r to Played(7, 99, 4321)), listOf(n), mapOf(r to "Un juego [gba].gba"), mapOf(20000L to 3), setOf("a:x/y"), linkedMapOf("Pendientes" to listOf(r), "Vacía" to emptyList()), mapOf("alt_arcade_x.zip" to true, "disc_ps1/Otro.chd.auto" to 1, "tuned_a" to "{x=1}"))
         a.put("saves/gb/a.gb.auto", "x"); val e = Diary.read(headOf(copy(a, d.lines()).inputStream()).diary + "cosa nueva\t1")
-        assertEquals(d.options, e.options); assertEquals(d.favs, e.favs); assertEquals(7, e.played.getValue(r).times); assertEquals(99, e.played.getValue(r).last); assertEquals(d.picks, e.picks); assertEquals(d.apart, e.apart); assertEquals(d.days, e.days); assertEquals(d.hidden, e.hidden); assertEquals(d.lists, e.lists); assertEquals(d.games, e.games)
+        assertEquals(d.options, e.options); assertEquals(d.favs, e.favs); assertEquals(7, e.played.getValue(r).times); assertEquals(99, e.played.getValue(r).last); assertEquals(4321, e.played.getValue(r).ms); assertEquals(d.picks, e.picks); assertEquals(d.apart, e.apart); assertEquals(d.days, e.days); assertEquals(d.hidden, e.hidden); assertEquals(d.lists, e.lists); assertEquals(d.games, e.games)
         assertEquals(r, Ref.of(r.uri)); assertEquals(n, Ref.of(n.uri))
     }
 
@@ -75,6 +133,10 @@ class CopiesTest {
         val z = java.time.ZoneId.of("Europe/Madrid"); fun t(s: String) = java.time.LocalDateTime.parse(s).atZone(z).toInstant().toEpochMilli()
         val now = t("2026-12-24T16:00")
         assertEquals("Hoy a las 15:39", Rescue.whenWas(t("2026-12-24T15:39"), now, z)); assertEquals("Ayer a la 1:05", Rescue.whenWas(t("2026-12-23T01:05"), now, z)); assertEquals("2 de octubre a las 9:00", Rescue.whenWas(t("2026-10-02T09:00"), now, z)); assertEquals("2 de octubre de 2025 a las 9:00", Rescue.whenWas(t("2025-10-02T09:00"), now, z))
+    }
+
+    @Test fun fechaPorElNombre() {
+        val t = Rescue.dateOf("Inmedroid 2026-12-24 18.07.21.zip")!!; assertEquals("24 de diciembre a las 18:07", Rescue.whenWas(t, t + 3 * 86_400_000L)); assertNull(Rescue.dateOf("Inmedroid.zip")); assertNull(Rescue.dateOf("juego 2026-12-24 18.07.21.zip"))
     }
 
     // ---- Seguir a un juego que cambia de sitio ----
@@ -89,6 +151,18 @@ class CopiesTest {
         assertEquals(Ref("gba", "Juegos/gba/Un juego+ (Spain).gba"), Ref.of(g.uri)); assertNull(Ref.of("content://a/tree/x/document/primary%3AFotos%2Fa.jpg")); assertNull(Ref.of("tg:1/2"))
         // De dos iguales, el de la carpeta más parecida.
         val x = at("gba", "Copias/gba/Rol/a.gba"); assertEquals(x, move(at("gba", "gba/Rol/a.gba"), at("gba", "gba/Otros/a.gba"), x))
+    }
+
+    @Test fun entreVariosElQueAcabaDeAparecer() {
+        val g = at("gba", "gba/Origen/Rio.gba"); val other = at("gba", "gba/A/Rio.gba"); val to = at("gba", "gba/Z/Rio.gba"); fun go(vararg came: Game) = follow(mapOf(g.uri to Ref.of(g)), listOf(other, to), came.map { it.uri }.toSet())[g.uri]
+        assertEquals(to, go(to)); assertEquals(other, go(other)); assertNotNull(go())
+        // Aunque la copia que ya estaba tenga la carpeta más parecida.
+        val near = at("gba", "Copias/gba/Origen/Rio.gba"); assertEquals(to, follow(mapOf(g.uri to Ref.of(g)), listOf(near, to), setOf(to.uri))[g.uri])
+        // Dos que se mueven a la vez: cada uno, a su carpeta.
+        val x = at("gba", "gba/Uno/Rio.gba"); val y = at("gba", "gba/Dos/Rio.gba"); val x2 = at("gba", "Todo/gba/Uno/Rio.gba"); val y2 = at("gba", "Todo/gba/Dos/Rio.gba")
+        assertEquals(mapOf(x.uri to x2, y.uri to y2), follow(mapOf(x.uri to Ref.of(x), y.uri to Ref.of(y)), listOf(y2, x2), setOf(x2.uri, y2.uri)))
+        // Con los «disc.gdi», otro juego recién copiado no se lleva lo de este.
+        val d = at("dc", "dc/Sonic/disc.gdi"); val same = at("dc", "Otra/dc/Sonic/disc.gdi"); val crazy = at("dc", "dc/Crazy/disc.gdi"); assertEquals(same, follow(mapOf(d.uri to Ref.of(d)), listOf(same, crazy), setOf(crazy.uri))[d.uri])
     }
 
     @Test fun losQueSeLlamanTodosIgual() {

@@ -1,0 +1,50 @@
+# Comprueba cada cambio en un ordenador limpio: las notas, las pruebas automáticas, el repaso de Android y que se puede compilar.
+# No usa ninguna clave: lo que sale de aquí va sin firmar y no se publica en ningún sitio.
+name: Pruebas
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GRADLE: 9.9.4
+jobs:
+  probar:
+    name: ${{ matrix.que }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - que: Notas y pruebas automáticas
+            tarea: testDebugUnitTest
+          - que: Repaso de Android
+            tarea: lintDebug
+          - que: Compilar como se publica
+            tarea: assembleRelease
+            ndk: ndk;29.0.14206865
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.tarea == 'testDebugUnitTest'
+        run: node herramientas/notas.js
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE }}
+      - name: Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" ${{ matrix.ndk && format('"{0}"', matrix.ndk) || '' }} > /dev/null
+      - run: gradle ${{ matrix.tarea }} --console=plain
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-${{ matrix.tarea }}
+          path: ~/Android/build/cartucho/app/reports/

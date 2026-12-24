@@ -30,7 +30,8 @@ private fun stem(s: String) = s.substringBeforeLast('.').lowercase()
 
 /**
  * Dónde está ahora cada uno de los juegos de [lost], que ya no están donde estaban: los que se encuentran, con su nombre de siempre, entre los de [now].
- * [came] son los que acaban de aparecer. Si hay varios, el que está en una carpeta más parecida.
+ * [came] son los que acaban de aparecer: si hay varios con ese nombre, es uno de esos, porque los demás ya estaban antes de que este desapareciera.
+ * De los que queden, el que está en una carpeta más parecida.
  */
 internal fun follow(lost: Map<String, Ref>, now: List<Game>, came: Set<String> = emptySet()): Map<String, Game> {
     if (lost.isEmpty() || now.isEmpty()) return emptyMap()
@@ -48,7 +49,9 @@ internal fun follow(lost: Map<String, Ref>, now: List<Game>, came: Set<String> =
         val from = r.path.lowercase().split('/')
         // Cuántas carpetas seguidas coinciden, empezando por la del propio juego.
         fun near(g: Game) = Ref.of(g).path.lowercase().split('/').let { p -> var n = 0; while (n + 1 < p.size && n + 1 < from.size && p[p.size - 2 - n] == from[from.size - 2 - n]) n++; n }
-        val best = l.minWith(compareBy({ !it.file.equals(r.file, true) }, { -near(it) }, { it.uri }))
+        // Con los «disc.gdi» la carpeta dice más que haber aparecido ahora: puede ser otro juego recién copiado.
+        val kin = if (ext(r.file) in SHEETS) l.filter { it.remote || near(it) > 0 }.ifEmpty { l } else l
+        val best = kin.filter { it.uri in came }.ifEmpty { kin }.minWith(compareBy({ !it.file.equals(r.file, true) }, { -near(it) }, { it.uri }))
         // Hay muchos «disc.gdi», cada uno en su carpeta: de esos, el nombre no basta. Vale si la carpeta es la misma, o si ha desaparecido uno y ha aparecido otro.
         val vague = ext(r.file) in SHEETS && !best.remote && near(best) == 0
         if (!vague || best.uri in came && l.count { it.uri in came } == 1 && lost.values.count { stem(it.file) == stem(r.file) && it.console == r.console } == 1) out[uri] = best

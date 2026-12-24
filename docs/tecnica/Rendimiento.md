@@ -142,6 +142,16 @@ Trabajo de todo el proceso del juego, por cada segundo jugado. Una escena quieta
 - Quitado no lee nada: [[Panel de datos]].
 - Mirar qué deja leer la consola tarda unas 80–170 milésimas, una vez. En el launcher se hace al abrirlo, en segundo plano.
 
+## Con el tiempo de juego y la letra grande (v0.25)
+Cuatro arranques de cada una en la consola virtual recién encendida, con el tema «Con detalle». Se cuenta hasta que sale la pantalla:
+
+| | 0.24 | 0.25 |
+|---|---|---|
+| El primero | 384 ms | 523 ms |
+| Los otros tres | 356, 361 y 480 ms | 342, 326 y 325 ms |
+
+No hay diferencia que se note. Repartir el código en más archivos no cambia nada: Android lo recibe todo junto.
+
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
     adb shell dumpsys gfxinfo app.cartucho reset             # antes de moverse
