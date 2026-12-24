@@ -10,7 +10,8 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib')
 const PREFIX = {
   nestopia: 'nestopia_', gambatte: 'gambatte_', mgba: 'mgba_', snes9x: 'snes9x_', genesis_plus_gx: 'genesis_plus_gx_', fbneo: 'fbneo-',
   mame2003_plus: 'mame2003-plus_', mednafen_vb: 'vb_', mupen64plus_next_gles3: 'mupen64plus-', pcsx_rearmed: 'pcsx_rearmed_', ppsspp: 'ppsspp_',
-  flycast: 'reicast_', dolphin: 'dolphin_', armsx2: 'armsx2_', azahar: 'citra_', melondsds: 'melonds_',
+  flycast: 'reicast_', dolphin: 'dolphin_', armsx2: 'armsx2_', azahar: 'citra_', melondsds: 'melonds_', picodrive: 'picodrive_',
+  mednafen_pce: 'pce_', mednafen_ngp: 'ngp_', mednafen_wswan: 'wswan_', stella: 'stella_', a5200: 'a5200_', prosystem: 'prosystem_', handy: 'handy_',
 }
 
 /** El primer .so de un .zip. */

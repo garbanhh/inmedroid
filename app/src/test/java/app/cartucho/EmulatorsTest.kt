@@ -27,6 +27,26 @@ class EmulatorsTest {
         assertEquals("fbneo/neogeo.zip", biosFor("arcade", "neogeo.zip"))
         assertNull(biosFor("gba", "scph5501.bin")); assertNull(biosFor("snes", "gba_bios.bin")); assertNull(biosFor("arcade", "sf2.zip"))
     }
+    @Test fun biosDeLasNuevas() {
+        assertEquals("dc/naomi.zip", biosFor("naomi", "NAOMI.zip")); assertEquals("dc/awbios.zip", biosFor("naomi", "awbios.zip")); assertNull(biosFor("naomi", "crzytaxi.zip")); assertNull(biosFor("naomi", "dc_boot.bin"))
+        assertEquals("BS-X.bin", biosFor("snes", "bs-x.bin"))
+        assertEquals("lynxboot.img", biosFor("lynx", "lynxboot.img")); assertEquals("5200.rom", biosFor("a52", "5200.ROM")); assertNull(biosFor("dc", "naomi.zip"))
+    }
+    /** Dos emuladores saben de qué consola es un juego solo por cómo acaba su nombre. */
+    @Test fun terminacionQueEntiendeElNucleo() {
+        assertEquals("sg", extensionFor("sg", "Flicky.bin", "")); assertEquals("sg", extensionFor("sg", "Flicky.sc", "")); assertNull(extensionFor("sg", "Flicky.SG", ""))
+        assertEquals("sgx", extensionFor("pce", "granzort.pce", "Madou Ou Granzort (Japan) (SGX)")); assertNull(extensionFor("pce", "granzort.sgx", "(SGX)")); assertNull(extensionFor("pce", "bonk.pce", "Bonk's Adventure (USA)"))
+        assertNull(extensionFor("a26", "Pitfall!.bin", ""))
+    }
+    @Test fun juegosDeWonderSwanDePie() {
+        // La cabecera de un juego de Satellaview: en el sitio de los normales no hay nada parecido.
+        val bs = ByteArray(1 shl 19).also { r -> intArrayOf(0xF0, 0, 0, 0, 0, 0, 0x20, 0xD1, 0x20, 0x30, 0x33).forEachIndexed { i, b -> r[0x7FD0 + i] = b.toByte() } }
+        assertTrue(satellite(bs)); assertFalse(satellite(ByteArray(1 shl 19))); assertFalse(satellite(ByteArray(1000))); bs[0x7FDA] = 1; assertFalse(satellite(bs))
+        assertEquals("c.zip", bestSatelliteBios(listOf("a.zip", "b.zip")) ?: "c.zip")
+        assertEquals("BS-X BIOS (J) [!].zip", bestSatelliteBios(listOf("BS-X BIOS (J) [f3].zip", "BS-X BIOS (J) [T-Eng2013].zip", "BS-X BIOS (J) [!].zip", "Dezaemon BS-X Version.zip")))
+        assertEquals("BS_X_BIOS_J_T+Eng1_1_AntiDRM_2013.zip", bestSatelliteBios(listOf("BS-X BIOS (J) [!].zip", "BS_X_BIOS_J_T+Eng1_1_AntiDRM_2013.zip")))
+        val rom = ByteArray(65536); assertFalse(standing(rom)); rom[65532] = 1; assertTrue(standing(rom)); rom[65532] = 4; assertFalse(standing(rom)); assertFalse(standing(ByteArray(10)))
+    }
     @Test fun biosDeDreamcastYPs2() {
         assertEquals("dc/dc_boot.bin", biosFor("dc", "DC_BOOT.BIN")); assertNull(biosFor("dc", "scph5501.bin"))
         assertEquals("pcsx2/bios/scph-70004_bios_v12_eur_200.bin", biosFor("ps2", "SCPH-70004_BIOS_V12_EUR_200.BIN"))

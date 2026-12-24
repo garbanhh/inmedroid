@@ -31,11 +31,22 @@ Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrar
 | melonDS DS | `melonds_jit_fast_memory` apagado | Pantalla negra en Android |
 | ARMSX2 y Azahar | OpenGL en vez de Vulkan | LibretroDroid solo pinta con OpenGL |
 | Virtual Boy | `vb_right_analog_to_digital` | El joystick derecho no hace de segunda cruceta |
+| Beetle PCE (PC Engine) | El mando se le enchufa al empezar (`plug`) | Abre el juego y no hace caso a ningún botón |
+| Genesis Plus GX (SG-1000) | El juego se le da como `.sg` | Lo toma por uno de Mega Drive |
+| Beetle PCE (SuperGrafx) | El juego se le da como `.sgx` si lleva «(SGX)» | Solo reconoce los cinco oficiales |
+| Beetle Cygne (WonderSwan) | `wswan_rotate_display` de pie, según el juego | La imagen sale tumbada |
 | Azahar y Citra | Mismos ajustes, valores con distinto nombre | Se cierra al abrir |
 
 ## El de respaldo
 - Arcade: si FinalBurn Neo no abre un juego, se prueba solo con MAME 2003-Plus. FinalBurn no falla: dibuja un aviso, y la app lo reconoce mirando la imagen.
 - 3DS: en procesadores que no son ARM se usa Citra, porque Azahar no existe para ellos.
+
+## La BIOS de NAOMI y Atomiswave
+Flycast la busca **por el nombre del archivo**: primero en su carpeta (`dc`) y después junto al juego. Casi todos los juegos la llevan dentro de su `.zip`, pero ahí no la mira, y se queda en «cannot load BIOS».
+
+Por eso `Loader` le enseña, al lado del juego, un archivo con cada nombre posible (`naomi.zip`, `awbios.zip`…, en `SEGA_BOARDS`). Si en la carpeta hay uno de verdad, es ese; si no, es el propio juego. No ocupa nada: son enlaces, no copias.
+
+Se descartó sacar la BIOS del juego y guardarla aparte: había que saber de qué placa es cada uno, y enlazar el propio juego hace lo mismo.
 
 Las partidas guardadas de un núcleo no valen en otro, así que cada uno tiene las suyas.
 

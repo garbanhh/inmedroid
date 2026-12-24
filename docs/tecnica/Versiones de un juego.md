@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, nube]
 resumen: "Cómo se sabe que dos archivos son el mismo juego y qué idioma lleva cada uno"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Versiones de un juego
 
@@ -35,11 +35,12 @@ Las mismas señas sin paréntesis y con guiones bajos («`Juego_USA_Rev_1`») se
 Lo que no se entiende no se pierde: queda en `odd`, y solo se enseña si hace falta para distinguir dos versiones que se leerían igual.
 
 ## Nombres cortos
-En Arcade, NES y Game Gear hay colecciones con nombres de ocho letras («`aliensynj.zip`»). `ShortNames`, en `Names.kt`, los traduce con dos listas sacadas de FinalBurn Neo:
+En Arcade, NAOMI, NES, Game Gear, SG-1000 y SuperGrafx hay colecciones con nombres de ocho letras («`aliensynj.zip`»). `ShortNames`, en `Names.kt`, los traduce con tres listas que van dentro de la app. La de NAOMI sale del código de Flycast, y las otras dos, de FinalBurn Neo:
 - `arcade.tsv`, la de siempre;
-- `cortos.tsv`, con 3.797 nombres de NES y Game Gear. Se renueva con `herramientas/cortos.js`.
+- `naomi.tsv`, con 353 de NAOMI y Atomiswave. Dice también cuáles iban en disco, que son 105. Se renueva con `herramientas/naomi.js`;
+- `cortos.tsv`, con 4.066 nombres de NES, Game Gear, SG-1000 y SuperGrafx. Se renueva con `herramientas/cortos.js`.
 
-De una colección real, los 970 nombres cortos de esas dos consolas quedaron resueltos.
+De una colección real, los 970 nombres cortos de NES y Game Gear quedaron resueltos.
 
 ## Quién representa al juego
 `Index` guarda un archivo por juego, y es el que sale en las listas. Se elige por este orden:

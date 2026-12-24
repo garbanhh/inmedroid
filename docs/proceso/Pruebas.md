@@ -71,6 +71,7 @@ Lo que mide el ordenador no dice nada de la consola real. Solo sirve para ver qu
 - **Con copias.** La colección de verdad solo se lee; se copia a la consola virtual lo que haga falta.
 - Se borra después lo que se puso para probar, y solo eso.
 - Una prueba automática que pulsa botones muy deprisa engaña: hay juegos que no ven una pulsación más corta que una imagen.
+- **En una consola nueva no basta con que el juego abra.** Hay que jugar con el mando, guardar, salir y volver a abrir. PC Engine abría y no respondía a los botones.
 - Una pantalla negra puede ser un cambio de escena. Se espera y se repite antes de darla por fallo.
 - **Antes de apagar la consola virtual,** `adb shell sync` y `adb shell reboot -p`. Si se corta de golpe, lo copiado en los últimos segundos se queda a cero: así se perdieron las partidas de prueba el 24-12-2026.
 - **La copia de lo que se aparta no se borra** hasta haber encendido otra vez y visto que lo devuelto está bien.

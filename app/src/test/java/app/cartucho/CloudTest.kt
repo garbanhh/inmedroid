@@ -11,12 +11,20 @@ class CloudTest {
     @Test fun temas() {
         val want = mapOf("3DS" to "3ds", "ARCADE" to "arcade", "CPS1" to "arcade", "CPS2" to "arcade", "CPS3" to "arcade", "FBNEO" to "arcade", "MAME" to "arcade", "NEOGEO" to "arcade", "DREAMCAST" to "dc", "FC" to "nes", "NES" to "nes",
             "GB" to "gb", "GBA" to "gba", "GBC" to "gbc", "GG" to "gg", "MASTERSYSTEM" to "sms", "MEGADRIVE" to "md", "N64" to "n64", "NDS" to "nds", "NGC" to "gc", "WII" to "gc", "PS" to "ps1", "PS2" to "ps2", "PSP" to "psp", "PSP MINIS" to "psp",
-            "SFC" to "snes", "SNES" to "snes", "VIRTUALBOY" to "vb")
+            "SFC" to "snes", "SNES" to "snes", "VIRTUALBOY" to "vb",
+            "SUFAMI" to "snes", "SATELLAVIEW" to "snes", "PCENGINE" to "pce", "SGX" to "pce", "NGP" to "ngp", "WSWANC" to "ws", "SEGA32X" to "s32x", "SG1000" to "sg", "ATARILYNX" to "lynx", "ATARI2600" to "a26", "ATARI5200" to "a52", "ATARI7800" to "a78", "NAOMI" to "naomi", "ATOMISWAVE" to "naomi")
         want.forEach { (t, id) -> assertEquals(t, id, Classifier.topic("$t - Un nombre largo")?.id) }
         assertEquals("snes", Classifier.topic("SNES - Super Nintendo Entertainment System")?.id)
         assertEquals("ps1", Classifier.topic("🎮 PlayStation")?.id)
-        "3DO,AMIGA500,ATARI2600,C64,DOS,GAMEANDWATCH,GX4000,JAGUAR,MSX,N-GAGE,NAOMI,NEOGEOCD,NGP,ODYSSEY,PCENGINE,POKEMINI,SATURN,SCUMMVM,SEGA32X,SEGACD,SG1000,SGX,SPECTRUM,SUPERVISION,VECTREX,WSWANC,X68000,General".split(',')
+        "3DO,AMIGA500,ATARI800,ATARIST,C64,DOS,GAMEANDWATCH,GX4000,JAGUAR,MSX,N-GAGE,NEOGEOCD,ODYSSEY,PCENGINECD,POKEMINI,SATURN,SCUMMVM,SEGACD,SPECTRUM,SUPERVISION,VECTREX,X68000,General".split(',')
             .forEach { assertNull(it, Classifier.topic("$it - Otro nombre")) }
+    }
+
+    /** En NAOMI, como en Arcade, el .zip es el juego. En las demás nuevas, lo que cuenta es lo de dentro. */
+    @Test fun temasDeLasNuevas() {
+        assertFalse(packed(c("naomi"), "crzytaxi.zip")); assertTrue(packed(c("pce"), "Juego (Japan).rar"))
+        val r = remotes(listOf(p(1, "naomi.zip"), p(1, "awbios.zip"), p(1, "crzytaxi.zip"), p(2, "Juego (Japan).zip")), mapOf(1 to c("naomi"), 2 to c("ws")))
+        assertEquals(setOf("naomi/crzytaxi.zip", "ws/Juego (Japan).zip"), r.map { it.game.console + "/" + it.game.file }.toSet())
     }
 
     @Test fun juegosDeCadaTema() {

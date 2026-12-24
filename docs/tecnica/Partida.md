@@ -14,7 +14,8 @@ actualizada: 2026-12-24
 - Los discos **no se copian**: se leen donde están, con los archivos huecos del [[Puente]].
 - `.cue`, `.gdi` y `.m3u`: se buscan los archivos que nombran, aunque estén en otra carpeta. Si falta uno, se dice cuál.
 - **Un juego en varios discos sin `.m3u`:** `Loader` hace la lista en la memoria de la app y abre todos los discos a la vez, para cambiarlos en el menú de la partida. Cada partida guardada recuerda qué disco estaba puesto. En GameCube se espera un segundo a que entre antes de cargarla. → [[D34 Un juego, todas sus versiones]]
-- En Arcade se añaden la BIOS de la placa y el juego original del que deriva.
+- En Arcade se añaden la BIOS de la placa y el juego original del que deriva. En NAOMI y Atomiswave, también el disco si lo llevaba. → [[Emuladores]]
+- **A algunos juegos se les cambia la terminación** (SG-1000, SuperGrafx), y otros piden un ajuste propio, como girar la pantalla (`Loaded.options`). Lo que elija quien juega manda más.
 - Un juego de 3DS cifrado se avisa antes de intentarlo.
 
 ## El menú
@@ -32,6 +33,8 @@ Por qué es así: [[D42 Una partida no está guardada hasta que lo está]].
 - Se escribe desde una cola aparte (`disk`, en `PlayActivity.kt`), para no parar el juego. Antes de cerrar el proceso se espera a que acabe.
 - Al salir con el botón de inicio, `partida.txt` pasa por `guardando` y acaba en `bien` o en `sin sitio`. El launcher espera a que cambie.
 - Las de más de 4 MB se comprimen: una de GameCube pasó de 158 MB a 1 MB, y una de PSP, de 38 a 1,4.
+
+Los juegos de Satellaview comparten la memoria del aparato, donde está el nombre del jugador: `Satellaview.comun`. → [[D47 Satellaview con su BIOS y un solo nombre]]
 
 Están en `files/saves/<consola>/`: `.auto` la automática, `.1`, `.2`… los huecos, `.srm` la memoria del cartucho y `.png` las miniaturas. Van por el nombre del archivo del juego: cambiar el título no las pierde, ni mover el juego de carpeta. Si dos juegos distintos se llaman igual, el segundo añade su carpeta, `disco [Pelea].auto`, y queda apuntado (`saveKey`, en `States.kt`).
 

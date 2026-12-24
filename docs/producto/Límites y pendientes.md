@@ -7,6 +7,12 @@ actualizada: 2026-12-24
 ---
 # Límites y pendientes
 
+## Lo siguiente
+- **Copia de seguridad de partidas y ajustes.** Guardarlas en la tarjeta, recuperarlas y poder llevarlas a otra consola. Apuntado el 24-12-2026. Las consolas nuevas, que iban antes, ya están.
+  - Tiene que llevar las partidas de todos los juegos, sus huecos y los ajustes de cada emulador y de cada juego.
+  - No tiene que llevar los emuladores, que se descargan solos, ni nada de Telegram.
+  - Al recuperar no puede pisar una partida más nueva sin preguntar: [[D42 Una partida no está guardada hasta que lo está]].
+
 ## Sin probar en una consola de verdad
 En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede con todo:
 
@@ -21,6 +27,8 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
 | [[Optimizar un juego]] | Sus medidas solo valen en la consola donde se hacen, y hasta ahora solo se ha hecho en la virtual. Falta ver en la real cuánto tarda y si acierta, sobre todo en PlayStation 2, GameCube y Wii, y 3DS, que en la virtual no se han podido probar |
 | Guardar y salir desde la [[v0.21 Nada se pierde sin avisar]] | En PlayStation 2, GameCube, Wii y 3DS, cuyas partidas son las más grandes. En las demás se ha visto en la virtual |
+| La velocidad de 32X, NAOMI y Atomiswave, de la [[v0.22 Diez consolas más]] | En la virtual van sobradas. En la real, el emulador de 32X no tiene su parte rápida para este procesador, y los juegos de NAOMI 2 piden más que los de Dreamcast |
+| Los botones de las consolas de la [[v0.22 Diez consolas más]] | Se ha jugado con todas en la virtual, con un mando simulado. Falta repasarlos en la real, y el joystick derecho en Atari 5200 y 7800 |
 | «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
 | Recuperar la copia de Android en otra consola | Se ha visto que se hace y qué lleva, no que vuelva bien |
 | El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
@@ -29,6 +37,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 
 ## Las BIOS
 - Probado con archivos inventados, que tienen el tamaño y las marcas de los de verdad. En la consola virtual se ha visto entera la de los discos de Famicom; de la de PlayStation 2, hasta que queda en su sitio. Falta abrir un juego de PlayStation 2 en la consola real.
+- Las de Atari Lynx, Atari 5200, NAOMI y Atomiswave son opcionales y se reconocen, pero no se ha abierto ningún juego con ellas puestas.
 - La de Master System se pone para las tres zonas si su nombre no dice de cuál es.
 
 ## Lo que no hacen los ajustes
@@ -42,8 +51,15 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - No cambia la velocidad del procesador: Android no deja hacerlo a una app.
 - En 3DS, si el juego se abre con Citra, solo mueve la definición.
 
+## Lo que no hacen las consolas nuevas
+- **Los juegos de NAOMI que iban en disco** necesitan, además del `.zip`, su `.chd`. En el grupo de prueba no está ninguno: son 50 de 127, y se avisa antes de bajarlos.
+- **Las recreativas con volante, pistola u otros mandos especiales** se abren, pero se juegan mal o no se pueden jugar con un mando normal. Una de coches pide calibrar el volante la primera vez.
+- **Satellaview** pide un nombre en japonés la primera vez. Hay copias malas que dan un error del propio aparato («Error 09»). → [[D47 Satellaview con su BIOS y un solo nombre]]
+- **Muchos juegos de Atari 2600 y Neo Geo Pocket no tienen carátula:** son programas de aficionados, y nadie la ha hecho.
+- En WonderSwan y Lynx no se ha puesto un ajuste para cambiar las imágenes por segundo: de eso ya se encarga la app, que las reparte con la pantalla.
+
 ## Las partidas
-- No se pueden copiar a una tarjeta ni pasar a otra consola desde la app. Es lo siguiente que conviene hacer: hoy solo está la copia de Android, que no todo el mundo tiene encendida ([[D45 La copia de Android, sin emuladores]]).
+- No se pueden copiar a una tarjeta ni pasar a otra consola desde la app. Está apuntado arriba, en «Lo siguiente»: hoy solo está la copia de Android, que no todo el mundo tiene encendida ([[D45 La copia de Android, sin emuladores]]).
 - Dos copias del mismo juego partidas en varios archivos (`.cue`, `.gdi`) cuentan como juegos distintos si se llaman igual: comparar los discos enteros tardaría demasiado.
 - De cada emulador se guarda solo una versión anterior.
 
@@ -72,7 +88,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.
 - Micrófono de verdad en DS y 3DS, pidiendo el permiso.
 - Un juego de PSP puede necesitar el joystick derecho de otra manera. Si pasa a menudo, dejar elegir botón a botón.
-- Más consolas, por tandas: [[Consolas por añadir]]. Mirado y aplazado el 24-12-2026; se empezaría por la primera.
+- Más consolas, por tandas: [[Consolas por añadir]]. Hecha la primera; la siguiente es la de los discos, con Saturn.
 - Otras nubes además de Telegram: la sección ya se llama [[Nube]] para eso.
 - Compartir un juego suelto desde la app de Telegram a Inmedroid, sin clave.
 - Entrar en Telegram con el número de teléfono, además de con el código QR.

@@ -51,7 +51,9 @@ class OptionsTest {
         assertEquals("", bad.joinToString("\n"))
     }
     @Test fun todasTienenDeSobra() {
-        for ((c, k, l) in all) if (k.lib != "citra") { assertTrue("${c.id}/${k.lib}: ${l.size}", l.size >= 14); assertEquals("${c.id}/${k.lib}", Tab.entries - Tab.GAME, l.map { it.tab }.distinct().let { t -> if (Tab.SPEED in t) t else (t + Tab.SPEED).sorted() }) }
+        // Estos emuladores casi no tienen ajustes propios: se enseñan todos los que hacen algo.
+        val few = mapOf("mednafen_ngp" to 9, "handy" to 12, "prosystem" to 11)
+        for ((c, k, l) in all) if (k.lib != "citra") { assertTrue("${c.id}/${k.lib}: ${l.size}", l.size >= (few[k.lib] ?: 14)); assertEquals("${c.id}/${k.lib}", Tab.entries - Tab.GAME, l.map { it.tab }.distinct().let { t -> if (Tab.SPEED in t) t else (t + Tab.SPEED).sorted() }) }
     }
 
     private fun temp() = java.nio.file.Files.createTempDirectory("ajustes").toFile()
@@ -141,7 +143,7 @@ class OptionsTest {
     /** Lo que necesita algo que nuestra app no le da al emulador: saldría en el menú y no haría nada. */
     @Test fun nadaQueNoHagaNada() {
         val dead = listOf("mgba_frameskip" to "auto", "genesis_plus_gx_frameskip" to "auto", "fbneo-frameskip-type" to "Auto", "mame2003-plus_frameskip" to "auto", "pcsx_rearmed_frameskip_type" to "auto",
-            "dolphin_call_back_audio_method" to "2", "citra_enable_motion" to "enabled", "melonds_mic_input" to "microphone")
+            "dolphin_call_back_audio_method" to "2", "picodrive_frameskip" to "auto", "wswan_frameskip" to "auto", "handy_frameskip" to "auto", "citra_enable_motion" to "enabled", "melonds_mic_input" to "microphone")
         assertEquals(emptyList<String>(), dead.filter { (k, v) -> all.any { (_, _, l) -> l.any { o -> o.key == k && o.values.any { it.first == v } } } }.map { it.first })
     }
     @Test fun formaDelJoystick() {

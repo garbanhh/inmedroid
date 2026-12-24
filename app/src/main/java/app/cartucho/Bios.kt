@@ -17,6 +17,7 @@ class Bios(val must: Boolean, val about: String, val turn: Pair<String, String>?
 internal val BIOS = mapOf(
     "ps2" to Bios(true, "Sin ella no se abre ningún juego. El archivo de tu consola suele llamarse «scph» y cinco números."),
     "nes" to Bios(false, "Solo la piden los juegos de disco de Famicom, los .fds. El archivo se llama «disksys.rom»."),
+    "snes" to Bios(false, "Solo la piden los juegos de Satellaview, los .bs. El archivo se llama «BS-X.bin»."),
     "arcade" to Bios(false, "La piden los juegos de Neo Geo y de alguna placa más. Es un .zip, como «neogeo.zip»."),
     "ps1" to Bios(false, "No hace falta, pero con ella va bien algún juego más. Suele llamarse «scph» y cuatro números."),
     "dc" to Bios(false, "No hace falta. Son dos archivos, «dc_boot.bin» y «dc_flash.bin», y puedes elegir los dos a la vez."),
@@ -26,6 +27,9 @@ internal val BIOS = mapOf(
     "md" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «bios_MD.bin».", "bios" to "enabled"),
     "sms" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo suele llamarse «bios_E.sms».", "bios" to "enabled"),
     "gg" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «bios.gg».", "bios" to "enabled"),
+    "naomi" to Bios(false, "Casi todos los juegos ya la llevan dentro. Es un .zip: «naomi.zip» o, para Atomiswave, «awbios.zip»."),
+    "lynx" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «lynxboot.img»."),
+    "a52" to Bios(false, "No hace falta, pero con ella va bien algún juego más. El archivo se llama «5200.rom»."),
 )
 
 /** El ajuste que hay que activar después de ponerla, para que se note, y su valor. */
@@ -35,11 +39,13 @@ internal fun biosTurn(console: String, l: List<Opt>): Pair<Opt, String>? = BIOS[
 class NoBios(message: String) : Problem(message)
 
 /** Carpeta donde cada núcleo busca las suyas, dentro de la de archivos del sistema. */
-private fun folderOf(console: String) = when (console) { "ps2" -> "pcsx2/bios"; "dc" -> "dc"; "arcade" -> "fbneo"; else -> "." }
+private fun folderOf(console: String) = when (console) { "ps2" -> "pcsx2/bios"; "dc" -> "dc"; "arcade" -> "fbneo"; "naomi" -> "dc"; else -> "." }
 
 private const val MB = 1 shl 20
 /** Ninguna BIOS suelta ocupa más. */
 private const val MOST = 8 * MB
+/** La de NAOMI lleva dentro la de todas las zonas. */
+private fun most(console: String) = if (console == "naomi") 64 * MB else MOST
 /** Lo más que se copia de lo que elija el usuario: puede ser un archivo comprimido con varias. */
 private const val LIMIT = 200L * MB
 
@@ -85,6 +91,13 @@ internal fun biosFrom(console: String, file: String, b: ByteArray): List<String>
             val own = n.removeSuffix(".zip").replace(Regex("\\s*\\(\\d+\\)$"), "").takeIf { it in BOARDS }
             (own ?: inside(b).let { l -> if ("sfix.sfix" in l || "000-lo.lo" in l) "neogeo" else if (l.any { it.startsWith("pgm_") }) "pgm" else null })?.let { "fbneo/$it.zip" }
         }
+        "naomi" -> if (b.packed != "zip") null else {
+            val own = n.removeSuffix(".zip").replace(Regex("\\s*\\(\\d+\\)$"), "").takeIf { it in SEGA_BOARDS }
+            (own ?: inside(b).let { l -> if ("bios0.ic23" in l) "awbios" else if (l.any { it.startsWith("epr-2157") }) "naomi" else null })?.let { "dc/$it.zip" }
+        }
+        "snes" -> "BS-X.bin".takeIf { b.size == MB && b.copyOfRange(0x7FC0, 0x7FD0).has("Satellaview BS-X") }
+        "lynx" -> "lynxboot.img".takeIf { b.size == 512 }
+        "a52" -> "5200.rom".takeIf { b.size == 2048 }
         else -> null
     })
 }
@@ -120,7 +133,7 @@ internal suspend fun installBios(ctx: Context, console: Console, picked: List<Ur
             } }
             if (!whole) { full = true; continue }
             val head = tmp.inputStream().use { val b = ByteArray(8); it.read(b); b }; val had = put.size
-            if (tmp.length() <= MOST) keep(name, tmp.readBytes())
+            if (tmp.length() <= most(id)) keep(name, tmp.readBytes())
             // Un .zip de Arcade es la propia BIOS: solo se abre si no lo era.
             if (put.size == had && head.packed.isNotEmpty()) unpacked(listOf(tmp), head.packed) { n, i -> small(i())?.let { keep(n, it) } }
         } catch (e: Problem) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "bios", e); throw Problem("No se puede leer ese archivo. Puede estar dañado") } finally { tmp.delete() }

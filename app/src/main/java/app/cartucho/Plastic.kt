@@ -54,6 +54,16 @@ internal val FACTS = mapOf(
     "ps2" to Facts(2000, "128 bits", Band('t', .09f, false, W, 0f to 0xFF101A3C, 1f to 0xFF2B4A9B)),
     "psp" to Facts(2004, "32 bits", Band('t', .09f, false, W, 0f to 0xFF23262E, 1f to 0xFF565C6B)),
     "arcade" to Facts(1971, "A monedas"),
+    "a26" to Facts(1977, "8 bits", Band('t', .09f, true, W, 0f to 0xFF17130F, .6f to 0xFF17130F, .601f to 0xFF8A5528, 1f to 0xFF5F3817)),
+    "a52" to Facts(1982, "8 bits", Band('t', .09f, true, 0xFF1C1E22, 0f to 0xFFDDE0E4, 1f to 0xFF9EA4AD)),
+    "sg" to Facts(1983, "8 bits", Band('l', .125f, false, W, 0f to 0xFF2459A8, .82f to 0xFF2459A8, .821f to 0xFFC8402F, 1f to 0xFFC8402F)),
+    "a78" to Facts(1986, "8 bits", Band('t', .09f, false, W, 0f to 0xFF15161A, .7f to 0xFF15161A, .701f to 0xFFC8402F, .8f to 0xFFE08A2B, .9f to 0xFF3D9A55, 1f to 0xFF3A62C8)),
+    "pce" to Facts(1987, "8 bits", Band('l', .125f, true, 0xFFC2552B, 0f to 0xFFF4F1EA, 1f to 0xFFDAD5C9)),
+    "lynx" to Facts(1989, "16 bits", Band('t', .09f, false, 0xFFF0A020, 0f to 0xFF1B1C20, 1f to 0xFF3E4148)),
+    "s32x" to Facts(1994, "32 bits", Band('t', .09f, true, 0xFFF2C230, 0f to 0xFF0E0E12, .85f to 0xFF0E0E12, .86f to 0xFFF2C230, 1f to 0xFFF2C230)),
+    "naomi" to Facts(1998, "A monedas"),
+    "ngp" to Facts(1998, "16 bits", Band('l', .125f, true, W, 0f to 0xFF4C80B4, 1f to 0xFF28496E)),
+    "ws" to Facts(1999, "16 bits", Band('t', .09f, false, W, 0f to 0xFF1F7FB2, .5f to 0xFF2FA6CE, 1f to 0xFF1F7FB2)),
 )
 
 /** Mezcla dos colores como los mezclan los programas de dibujo: [t] es cuánto hay del segundo. */
@@ -107,6 +117,30 @@ private val RELIEFS = mapOf<String, Relief.() -> Unit>(
     "ps2" to { for (i in 0..12) box(180 + i * 13, -6, 6, if (i % 4 == 3) 112 else 76); for (i in 0..25) box(i * 13, 286, 6, 60) },
     "psp" to { for (i in 0..4) (i * 15).let { line("M110 ${22 + it}Q170 ${-6 + it} 230 ${22 + it}T350 ${22 + it}", 2.6) }; for (i in 0..3) (i * 13).let { line("M-10 ${272 + it}Q80 ${246 + it} 170 ${272 + it}T350 ${272 + it}", 2.6) } },
     "arcade" to { for (i in 0..5) shape("M150 -6H168L134 52L168 110H150L116 52Z", i * 38); for (i in 0..13) dot(14 + i * 24, 292, 3.6) },
+    // Las ranuras largas y la madera de debajo.
+    "a26" to { for (i in 0..8) box(118, 6 + i * 11, 250, 5, 1); line("M-10 276Q90 268 180 276T350 274", 2.6); line("M-10 290Q110 284 200 291T350 288", 2.6); line("M-10 304Q70 298 170 305T350 302", 2.6) },
+    // La banda de aluminio, entre dos rejillas.
+    "a52" to { for (i in 0..17) box(140 + i * 12, -6, 5, 34, 1); line("M130 40H350M130 84H350", 4); for (i in 0..17) box(140 + i * 12, 96, 5, 24, 1); box(-20, 262, 400, 4); box(-20, 274, 400, 4) },
+    // El borde inclinado y las rayas de colores.
+    "a78" to { line("M170 -10L128 124", 4); for (i in 0..3) line("M${196 - i * 5} ${30 + i * 16}H350", 5); line("M-10 284H350M-10 296H350", 3) },
+    // La tapa de la ranura, con sus rejillas a los lados.
+    "sg" to { line("M206 12H306V62H206Z", 4); for (i in 0..5) box(150, 14 + i * 9, 44, 4, 1); for (i in 0..5) box(318, 14 + i * 9, 44, 4, 1); box(130, 84, 230, 5, 1); box(130, 96, 230, 3, 1); box(-20, 270, 400, 5, 1) },
+    // La curva de la tapa, como una seta.
+    "s32x" to { line("M150 96Q180 6 262 4T372 70", 5); line("M168 104Q200 28 262 26T360 90", 4); line("M188 112Q216 50 262 48T344 108", 3); line("M-10 286Q90 260 170 286T350 286", 4) },
+    // La ranura de las tarjetas.
+    "pce" to { line("M196 -10V56Q196 72 212 72H312Q328 72 328 56V-10", 5); box(214, 12, 96, 9, 3); line("M216 34H308V72", 3); for (i in 0..3) box(-10, 268 + i * 10, 360, 3, 1) },
+    // La palanca redonda y el altavoz.
+    "ngp" to { ring(226, 52, 34, 5); ring(226, 52, 22, 3); dot(226, 52, 10); for (y in 0..4) for (x in 0..3) dot(286 + x * 13, 26 + y * 13, 3.4); line("M-10 292Q170 312 350 280", 4) },
+    // Los dos rombos de botones.
+    "ws" to { for ((x, y) in listOf(214 to 22, 286 to 74)) for ((a, b) in listOf(0 to -20, 20 to 0, 0 to 20, -20 to 0)) shape("M0 -10Q9 -9 10 0Q9 9 0 10Q-9 9 -10 0Q-9 -9 0 -10Z", x + a, y + b); line("M-10 282Q80 306 170 288T350 300", 4) },
+    // La forma de hueso y los puntos del altavoz.
+    "lynx" to { line("M120 14Q180 -4 236 14T350 14", 4); line("M120 104Q180 122 236 104T350 104", 4); for (y in 0..4) for (x in 0..11) dot(170 + x * 15, 30 + y * 14, 3.2); line("M-10 292Q90 274 170 290T350 290", 4) },
+    // La marquesina y la barra de luces.
+    "naomi" to { line("M160 60L176 4H340L356 60Z", 4); for (i in 0..13) box(154 + i * 15, 74, 9, 12, 2); line("M150 100H360", 3); for (i in 0..13) dot(14 + i * 24, 292, 5) },
+    "Atari" to { for (i in 0..6) { line("M${170 - i * 24} -10Q${166 - i * 24} 190 ${50 - i * 40} 340", 4); line("M${190 + i * 24} -10Q${194 + i * 24} 190 ${310 + i * 40} 340", 4) } },
+    "NEC" to { for (i in 0..11) box(-20, 10 + i * 27, 60 + i * 47 % 190, 8, 1); for (i in 0..11) box(120 + i * 61 % 150, 22 + i * 27, 260, 4, 1) },
+    "SNK" to { for (i in 0..8) for (j in 0..7) if ((i + j) % 3 != 0) shape("M0 0H24L14 16H-10Z", i * 40, 12 + j * 40) },
+    "Bandai" to { for (i in 0..7) for (j in 0..7) if ((i * 3 + j) % 4 < 2) ring(20 + i * 44, 20 + j * 42, 13, 3) else dot(20 + i * 44, 20 + j * 42, 6) },
     "Nintendo" to { for (y in 0..4) for (x in 0..6) shape(CROSS, 20 + x * 54 + y % 2 * 27, 28 + y * 70, 1.15f) },
     "Sega" to { for (i in 0..16) { val n = 150 + i * 53 % 170; shape("M0 0H${n}L${n - 7} 9H-7Z", i * 37 % 120 - 20, 8 + i * 20) } },
     "Sony" to { for (r in 24..184 step 20) ring(262, 70, r, 3); dot(262, 70, 9) },
@@ -177,6 +211,7 @@ internal class Sign(val color: Long, val logo: Int, val ratio: Float)
 /** De dónde salen, en la nota «Licencias». Arcade no es una marca: lleva la foto de la máquina y su nombre, como cualquier otra que no esté aquí. */
 internal val SIGNS = mapOf(
     "Nintendo" to Sign(0xFFE4000F, R.drawable.marca_nintendo, 4.06f), "Sega" to Sign(0xFF0060A8, R.drawable.marca_sega, 3f), "Sony" to Sign(0xFF141418, R.drawable.marca_sony, 5.68f),
+    "Atari" to Sign(0xFFD4141E, R.drawable.marca_atari, 4.04f), "NEC" to Sign(0xFF1414A0, R.drawable.marca_nec, 3.68f), "SNK" to Sign(0xFF0086CC, R.drawable.marca_snk, 4.33f),
 )
 
 private val DOTS = listOf(listOf(0 to 0), listOf(-1 to -1, 1 to 1), listOf(-1 to -1, 0 to 0, 1 to 1), listOf(-1 to -1, 1 to -1, -1 to 1, 1 to 1), listOf(-1 to -1, 1 to -1, 0 to 0, -1 to 1, 1 to 1), listOf(-1 to -1, -1 to 0, -1 to 1, 1 to -1, 1 to 0, 1 to 1))

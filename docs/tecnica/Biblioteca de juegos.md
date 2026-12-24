@@ -13,7 +13,7 @@ actualizada: 2026-12-24
 1. Por la carpeta: `SNES`, `Super Nintendo` y `sfc` son lo mismo (`aliases` en `Model.kt`).
 2. Por la extensión, si es exclusiva de una consola. Ver [[Consolas y marcas]].
 
-El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se limpia: [[Nombres de los juegos]]. En Arcade sale de una lista: `dkong` es «Donkey Kong». En NES y Game Gear, también, si el nombre es de los cortos.
+El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se limpia: [[Nombres de los juegos]]. En Arcade y NAOMI sale de una lista: `dkong` es «Donkey Kong». En NES, Game Gear, SG-1000 y SuperGrafx, también, si el nombre es de los cortos.
 
 ## Casos que se cuidan
 - **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta. Solo los que nombra, por su ruta: otro que se llame igual en otro sitio sigue saliendo. Sin `.m3u` también sale una vez, y los discos se pasan juntos al emulador (`Loader` fabrica la lista) en PlayStation, PlayStation 2, Dreamcast, GameCube y Wii.

@@ -110,6 +110,15 @@ val CORES: Map<String, Core> = run {
             extra = Extra(base = "https://raw.githubusercontent.com/ARMSX2/ARMSX2/master/bin/resources/", into = "pcsx2/resources", files = listOf("GameIndex.yaml", "fonts/Roboto-Regular.ttf") +
                 listOf("ffx_a.h", "ffx_a_fsr1.h", "ffx_cas.h", "ffx_fsr1.h", "fxaa.fx").map { "shaders/common/$it" } +
                 listOf("cas", "convert", "imgui", "interlace", "merge", "present", "shadeboost", "tfx_fs", "tfx_vgs").map { "shaders/opengl/$it.glsl" })),
+        "sg" to genesis, "s32x" to Core("picodrive", 4 / 3f), "pce" to Core("mednafen_pce", 4 / 3f, plug = true),
+        // Estos llaman A al botón que en la consola era el B, y al revés.
+        "ngp" to Core("mednafen_ngp", 160 / 152f, map = mapOf(a to b, b to a)), "ws" to Core("mednafen_wswan", 224 / 144f), "lynx" to Core("handy", 160 / 102f),
+        // Solo tenía un botón, y el emulador lo pone en B. La palanca hace de rueda en los juegos que la usaban.
+        "a26" to Core("stella", 4 / 3f, analog = true, map = mapOf(a to b, x to a)),
+        // La palanca derecha marca los números de su mando.
+        "a52" to Core("a5200", 4 / 3f, analog = true, right = OWN), "a78" to Core("prosystem", 4 / 3f, right = OWN),
+        // Los botones van como en Arcade: B es el primero de la máquina y A, el segundo.
+        "naomi" to Core("flycast", 4 / 3f, mapOf("reicast_vblank_pacing" to "enabled"), analog = true, link = true, right = listOf(Right.NONE, Right.BUTTONS, Right.CROSS), rumble = true),
         // Azahar es el heredero de Citra, pero su núcleo solo existe para procesadores ARM.
         "3ds" to if (arm) azahar else citra,
         // La memoria rápida de melonDS falla en Android y deja la pantalla en negro.

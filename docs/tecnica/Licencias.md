@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Qué licencia lleva cada pieza y a qué obliga"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Licencias
 
@@ -17,12 +17,14 @@ actualizada: 2026-12-23
 | libarchive | BSD |
 | TDLib | Boost 1.0 |
 | OpenSSL 3 | Apache 2.0. La 1.1.1 no es compatible con la GPL |
+| Lista de nombres de NAOMI | GPL 2.0 o posterior, del código de Flycast |
 | Núcleos | Cada uno la suya. No van en la app: se descargan de Libretro |
 
 ## Imágenes
-- Fotos de consolas: Evan-Amos, casi todas de dominio público. Las de Super Nintendo y Dreamcast son CC BY-SA 3.0 y **hay que citar al autor**.
+- Fotos de consolas: Evan-Amos, casi todas de dominio público. Las de Super Nintendo, Dreamcast, SG-1000 y Atari 7800 son CC BY-SA 3.0 y **hay que citar al autor**.
+- NAOMI: Coentor («Del Tilt al Byte - 13»), CC BY-SA 3.0, recortada. **También hay que citarlo.**
 - Arcade: publicdomainq, CC0.
-- Logotipos de Nintendo, Sega y Sony: de Wikimedia Commons, de dominio público por ser solo letras y formas sencillas. **Siguen siendo marcas registradas** de sus dueños. → [[D37 Las marcas con su logotipo]]
+- Logotipos de Nintendo, Sega, Sony, Atari, NEC y SNK: de Wikimedia Commons, de dominio público por ser solo letras y formas sencillas. **Siguen siendo marcas registradas** de sus dueños. → [[D37 Las marcas con su logotipo]]
 - Las carátulas son de los dueños de cada juego. No van en la app.
 - No se usan los fondos ni el código de Daijishō: → [[D06 Fotos libres de las consolas]]
 

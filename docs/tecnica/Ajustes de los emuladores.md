@@ -43,7 +43,7 @@ Un punto marca lo que se ha cambiado. Debajo se explica para qué sirve lo marca
 «Optimizar», en la pestaña «Partida», prueba los que cambian la velocidad o la definición y deja los mejores en ese juego. → [[Optimizar un juego]]
 
 ## Cómo se describen (`Options.kt`)
-Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay cerca de 300, y 13 que aplica la propia app en todas las consolas (`common`).
+Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay unos 370, y 13 que aplica la propia app en todas las consolas (`common`).
 
 | Marca | Qué significa |
 |---|---|

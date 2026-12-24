@@ -49,7 +49,7 @@ Como mucho son 14 carreras y 5 pruebas a velocidad normal. Con consolas simulada
 | Emulador | Qué puede mover |
 |---|---|
 | PSP | Definición, detalle a lo lejos, efectos, copias de la gráfica, saltar imágenes |
-| Dreamcast | Definición, texturas, procesador de sonido, orden de transparencias, potencia, saltar imágenes |
+| Dreamcast, NAOMI y Atomiswave | Definición, texturas, procesador de sonido, orden de transparencias, potencia, saltar imágenes |
 | Nintendo 64 | Definición, dibujar aparte, filtro, copias de color y de profundidad |
 | GameCube y Wii | Definición, potencia, saltar imágenes |
 | PlayStation 2 | Definición, núcleo aparte, copias, mezclas, potencia, saltos |
@@ -57,6 +57,7 @@ Como mucho son 14 carreras y 5 pruebas a velocidad normal. Con consolas simulada
 | PlayStation | Definición, sonido aparte, eco, saltar imágenes |
 | Arcade | Calidad del sonido, potencia, saltar imágenes |
 | Game Boy Advance | Saltar imágenes |
+| 32X | Calidad del sonido y fidelidad del dibujo. Sin probar donde de verdad falte fuerza: en la virtual va sobrado |
 
 No están los ajustes que no cambian la velocidad, ni los que el juego solo mira al encenderse. `TunerTest` comprueba que cada clave y cada valor existen en [[Ajustes de los emuladores]].
 

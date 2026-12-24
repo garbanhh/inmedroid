@@ -1,13 +1,15 @@
 ---
 tipo: producto
 tags: [producto, emuladores, nube]
-resumen: "Qué consolas de la nube faltan, con qué emulador se abrirían y en qué orden conviene añadirlas"
+resumen: "La primera tanda ya está. Qué consolas de la nube faltan, con qué emulador se abrirían y en qué orden conviene añadirlas"
 creada: 2026-12-24
 actualizada: 2026-12-24
 ---
 # Consolas por añadir
 
-Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 temas. **62.496 son de consolas que ya están** ([[Consolas y marcas]]). Los otros **77.377, en 51 temas, no salen en la app.**
+Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 temas. Entonces, 62.496 eran de consolas que ya estaban ([[Consolas y marcas]]), y los otros 77.377, en 51 temas, no salían en la app.
+
+Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. **Faltan 70.855, en 37 temas.**
 
 ## Cómo se ha mirado
 - La lista del grupo, por temas: cuántos archivos, cuánto ocupan y en qué formato.
@@ -15,9 +17,11 @@ Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 tem
 - La lista de emuladores del servidor de Libretro para el procesador de la [[Consola de referencia]], y la ficha de cada uno: qué abre y si pide BIOS.
 - Cuántas carátulas hay en libretro-thumbnails.
 
-**No se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien.
+**De las tandas 2, 3 y 4 no se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien: en la primera hubo que resolver algo en casi todas.
 
-## Tanda 1: fáciles, sin BIOS (3.694 archivos)
+## Tanda 1: fáciles, sin BIOS (3.694 archivos) · hecha
+En la [[v0.22 Diez consolas más]], junto con las tres Atari de la tanda 3 que no piden BIOS. Así se había mirado:
+
 | Consola | Archivos | Emulador | Carátulas | Notas |
 |---|---|---|---|---|
 | Super Famicom, tema «SUFAMI» | 1.837 | Snes9x, ya está | sí | El nombre engaña: son `.sfc` normales. Van con Super Nintendo |
@@ -41,11 +45,9 @@ Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 tem
 
 La BIOS se pone con el botón de siempre: [[D36 Instalar la BIOS con un botón]].
 
-## Tanda 3: Atari y rarezas (4.048 archivos)
+## Tanda 3: rarezas (1.220 archivos)
 | Consola | Archivos | Emulador | BIOS |
 |---|---|---|---|
-| Atari 2600 | 2.663 | Stella | no |
-| Atari 5200 y 7800 | 100 y 65 | a5200 y ProSystem | no |
 | Atari Jaguar | 70 | Virtual Jaguar | no. Emulador pesado y con fallos conocidos |
 | ColecoVision | 320 | FinalBurn Neo, ya está | sí. Muchos vienen troceados como los de Arcade, y otros emuladores no los abren |
 | Channel F | 50 | FinalBurn Neo, ya está | sí |
@@ -86,21 +88,18 @@ Son casi nueve de cada diez archivos que faltan, y lo más trabajoso:
 Los pasos están en [[Consolas y marcas]], en «Cómo se añade una consola». Además, sus [[Ajustes de los emuladores]], su receta en [[Optimizar un juego]] si puede ir justa, y sus botones en [[Mandos]].
 
 ## Cómo está
-**Aplazado el 24-12-2026: se retomará más adelante.** No hay nada empezado en el código. Lo propuesto es empezar por la tanda 1, porque seis de sus once temas usan emuladores que ya están.
+- **Tanda 1:** hecha el 24-12-2026, con las Atari 2600, 5200 y 7800.
+- **Las demás:** sin empezar. La siguiente es la 2, la de los discos.
 
 ## Para retomarlo
-Todos los emuladores de las cuatro tandas están también para la consola virtual, así que se pueden probar en el ordenador antes de pasarlos a la consola real.
+Todos los emuladores de las tandas que faltan están también para la consola virtual, así que se pueden probar en el ordenador antes de pasarlos a la consola real.
 
 ### Qué llevan dentro los archivos
 | Tema | Formato |
 |---|---|
-| Super Famicom · Satellaview | `.sfc` · `.bs` |
-| PC Engine · SuperGrafx | `.pce` · `.pce` y algún `.sgx` |
-| Neo Geo Pocket · WonderSwan | `.ngc` · `.ws` y `.wsc` |
-| 32X · Atari Lynx · SG-1000 | `.32x` · `.lnx` · `.bin` |
 | Saturn | `.bin` por pistas con su `.cue`, dentro de un `.zip` |
 | Neo Geo CD, Sega CD, PC Engine CD y 3DO | `.chd` |
-| Atari 2600, 5200, 7800 y Jaguar | `.a26`, `.a52`, `.a78`, `.jag` y `.j64` |
+| Atari Jaguar | `.jag` y `.j64` |
 | Vectrex · Supervision · Pokémon Mini · Game & Watch | `.vec` · `.sv` · `.min` · `.mgw` |
 | Intellivision · Odyssey 2 · Channel F | `.int` y `.bin` · `.bin` · `.bin` |
 | ColecoVision | `.rom` sueltos, y otros en trozos `.1` y `.2` |
@@ -129,7 +128,6 @@ Son los nombres que da la ficha de cada emulador. Las pone quien usa la app.
 | MSX | los de `blueMSX.zip`, 4 MB, en el servidor de Libretro |
 
 ### Dudas que solo se quitan probando
-- Si Saturn, Jaguar y Atomiswave van a buena velocidad en la [[Consola de referencia]].
-- Si los juegos de NAOMI abren con la BIOS que llevan dentro. Se han mirado cinco.
+- Si Saturn y Jaguar van a buena velocidad en la [[Consola de referencia]].
 - Si Vectrex dibuja bien: su ficha pide un OpenGL de ordenador que la app no usa. Hay que ver si puede dibujar sin él.
-- NAOMI, Atari 800, CD32, Apple II y Uzebox no tienen carátulas en la fuente de la app.
+- Atari 800, CD32, Apple II y Uzebox no tienen carátulas en la fuente de la app.

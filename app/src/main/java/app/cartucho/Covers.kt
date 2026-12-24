@@ -44,6 +44,10 @@ private val SHELVES = mapOf(
     "vb" to listOf("Nintendo_-_Virtual_Boy"), "n64" to listOf("Nintendo_-_Nintendo_64"), "ps1" to listOf("Sony_-_PlayStation"),
     "dc" to listOf("Sega_-_Dreamcast"), "gc" to listOf("Nintendo_-_GameCube", "Nintendo_-_Wii"), "ps2" to listOf("Sony_-_PlayStation_2"),
     "nds" to listOf("Nintendo_-_Nintendo_DS", "Nintendo_-_Nintendo_DSi"), "3ds" to listOf("Nintendo_-_Nintendo_3DS", "Nintendo_-_Nintendo_3DS_Digital"),
+    "sg" to listOf("Sega_-_SG-1000"), "s32x" to listOf("Sega_-_32X"), "pce" to listOf("NEC_-_PC_Engine_-_TurboGrafx_16", "NEC_-_PC_Engine_SuperGrafx"),
+    "ngp" to listOf("SNK_-_Neo_Geo_Pocket_Color", "SNK_-_Neo_Geo_Pocket"), "ws" to listOf("Bandai_-_WonderSwan_Color", "Bandai_-_WonderSwan"),
+    "a26" to listOf("Atari_-_2600"), "a52" to listOf("Atari_-_5200"), "a78" to listOf("Atari_-_7800"), "lynx" to listOf("Atari_-_Lynx"),
+    "naomi" to listOf("Sega_-_Naomi", "Atomiswave", "Sega_-_Naomi_2"),
 )
 
 /** Una imagen del archivo: la caja del juego o, si no la hay, su pantalla de título. */
@@ -329,9 +333,9 @@ class Covers(private val ctx: Context, private val scope: CoroutineScope) {
 
     private fun shelvesOf(g: Game) = SHELVES.getValue(g.console).let { l ->
         // Los juegos de disquete de Famicom y los de Wii comparten consola con otros, pero tienen su propio estante.
-        if (g.file.endsWith(".fds", true) || g.uri.contains("fds%2F", true) || g.file.endsWith(".wbfs", true)) l.reversed() else l
+        if (g.file.endsWith(".fds", true) || g.uri.contains("fds%2F", true) || g.file.endsWith(".wbfs", true) || g.file.endsWith(".bs", true)) l.reversed() else l
     }
-    private fun namesOf(g: Game) = if (g.console == "arcade") Arcade.names(g.file).ifEmpty { listOf(g.title) } else listOf(labelOf(g.name, g.console).let { n -> if (n.substringAfterLast('.', "").lowercase() in EXTENSIONS) n.substringBeforeLast('.') else n })
+    private fun namesOf(g: Game) = if (g.console in WHOLE) Arcade.names(g.file).ifEmpty { listOf(g.title) } else listOf(labelOf(g.name, g.console).let { n -> if (n.substringAfterLast('.', "").lowercase() in EXTENSIONS) n.substringBeforeLast('.') else n })
 
     /** La carátula de un juego: primero la del mismo nombre, luego una casi igual y, si no, su pantalla de título. */
     private suspend fun find(g: Game): Choice? {

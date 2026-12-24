@@ -58,7 +58,7 @@ class TunerTest {
         }
         assertEquals("", bad.joinToString("\n"))
         // Las consolas en las que un juego puede ir lento tienen algo que probar.
-        for (id in listOf("psp", "dc", "n64", "gc", "ps2", "ps1", "arcade")) assertTrue(id, recipeOf(CORES.getValue(id).lib).steps.isNotEmpty())
+        for (id in listOf("psp", "dc", "n64", "gc", "ps2", "ps1", "arcade", "naomi", "s32x")) assertTrue(id, recipeOf(CORES.getValue(id).lib).steps.isNotEmpty())
     }
 
     @Test fun siSobraSubeLaDefinicion() {

@@ -78,6 +78,8 @@ fun recipeOf(lib: String): Recipe = with(Cook(lib)) { when (lib) {
         step(1, "spu_thread" to "enabled"), step(2, "spu_reverb" to "disabled", "spu_interpolation" to "off"), step(4, "frameskip_type" to "fixed_interval")))
     "fbneo" -> Recipe(extras = keys("cpu-speed-adjust", "sample-interpolation", "fm-interpolation"), steps = listOf(step(1, "sample-interpolation" to "disabled", "fm-interpolation" to "disabled"), step(3, "fixed-frameskip" to "1"), step(4, "cpu-speed-adjust" to "80%"), step(4, "fixed-frameskip" to "2")))
     "mame2003_plus" -> Recipe(steps = listOf(step(1, "sample_rate" to "22050"), step(3, "frameskip" to "1"), step(4, "frameskip" to "2")))
+    // De las consolas antiguas, la única que puede ir justa: el 32X lleva dos procesadores, y aquí se imitan paso a paso.
+    "picodrive" -> Recipe(extras = keys("overclk68k", "fm_filter"), steps = listOf(step(1, "sound_rate" to "22050"), step(2, "renderer" to "good"), step(4, "renderer" to "fast", risky = true)))
     "mgba" -> Recipe(steps = listOf(step(3, "frameskip" to "fixed_interval")), ratio = 1.5f)
     else -> Recipe()
 } }

@@ -552,10 +552,12 @@ class Telegram private constructor(private val ctx: Context) {
     }
 
     /** Descarga un juego y lo deja en la carpeta de su consola. */
-    private suspend fun bring(t: Td, r: Remote): Got { val posts = if (r.game.console == "arcade" || r.game.file.substringAfterLast('.').lowercase() in SHEETS) posts() else emptyList(); val boards = topics.filter { consoleOf(it)?.id == "arcade" }.map { it.id }.toSet(); return withContext(Dispatchers.IO) {
+    private suspend fun bring(t: Td, r: Remote): Got { val disc = if (r.game.console == "naomi") Arcade.disc(r.game.file)?.let { "$it.chd" } else null; val posts = if (r.game.console == "arcade" || disc != null || r.game.file.substringAfterLast('.').lowercase() in SHEETS) posts() else emptyList(); val boards = topics.filter { consoleOf(it)?.id == "arcade" }.map { it.id }.toSet(); return withContext(Dispatchers.IO) {
         val folder = prefs.getString("folder", null) ?: throw Problem("Falta elegir la carpeta de juegos.")
         val c = CONSOLES.first { it.id == r.game.console }; val lib = Library(cr, Uri.parse(folder)); val name = r.game.file
         val near = posts.filter { it.topic == r.posts[0].topic }.associateBy { it.name.lowercase() }
+        // De los de NAOMI que iban en disco, el .zip solo lleva la llave.
+        if (disc != null && disc !in near) throw Problem("es de disco, y en el grupo solo está su llave. Falta «$disc», y sin él no se abre.")
         val out = Out(cr, lib.place(c), lib) { Device(ctx).space(folder)?.let { if (it.card) it.free else it.inner }.let { it == null || it < 0 || it > 100_000_000L } }
         know(t, group!!.id)
         // Una recreativa necesita a veces la BIOS de su placa o el juego del que sale: se traen también si están en el grupo.
@@ -570,6 +572,8 @@ class Telegram private constructor(private val ctx: Context) {
             if (packed(c, name)) return@withContext unpack(t, c, r, out)
             val at = out.put(name) { o -> r.posts.forEach { pour(t, it, o) } }
             usable(c, out, at)
+            if (c.id == "snes" && r.size <= 1 shl 20 && runCatching { cr.openInputStream(at)!!.use { satellite(name, it) } }.getOrDefault(false)) town(t, c)
+            if (disc != null && disc !in out.had) near.getValue(disc).let { p -> total += p.size; out.put(p.name) { o -> pour(t, p, o) } }
             // El índice de un disco no sirve sin los archivos que nombra.
             suspend fun follow(n: String, text: String) {
                 for (x in sheetFiles(n, text).map(::baseName)) {
@@ -583,6 +587,15 @@ class Telegram private constructor(private val ctx: Context) {
             Got(at.toString(), out.made.map { it.toString() }, name)
         } catch (e: Throwable) { withContext(NonCancellable) { out.undo() }; throw e }
     } }
+
+    /** Un juego de Satellaview no se abre sin la BIOS de aquel aparato. Si está en el grupo, entre los de Super Nintendo, se trae con el primero y se coloca en su sitio. */
+    private suspend fun town(t: Td, c: Console) {
+        if (biosFiles(PlayActivity.system(ctx), c.id).isNotEmpty()) return
+        val mine = topics.filter { consoleOf(it)?.id == c.id }.map { it.id }.toSet(); val all = posts { it in mine }.filter { satelliteBios(it.name) }.associateBy { it.name }
+        val p = all[bestSatelliteBios(all.keys) ?: return]!!; val f = File(ctx.cacheDir, "bsx.${p.name.substringAfterLast('.')}")
+        try { f.outputStream().use { pour(t, p, it) }; installBios(ctx, c, listOf(Uri.fromFile(f))) }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "BS-X", e) } finally { f.delete() }
+    }
 
     private fun room(folder: String, need: Long, big: Long) {
         val s = Device(ctx).space(folder) ?: return

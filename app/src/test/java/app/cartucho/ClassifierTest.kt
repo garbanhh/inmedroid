@@ -25,6 +25,10 @@ class ClassifierTest {
         assertTrue(wanted(c("ps2"), "x/Juego (Track 1).bin")); assertFalse(wanted(c("ps2"), "x/Juego (Track 2).bin")); assertTrue(wanted(c("ps1"), "x/Juego (Track 2).bin"))
         assertEquals("psp", Classifier.file("algo.iso", c("psp"))?.id)
     }
+    @Test fun lasNuevas() {
+        for ((n, id) in listOf("a.pce" to "pce", "a.sgx" to "pce", "a.ngc" to "ngp", "a.ws" to "ws", "a.wsc" to "ws", "a.32x" to "s32x", "a.sg" to "sg", "a.lnx" to "lynx", "a.a26" to "a26", "a.a52" to "a52", "a.a78" to "a78", "a.bs" to "snes")) assertEquals(n, id, Classifier.file(n, null)?.id)
+        assertEquals("sg", Classifier.file("flicky.bin", c("sg"))?.id); assertNull(Classifier.file("naomi.zip", c("naomi"))); assertEquals("naomi", Classifier.file("crzytaxi.zip", c("naomi"))?.id)
+    }
     @Test fun ignoraLoQueNoEsJuego() {
         assertNull(Classifier.file("pista.bin", c("ps1")))
         assertNull(Classifier.file("leeme.txt", c("gba")))

@@ -37,7 +37,7 @@ internal fun ext(name: String) = name.substringAfterLast('.', "").lowercase()
 internal fun packed(c: Console, name: String) = ext(name) in ARCHIVES && ext(name) !in c.shared
 
 /** Los de Arcade no se sacan: su emulador necesita el .zip tal cual. */
-private fun consoleOf(name: String, inside: Console?): Console? = Classifier.file(name, inside) ?: inside?.takeIf { packed(it, name) && it.id != "arcade" }
+private fun consoleOf(name: String, inside: Console?): Console? = Classifier.file(name, inside) ?: inside?.takeIf { packed(it, name) && it.id !in WHOLE }
 
 /** Archivos de los temas con consola que no se pueden abrir, contados por clase. */
 internal fun strangers(posts: Collection<Post>, topics: Map<Int, Console>, good: Collection<Remote>): String {

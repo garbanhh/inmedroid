@@ -15,6 +15,10 @@ Antes de investigar algo raro, mira si está aquí.
 | Los botones no respondían en la consola real | El número de mando de Android se usaba como jugador | [[D20 El primero que pulsa es el jugador 1]] |
 | GameCube y Wii sin botones | Dolphin espera a que se le conecte un mando concreto | `setControllerType` al empezar |
 | En PSP la cámara no se movía con el joystick derecho | La PSP no lo tenía: sus juegos usan △ ✕ □ ○ | [[D25 El joystick derecho según la consola]] |
+| PC Engine abría y no hacía caso a ningún botón | Su emulador empieza con el mando desenchufado | Se le enchufa al empezar, como a GameCube (`plug`) |
+| NAOMI y Atomiswave: «cannot load BIOS», y la llevaban dentro | Flycast la busca por el nombre del archivo, no dentro del juego | Se le enseña el juego también con ese nombre: [[Emuladores]] |
+| Satellaview en negro | Sin la BIOS de aquel aparato no arranca | [[D47 Satellaview con su BIOS y un solo nombre]] |
+| SG-1000 se abría como Mega Drive | Sus juegos vienen como `.bin`, y el emulador decide por la terminación | Se le dan como `.sg` |
 | Dreamcast en negro | El emulador deja puestos ajustes gráficos con los que LibretroDroid pinta mal | [[Puente]] |
 | Pantalla negra al cambiar la definición | LibretroDroid destruía la pantalla donde dibuja el emulador | Una pantalla fija que solo crece |
 | Sonido a tirones | El juego iba al ritmo de la pantalla, que era lenta | Pasos de más sin pintar |
@@ -48,6 +52,7 @@ Antes de investigar algo raro, mira si está aquí.
 | GameCube no dejaba cambiar de disco | Dolphin lo ofrece de una forma moderna que LibretroDroid no conoce | El [[Puente]] la traduce a la antigua |
 | Al volver a un juego de GameCube guardado con el disco 2, no había ningún disco puesto, aunque el menú decía «2 de 2» | Dolphin tarda un segundo de juego en meter el disco, y cargar la partida en ese momento lo cancela | Se espera a que entre antes de cargar (`settled`, en `PlayActivity.kt`). El menú no se abre durante ese segundo |
 | Al leer ese `.zip`: «Stream closed» | Quien leía un archivo de dentro cerraba el `.zip` entero | Cada archivo se da con un cierre que no hace nada |
+| Los nombres de las consolas de Sega se pisaban en el Clásico | Con seis consolas salen tres columnas, y «Master System» no cabe | Se acorta. Al añadir una consola hay que mirar su marca en 640×480 |
 | Al arreglar el teclado en una pantalla cuadrada se cortó en la de 640×480 | El límite de ancho contaba sin los márgenes | Mirar siempre los tres tamaños después de tocar uno: [[Pruebas]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
 | Se cerraba al abrir, muy de vez en cuando, hasta la 0.15 | Si la lista de juegos y la de carátulas acababan de leerse antes de tiempo, el arranque seguía con `App` a medio crear | Un `yield()` obliga a esperar a que esté entera. Se comprobó parando el arranque a propósito: sin él se cierra siempre, con él nunca |
@@ -93,6 +98,7 @@ Antes de investigar algo raro, mira si está aquí.
 | La consola virtual se cuelga | Cambiar el tamaño de la pantalla con la app abierta, o Vulkan. Se reinicia |
 | La consola virtual se cierra | Añadirle una tarjeta SD falsa |
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |
+| En la consola virtual todos los juegos salen «va lento», y «Optimizar» dice que sobra fuerza | A veces la pantalla simulada solo enseña 30 imágenes por segundo, con cualquier emulador. Antes de culpar a uno se compara con otra consola |
 | Medidas sin sentido | El ordenador estaba compilando a la vez. Se repiten |
 | Todo va tres veces más lento, también lo que no se ha tocado | La consola virtual lleva horas encendida. Se apaga, se enciende y se mide otra vez |
 | Ajustes de la app vacíos después de cambiar una opción desde fuera dos veces seguidas | Se borraba la línea entera del archivo, y con ella el cierre. Se cambia solo la opción |

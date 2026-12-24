@@ -32,18 +32,20 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Fotos de Evan-Amos (Wikimedia Commons). Las licencias están en [CREDITS]. */
+/** Fotos de Evan-Amos (Wikimedia Commons), menos la de NAOMI, que es de Coentor. Las licencias están en [CREDITS]. */
 private val PHOTOS = mapOf(
     "psp" to R.drawable.photo_psp, "gba" to R.drawable.photo_gba, "snes" to R.drawable.photo_snes, "md" to R.drawable.photo_md,
     "n64" to R.drawable.photo_n64, "ps1" to R.drawable.photo_ps1, "dc" to R.drawable.photo_dc, "gc" to R.drawable.photo_gc,
     "nes" to R.drawable.photo_nes, "gb" to R.drawable.photo_gb, "gbc" to R.drawable.photo_gbc, "sms" to R.drawable.photo_sms,
     "gg" to R.drawable.photo_gg, "vb" to R.drawable.photo_vb, "arcade" to R.drawable.photo_arcade,
     "ps2" to R.drawable.photo_ps2, "nds" to R.drawable.photo_nds, "3ds" to R.drawable.photo_3ds,
+    "sg" to R.drawable.photo_sg, "s32x" to R.drawable.photo_s32x, "pce" to R.drawable.photo_pce, "ngp" to R.drawable.photo_ngp, "ws" to R.drawable.photo_ws,
+    "a26" to R.drawable.photo_a26, "a52" to R.drawable.photo_a52, "a78" to R.drawable.photo_a78, "lynx" to R.drawable.photo_lynx, "naomi" to R.drawable.photo_naomi,
 )
 
-const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set) y Dreamcast (Dreamcast-Console-Set), " +
-    "con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel; a las de NES y 3DS les hemos quitado el fondo.\n\n" +
-    "Dibujo de Arcade: publicdomainq, licencia CC0, también sin su fondo.\n\nLogotipos de Nintendo, Sega y Sony: Wikimedia Commons, dominio público. Son marcas de sus dueños, sin relación con Inmedroid.\n\nCarátulas: Libretro (github.com/libretro-thumbnails), de los dueños de cada juego. Nombres de los juegos: FinalBurn Neo y MAME 2003-Plus.\n\nTelegram: TDLib (Boost 1.0) con OpenSSL (Apache 2.0). Código QR: ZXing (Apache 2.0). Archivos .rar: libarchive, de Tim Kientzle (BSD). No es una app oficial de Telegram."
+const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set), Dreamcast (Dreamcast-Console-Set), SG-1000 (Sega-SG-1000-Console-Set) y Atari 7800 (Atari-7800-Console-Set), " +
+    "con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel; a las de NES, 3DS y 32X les hemos quitado el fondo.\n\nFoto de NAOMI: Coentor, en Wikimedia Commons (Del Tilt al Byte - 13), con licencia CC BY-SA 3.0. La hemos recortado.\n\n" +
+    "Dibujo de Arcade: publicdomainq, licencia CC0, también sin su fondo.\n\nLogotipos de Nintendo, Sega, Sony, Atari, NEC y SNK: Wikimedia Commons, dominio público. Son marcas de sus dueños, sin relación con Inmedroid.\n\nCarátulas: Libretro (github.com/libretro-thumbnails), de los dueños de cada juego. Nombres de los juegos: FinalBurn Neo, MAME 2003-Plus y Flycast.\n\nTelegram: TDLib (Boost 1.0) con OpenSSL (Apache 2.0). Código QR: ZXing (Apache 2.0). Archivos .rar: libarchive, de Tim Kientzle (BSD). No es una app oficial de Telegram."
 
 /** Las fotos ya preparadas para la tarjeta gráfica. Leerlas mientras se dibuja daba un tirón cada vez que se cambiaba de pantalla. */
 internal object Photos {

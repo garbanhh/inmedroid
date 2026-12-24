@@ -48,8 +48,19 @@ class NamesTest {
         assertTrue(gba.containing("minish", 6).all { "Minish" in it }); assertTrue(gba.containing("  ", 6).isEmpty())
         assertEquals("España", edition("Algo (Spain)")); assertEquals("", edition("Algo"))
     }
+    @Test fun naomi() {
+        Arcade.load(listOf("arcade", "naomi").asSequence().flatMap { File("src/main/assets/$it.tsv").readLines() })
+        assertEquals("Crazy Taxi", Classifier.title("crzytaxi.zip", "naomi")); assertEquals("The King of Fighters XI", Classifier.title("kofxi.zip", "naomi")); assertEquals("Donkey Kong", Classifier.title("dkong.zip", "arcade"))
+        // Los que iban en disco necesitan algo más que el .zip.
+        assertEquals("gdl-0010", Arcade.disc("ikaruga.zip")); assertNull(Arcade.disc("crzytaxi.zip")); assertNull(Arcade.disc("dkong.zip"))
+        assertEquals("ngbc", Arcade.parent("ngbcj.zip")); assertNull(Arcade.parent("crzytaxi.zip"))
+    }
+    @Test fun nombresCortosDeLasNuevas() {
+        Pocket.load(File("src/main/assets/cortos.tsv").readLines().asSequence())
+        assertEquals("Flicky", Classifier.title("flicky.zip", "sg")); assertTrue("(SGX)" in labelOf("granzort.zip", "pce")); assertEquals("Daimakaimura", Classifier.title("daimakai.pce", "pce"))
+    }
     @Test fun todasLasListasEstanDentro() {
-        val names = File("src/main/java/app/cartucho/Covers.kt").readText().substringAfter("val SHELVES").substringBefore("\n)").let { Regex("\"([A-Za-z0-9_-]+_-_[^\"]+|MAME)\"").findAll(it).map { m -> m.groupValues[1] }.toSet() }
-        assertEquals(24, names.size); for (n in names) for (k in listOf("", ".titulos")) assertTrue("$n$k", File("src/main/assets/listas/$n$k.txt").length() > 0)
+        val names = File("src/main/java/app/cartucho/Covers.kt").readText().substringAfter("val SHELVES").substringBefore("\n)").let { Regex("\"([A-Za-z0-9_-]+_-_[^\"]+|MAME|Atomiswave)\"").findAll(it).map { m -> m.groupValues[1] }.toSet() }
+        assertEquals(39, names.size); for (n in names) for (k in listOf("", ".titulos")) assertTrue("$n$k", File("src/main/assets/listas/$n$k.txt").length() > 0)
     }
 }

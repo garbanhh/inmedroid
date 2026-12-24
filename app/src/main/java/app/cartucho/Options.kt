@@ -73,7 +73,9 @@ private fun Sheet.common(c: Console, k: Core, shakes: Boolean) {
         pick("app_shoulders", "L1/R1 y L2/R2", "Cambia los botones de arriba por los de detrás. Va bien si los gatillos te resultan incómodos.", "no", "no=Normales", "yes=Cambiados")
         pick("app_turbo", "Botón automático", "Mientras lo mantienes pulsado, se aprieta solo muchas veces por segundo. Va bien en juegos de disparos.", "none", "none=Ninguno", "a=A", "b=B", "x=X", "y=Y", "l1=L1", "r1=R1", own = true)
         if (k.analog) {
-            pick("app_left", "Joystick izquierdo", "«También cruceta» sirve para los juegos que no hacían caso al joystick.", "stick", "stick=Normal", "both=También cruceta")
+            pick("app_left", "Joystick izquierdo", "«También cruceta» sirve para los juegos que no hacían caso al joystick.",
+                if (c.id == "a26") "both" else "stick", // En Atari 2600 solo lo miran los juegos de rueda.
+                "stick=Normal", "both=También cruceta")
             pick("app_dead", "Zona muerta", "Cuánto hay que mover el joystick para que cuente. Súbelo si el personaje se mueve solo.", "0", steps(0..30 step 5, " %", "Ninguna"))
             pick("app_force", "Fuerza del joystick", "Súbela si, con el joystick a tope, el personaje no llega a correr.", "100", steps(80..150 step 10, " %"))
         }
@@ -93,9 +95,10 @@ private fun Sheet.common(c: Console, k: Core, shakes: Boolean) {
 fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean): List<Opt> = Sheet(PREFIXES[k.lib].orEmpty()).apply {
     BIOS[c.id]?.let { system { pick(BIOS_KEY, "Instalar BIOS", it.about, "", "=") } }
     when (k.lib) {
-        "nestopia" -> nes(); "gambatte" -> gameBoy(c.id == "gbc"); "mgba" -> advance(); "snes9x" -> superNintendo(); "genesis_plus_gx" -> sega(c.id)
+        "nestopia" -> nes(); "gambatte" -> gameBoy(c.id == "gbc"); "mgba" -> advance(); "snes9x" -> superNintendo(); "genesis_plus_gx" -> sega(c.id); "picodrive" -> mega32()
+        "mednafen_pce" -> pcEngine(); "mednafen_ngp" -> neoGeoPocket(); "mednafen_wswan" -> wonderSwan(); "stella" -> atari2600(); "a5200" -> atari5200(); "prosystem" -> atari7800(); "handy" -> lynx()
         "fbneo" -> fbneo(); "mame2003_plus" -> mame(); "mednafen_vb" -> virtualBoy(); "mupen64plus_next_gles3" -> nintendo64(); "pcsx_rearmed" -> playStation()
-        "ppsspp" -> psp(); "flycast" -> dreamcast(); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
+        "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
     }
     common(c, k, shakes)
 }.all.sortedBy { it.tab } // Las propias del emulador quedan delante de las de la app, que son las mismas en todas.
@@ -108,7 +111,8 @@ internal const val BIOS_KEY = "app_bios"
 /** Cómo empiezan los ajustes de cada emulador. */
 internal val PREFIXES = mapOf("nestopia" to "nestopia_", "gambatte" to "gambatte_", "mgba" to "mgba_", "snes9x" to "snes9x_", "genesis_plus_gx" to "genesis_plus_gx_", "fbneo" to "fbneo-",
     "mame2003_plus" to "mame2003-plus_", "mednafen_vb" to "vb_", "mupen64plus_next_gles3" to "mupen64plus-", "pcsx_rearmed" to "pcsx_rearmed_", "ppsspp" to "ppsspp_", "flycast" to "reicast_",
-    "dolphin" to "dolphin_", "armsx2" to "armsx2_", "azahar" to "citra_", "citra" to "citra_", "melondsds" to "melonds_")
+    "dolphin" to "dolphin_", "armsx2" to "armsx2_", "azahar" to "citra_", "citra" to "citra_", "melondsds" to "melonds_", "picodrive" to "picodrive_", "mednafen_pce" to "pce_", "mednafen_ngp" to "ngp_", "mednafen_wswan" to "wswan_",
+    "stella" to "stella_", "a5200" to "a5200_", "prosystem" to "prosystem_", "handy" to "handy_")
 
 // ---- Consolas clásicas ----
 
@@ -212,7 +216,7 @@ private fun Sheet.sega(id: String) {
             flag("lcd_filter", "Estela de la pantalla", "Imita la pantalla lenta de la Game Gear. Quita parpadeos.", false)
             flag("gg_extra", "Imagen ampliada", "Enseña más zona del juego. Los bordes pueden tener basura.", false)
         } else pick("blargg_ntsc_filter", "Cable de la tele", "Imita cómo se veía según el cable." + if (id == "md") " En Sonic hace transparentes las cascadas." else "", "disabled", "disabled=Ninguno", "composite=Compuesto", "svideo=S-Video", "rgb=RGB", "monochrome=Blanco y negro")
-        flag("no_sprite_limit", "Quitar parpadeos", "La consola solo podía dibujar unas pocas figuras por línea. Así se ven todas.", false)
+        if (id != "sg") flag("no_sprite_limit", "Quitar parpadeos", "La consola solo podía dibujar unas pocas figuras por línea. Así se ven todas.", false)
         if (id == "sms") pick("left_border", "Quitar borde lateral", "Muchos juegos de Master System dejan una franja a la izquierda.", "disabled", "disabled=No", "left border=El izquierdo", "left & right borders=Los dos")
         if (id == "md") pick("render", "Partidas a dobles", "Cómo se ve el modo de dos jugadores de Sonic 2.", "single field", "single field=Sin parpadeo", "double field=Más definida")
         if (id != "gg") pick("overscan", "Bordes", "Enseña el marco de color que la tele tapaba.", "disabled", "disabled=Sin bordes", "top/bottom=Arriba y abajo", "left/right=A los lados", "full=Todos")
@@ -235,9 +239,131 @@ private fun Sheet.sega(id: String) {
     system {
         pick("region_detect", REGIONS, "Cámbiala si el juego dice que no es de tu zona. A veces también cambia el idioma.", "auto", "auto=Automática", "ntsc-u=América", "pal=Europa", "ntsc-j=Japón", fresh = true)
         pick("vdp_mode", "Velocidad de la tele", "Los juegos europeos iban más lentos. Con 60 Hz van como en América.", "auto", "auto=Automática", "60hz=60 Hz", "50hz=50 Hz", reopen = true)
-        flag("bios", "Logo al encender", "Enseña el arranque de la consola, si has instalado su BIOS.", false, fresh = true)
+        if (id == "sg") pick("system_hw", "Qué consola imitar", "Algún juego de Taiwán necesita la que tiene más memoria.", "auto", "auto=Automática", "sg-1000=SG-1000", "sg-1000 II=SG-1000 II", "sg-1000 II + ram ext.=Con más memoria", fresh = true)
+        else flag("bios", "Logo al encender", "Enseña el arranque de la consola, si has instalado su BIOS.", false, fresh = true)
         if (id == "md") pick("lock_on", "Cartucho encima", "Pone otro cartucho debajo del juego. Hace falta su archivo.", "disabled", "disabled=Ninguno", "sonic & knuckles=Sonic & Knuckles", "game genie=Game Genie", "action replay (pro)=Action Replay", fresh = true)
     }
+}
+
+private fun Sheet.mega32() {
+    picture {
+        pick("aspect", "Forma de la imagen", "En la Mega Drive los píxeles no eran cuadrados.", "PAR", "PAR=La de la consola", "4/3=4:3", "CRT=TV de tubo")
+        flag("sprlim", "Quitar parpadeos", "La consola solo podía dibujar unas pocas figuras por línea. Así se ven todas.", false)
+    }
+    speed {
+        pick("renderer", "Fidelidad", "Con menos va más ligero, pero en algún juego salen mal los colores.", "accurate", "accurate=Exacta", "good=Buena", "fast=Rápida")
+        pick("overclk68k", "Potencia", "Con más, se frena menos con muchos enemigos. Alguno puede fallar.", "disabled", "disabled=Normal", "+25%", "+50%", "+100%", "+200%")
+    }
+    sound {
+        pick("sound_rate", "Calidad del sonido", "Con menos, va algo más ligero.", "44100", "22050=Baja", "32000=Media", "44100=Alta", "native=La de la consola", reopen = true)
+        flag("fm_filter", "Música más limpia", "Suena mejor a cambio de gastar bastante más.", false, yes = "on", no = "off")
+        pick("audio_filter", "Tono", "«Suave» suena como la primera Mega Drive.", "disabled", "disabled=Original", "low-pass=Suave")
+        pick("lowpass_range", "Cuánto suavizar", "Con más, suena más apagado.", "60", steps(20..90 step 10, " %"), needs = "audio_filter" to listOf("low-pass"))
+    }
+    pad { pick("input1", "Mando", "El de seis botones va mejor en los juegos de lucha.", "3 button pad", "3 button pad=De tres botones", "6 button pad=De seis botones", fresh = true) }
+    system { pick("region", REGIONS, "Cámbiala si el juego dice que no es de tu zona.", "Auto", "Auto=Automática", "US=América", "Europe=Europa", "Japan NTSC=Japón", fresh = true) }
+}
+
+private fun Sheet.pcEngine() {
+    picture {
+        pick("palette", "Colores", "«De tele» los deja como salían por el cable, y en algún juego se ve más detalle.", "RGB", "RGB=Vivos", "Composite=De tele")
+        flag("nospritelimit", "Quitar parpadeos", "La consola solo podía dibujar unas pocas figuras por línea. Así se ven todas.", false)
+        pick("aspect_ratio", "Forma de la imagen", "En esta consola los píxeles no eran cuadrados.", "auto", "auto=Automática", "4:3=4:3", "6:5=6:5", "uncorrected=Píxeles cuadrados")
+        pick("scaling", "Definición", "Muchos juegos la cambian a media partida. «Alta» la deja siempre al máximo.", "auto", "auto=La del juego", "lores=Baja", "hires=Alta")
+        pick("hires_blend", "Suavizar la alta", "Mezcla los puntos cuando el juego usa la definición alta.", "disabled", "disabled=No", "2=Un poco", "4=Bastante", "8=Mucho")
+        pick("h_overscan", "Bordes a los lados", "«Automáticos» quita los que están vacíos.", "auto", "auto=Automáticos", "enabled=Siempre", "disabled=Nunca")
+        pick("initial_scanline", "Recortar por arriba", "Quita líneas del borde de arriba, donde algunos juegos enseñan basura.", "3", (0..18 step 3).map { "$it=" + if (it == 0) "Nada" else "$it líneas" })
+        pick("last_scanline", "Recortar por abajo", "Quita líneas del borde de abajo.", "242", (242 downTo 222 step 4).map { "$it=" + if (it == 242) "Nada" else "${242 - it} líneas" })
+    }
+    speed { pick("ocmultiplier", "Potencia", "Con más, se frena menos con muchos enemigos. Alguno puede fallar.", "1", "1=Normal", "2=El doble", "3=El triple", "4=Cuatro veces", "6=Seis veces", "8=Ocho veces") }
+    sound {
+        pick("psgrevision", "Chip de sonido", "La PC Engine y la SuperGrafx no sonaban igual del todo.", "HuC6280A", "HuC6280=PC Engine", "HuC6280A=SuperGrafx", "auto=Según el juego", reopen = true)
+        pick("resamp_quality", "Calidad del sonido", "Con más, suena más limpio y gasta algo más.", "0", "0=Normal", "2=Buena", "4=Alta", "6=Máxima")
+    }
+    pad {
+        pick("default_joypad_type_p1", "Mando", "El de seis botones es para Street Fighter II. En los demás juegos puede dar problemas.", "2 Buttons", "2 Buttons=De dos botones", "6 Buttons=De seis botones", reopen = true)
+        pick("disable_softreset", "START y SELECT a la vez", "En la consola, el juego empezaba de nuevo.", "disabled", "disabled=Empieza de nuevo", "enabled=No hace nada")
+        flag("multitap", "Hasta cinco mandos", "Quítalo si un juego no hace caso a los botones, como Cho Aniki.", true)
+    }
+}
+
+private fun Sheet.neoGeoPocket() {
+    system { pick("language", "Idioma", "El de la consola. Muchos juegos lo usan para elegir el suyo.", "english", "english=Inglés", "japanese=Japonés", fresh = true) }
+}
+
+private val MONTHS = listOf("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre").mapIndexed { i, m -> "${i + 1}=$m" }
+
+private fun Sheet.wonderSwan() {
+    picture {
+        pick("rotate_display", "Girar la pantalla", "Muchos juegos se jugaban con la consola de pie. Si el tuyo cambia a mitad, se gira con SELECT.", "manual", "manual=Según el juego", "landscape=Tumbada", "portrait=De pie")
+        pick("mono_palette", "Color de los antiguos", "Da color a los juegos en blanco y negro.", "default", "default=Grises", "wonderswan=WonderSwan", "swancrystal=SwanCrystal", "gb_dmg=Game Boy", "gb_pocket=Game Boy Pocket", "bubbles_blue=Azul", "buttercup_green=Verde",
+            "blossom_pink=Rosa", "golden_wild=Dorado", "hokage_orange=Naranja", "travel_wood=Madera", "virtual_boy=Rojo")
+    }
+    sound {
+        flag("sound_low_pass", "Sonido más suave", "Quita los agudos que molestan.", false)
+        pick("sound_sample_rate", "Calidad del sonido", "Con menos, va algo más ligero.", "44100", "22050=Baja", "44100=Alta", "48000=Máxima", reopen = true)
+    }
+    pad { pick("rotate_keymap", "Girar los botones", "Con la pantalla de pie, la cruceta mueve y los botones de arriba hacen de A y B.", "auto", "auto=Con la pantalla", "disabled=Nunca", "enabled=Siempre") }
+    system {
+        pick("language", "Idioma", "El de la consola. Casi ningún juego lo mira.", "english", "english=Inglés", "japanese=Japonés", fresh = true)
+        pick("birth_month", "Mes de tu cumpleaños", "La consola lo guardaba, y algún juego te felicita.", "6", MONTHS, fresh = true)
+        pick("birth_day", "Día de tu cumpleaños", "Con el mes, para los juegos que lo miran.", "23", steps(1..31), fresh = true)
+    }
+}
+
+private fun Sheet.atari2600() {
+    picture {
+        pick("filter", "Cable de la tele", "Imita cómo se veía según el cable.", "disabled", "disabled=Ninguno", "composite=Compuesto", "s-video=S-Video", "rgb=RGB", "badly adjusted=Mal sintonizada")
+        pick("palette", "Colores", "La consola no tenía unos fijos: dependían de la tele. Elige los que más te gusten.", "standard", "standard=Los de siempre", "z26=Otros", "josho=Otros más")
+        pick("phosphor", "Quitar parpadeos", "Muchos juegos dibujaban cada cosa en una imagen distinta. Las teles de tubo lo disimulaban.", "auto", "auto=Donde hace falta", "on=Siempre", "off=Nunca")
+        pick("phosphor_blend", "Cuánto dura la estela", "Con más, parpadea menos y se emborrona más.", "60", steps(20..90 step 10, " %"), needs = "phosphor" to listOf("auto", "on"))
+        flag("crop_hoverscan", "Recortar izquierda", "Quita la franja negra que muchos juegos dejan a la izquierda.", false)
+        pick("crop_voverscan", "Recortar arriba y abajo", "Quita líneas de los dos bordes.", "0", steps(0..24 step 4, " líneas", "Nada"))
+    }
+    sound { pick("stereo", "Dos altavoces", "Reparte los dos canales de sonido, uno a cada lado.", "auto", "auto=Según el juego", "on=Siempre", "off=Nunca") }
+    pad {
+        pick("paddle_analog_sensitivity", "Rueda con el joystick", "En los juegos de rueda, como Breakout. Con más, se mueve más deprisa.", "20", steps(5..30 step 5))
+        pick("paddle_joypad_sensitivity", "Rueda con la cruceta", "Lo mismo, si juegas con la cruceta.", "3", "1", "2", "3", "5", "8", "12", "20")
+        pick("paddle_analog_deadzone", "Zona muerta propia", "La que ya pone el emulador en los juegos de rueda.", "15", steps(0..30 step 5, " %", "Ninguna"))
+        flag("paddle_analog_absolute", "La rueda sigue al joystick", "Donde pongas el joystick, ahí va la pala. Al soltarlo, vuelve al centro.", false)
+    }
+    system { pick("console", REGIONS, "Cámbiala si los colores no son los que tocan o la imagen salta.", "auto", "auto=Automática", "ntsc=América", "pal=Europa", "secam=Francia", "pal60=Europa a 60 Hz", fresh = true) }
+}
+
+private fun Sheet.atari5200() {
+    picture {
+        pick("mix_frames", "Mezclar imágenes", "Quita el parpadeo, como hacían las teles de tubo.", "disabled", "disabled=No", "mix=Sencillo", "ghost_65=Estela corta", "ghost_85=Estela larga")
+        pick("artifacting_mode", "Colores de los finos", "Los juegos de líneas muy finas sacaban color de la propia tele. Elige el que mejor quede.", "none", "none=No", "blue/brown 1=Azul y marrón", "blue/brown 2=Marrón y azul", "GTIA", "CTIA")
+    }
+    sound {
+        flag("enable_new_pokey", "Sonido de alta calidad", "Quítalo si en un juego con voces, como Berzerk, no se oyen bien.", true, reopen = true)
+        flag("low_pass_filter", "Sonido más suave", "Quita los agudos que molestan.", false)
+        pick("low_pass_range", "Cuánto suavizar", "Con más, suena más apagado.", "60", steps(20..90 step 10, " %"), needs = "low_pass_filter" to listOf("enabled"))
+    }
+    pad {
+        pick("digital_sensitivity", "Velocidad de la cruceta", "La consola tenía un joystick. Aquí dices cuánto lo mueve la cruceta.", "auto", listOf("auto=Automática") + steps(20..100 step 10, " %"))
+        pick("analog_sensitivity", "Velocidad del joystick", "Con menos, se apunta mejor.", "auto", listOf("auto=Automática") + steps(20..100 step 10, " %"))
+        pick("analog_response", "Respuesta del joystick", "«Fina» deja hacer movimientos pequeños.", "linear", "linear=Normal", "quadratic=Fina")
+        pick("analog_deadzone", "Zona muerta propia", "La que ya pone el emulador.", "15", "0=Ninguna", "5=5 %", "10=10 %", "15=15 %", "20=20 %", "30=30 %")
+        pick("input_hack", "Dos joysticks", "Para Robotron y Space Dungeon: uno mueve y el otro dispara. Algún juego usa el segundo mando.", "disabled", "disabled=No", "dual_stick=Uno para cada mano", "swap_ports=Usar el segundo mando")
+        flag("pause_is_reset", "START reinicia", "Kangaroo o Pole Position lo necesitan para cambiar de dificultad.", false)
+    }
+}
+
+private fun Sheet.atari7800() {
+    sound {
+        flag("low_pass_filter", "Sonido más suave", "Quita los agudos que molestan.", false)
+        pick("low_pass_range", "Cuánto suavizar", "Con más, suena más apagado.", "60", steps(20..90 step 10, " %"), needs = "low_pass_filter" to listOf("enabled"))
+    }
+    pad { flag("gamepad_dual_stick_hack", "Dos joysticks", "Para Robotron y otros parecidos: el izquierdo mueve y el derecho dispara.", false) }
+}
+
+private fun Sheet.lynx() {
+    picture {
+        pick("rot", "Girar la pantalla", "Algunos juegos se jugaban con la consola de pie.", "Auto", "Auto=Según el juego", "None=Sin girar", "90=De pie", "270=De pie, al otro lado", "180=Del revés")
+        pick("lcd_ghosting", "Estela de la pantalla", "Imita la pantalla lenta de la Lynx, y suaviza los juegos que van a pocas imágenes.", "disabled", "disabled=No", "2frames=Corta", "3frames=Media", "4frames=Larga")
+    }
+    speed { pick("overclock", "Potencia", "Con más, los juegos se frenan menos. Alguno puede fallar.", "1", "1=Normal", "2=El doble", "3=El triple", "4=Cuatro veces", "6=Seis veces", "10=Diez veces") }
 }
 
 private fun Sheet.virtualBoy() {
@@ -406,7 +532,8 @@ private fun Sheet.psp() {
     }
 }
 
-private fun Sheet.dreamcast() {
+/** [arcade]: NAOMI y Atomiswave, que son una Dreamcast metida en una máquina recreativa. */
+private fun Sheet.dreamcast(arcade: Boolean) {
     picture {
         pick("internal_resolution", "Definición", "«Original» ya llena una pantalla de 640×480. $COST.", "640x480", "320x240=La mitad", "640x480=Original", "960x720=Una vez y media", "1280x960=Doble", "1920x1440=Triple")
         flag("widescreen_hack", "Pantalla ancha", "Enseña más zona a los lados. Algunos juegos dejan huecos.", false)
@@ -418,26 +545,32 @@ private fun Sheet.dreamcast() {
         flag("volume_modifier_enable", "Sombras y luces", "Las sombras de los personajes. Quitarlas da más velocidad.", true)
         flag("pvr2_filtering", "Imagen de la época", "Añade el suavizado que hacía la propia consola.", false)
         flag("fix_upscale_bleeding_edge", "Arreglar bordes", "Quita rayas al subir la definición. Quítalo si los dibujos en 2D salen deformados.", true)
-        pick("cable_type", "Cable", "Con «VGA» muchos juegos se ven más nítidos, y alguno no arranca.", "TV (Composite)", "TV (Composite)=Tele normal", "TV (RGB)=Euroconector", "VGA", fresh = true)
+        if (!arcade) pick("cable_type", "Cable", "Con «VGA» muchos juegos se ven más nítidos, y alguno no arranca.", "TV (Composite)", "TV (Composite)=Tele normal", "TV (RGB)=Euroconector", "VGA", fresh = true)
     }
     speed {
         pick("auto_skip_frame", "Saltar si hace falta", "Salta imágenes solo cuando el juego va lento.", "disabled", "disabled=No", "some=Algunas", "more=Las que sean")
         pick("frame_skipping", "Saltar siempre", "Imágenes que se saltan por cada una que se ve.", "disabled", "disabled=No", "1", "2", "3")
         pick("sh4clock", "Potencia", "La de la consola es 200. Con menos, los juegos que van a tirones pueden ir mejor.", "200", steps(100..200 step 20, " MHz").map { if (it.startsWith("200")) "200=Normal" else it } + listOf("250=250 MHz", "300=300 MHz"))
-        flag("gdrom_fast_loading", "Cargas rápidas", "El disco se lee más deprisa. Algún juego puede fallar.", false)
+        if (!arcade) flag("gdrom_fast_loading", "Cargas rápidas", "El disco se lee más deprisa. Algún juego puede fallar.", false)
         flag("delay_frame_swapping", "Esperar a la imagen", "Evita parpadeos en los vídeos. Quitarlo da más velocidad.", true)
         flag("threaded_rendering", "Dibujar aparte", "Reparte el trabajo entre dos núcleos.", true, reopen = true)
     }
     sound {
         flag("enable_dsp", "Efectos de sonido", "El eco y otros efectos. Quitarlos da más velocidad.", true, reopen = true)
-        flag("vmu_sound", "Pitidos de la VMU", "Los que hacía la tarjeta de memoria del mando.", false)
+        if (!arcade) flag("vmu_sound", "Pitidos de la VMU", "Los que hacía la tarjeta de memoria del mando.", false)
     }
     pad {
-        pick("device_port1_slot2", "Accesorio del mando", "Lo que va en el segundo hueco del mando.", "Purupuru", "Purupuru=Vibración", "VMU=Otra tarjeta", "None=Ninguno", reopen = true)
+        if (!arcade) pick("device_port1_slot2", "Accesorio del mando", "Lo que va en el segundo hueco del mando.", "Purupuru", "Purupuru=Vibración", "VMU=Otra tarjeta", "None=Ninguno", reopen = true)
         flag("digital_triggers", "Gatillos sin recorrido", "Actívalo si tus gatillos solo se notan pulsados o sueltos.", false)
         pick("analog_stick_deadzone", "Zona muerta propia", "La que ya pone el emulador.", "15%", "0%=Ninguna", "5%=5 %", "10%=10 %", "15%=15 %", "20%=20 %", "25%=25 %", "30%=30 %")
+        if (arcade) flag("allow_service_buttons", "Botones de servicio", "Apretando el joystick izquierdo entras en el menú de la máquina, donde está la dificultad.", false)
     }
     system {
+        if (arcade) {
+            pick("region", REGIONS, "La de la máquina. En muchos juegos cambia el idioma, y alguno solo arranca con la suya.", "USA", "USA=América", "Europe=Europa", "Japan=Japón", fresh = true)
+            pick("force_freeplay", "Monedas", "En NAOMI puedes jugar gratis y empezar con START. En Atomiswave se echan siempre con SELECT.", "enabled", "enabled=Gratis", "disabled=Con SELECT", fresh = true)
+            return@system
+        }
         pick("language", "Idioma", "El de la consola. Muchos juegos lo usan para elegir el suyo.", "English", "Default=El de la consola", "Spanish=Español", "English=Inglés", "French=Francés", "German=Alemán", "Italian=Italiano", "Japanese=Japonés", fresh = true)
         pick("region", REGIONS, "Cámbiala si el juego dice que no es de tu zona.", "USA", "Default=La de la consola", "Europe=Europa", "USA=América", "Japan=Japón", fresh = true)
         pick("broadcast", "Tipo de tele", "Los juegos europeos van más finos con la americana.", "NTSC", "NTSC=Americana", "PAL=Europea", "Default=La de la consola", fresh = true)

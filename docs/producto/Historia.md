@@ -38,6 +38,7 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.18 La BIOS con un botón]] | 23-12-2026 | La BIOS se instala eligiéndola, y los juegos conservan su nombre |
 | [[v0.19 Los juegos grandes se abren]] | 23-12-2026 | Los juegos de más de 1,8 GB, el sitio que se perdía, el buscador y los logotipos de las marcas |
 | [[v0.20 Cada juego con sus ajustes]] | 23-12-2026 | Lo que se cambia jugando vale solo para ese juego, y «Optimizar» busca los mejores ajustes de cada uno |
-| [[v0.21 Nada se pierde sin avisar]] | 24-12-2026 | Partidas a salvo, borrar sin sustos y volver al emulador anterior. |
+| [[v0.21 Nada se pierde sin avisar]] | 24-12-2026 | Partidas a salvo, borrar sin sustos y volver al emulador anterior |
+| [[v0.22 Diez consolas más]] | 24-12-2026 | De 18 consolas a 28, con Atari, NEC, SNK y Bandai, y los juegos de Satellaview |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

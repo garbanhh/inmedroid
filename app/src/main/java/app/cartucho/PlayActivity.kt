@@ -395,7 +395,9 @@ class PlayActivity : ComponentActivity() {
             val now = { o: Opt -> using[o.key].takeIf { testing } ?: choices.value(o) }
             val mine = options.filter { !it.key.startsWith("app_") && (it.ours || now(it) != it.def) }.associate { it.key to now(it) }
             if (!testing) using = values()
-            variables = (core.options + mine + test).map { Variable(it.key, it.value) }.toTypedArray()
+            variables = (core.options + g.options + mine + test).map { Variable(it.key, it.value) }.toTypedArray()
+            // Los de Satellaview comparten la memoria del aparato: el nombre se pone una vez y vale para todos.
+            g.common?.let { File(base.parentFile, it) }?.takeIf { it.length() > 0 && !File("$base.srm").exists() }?.let { c -> runCatching { c.copyTo(File("$base.srm")) } }
             saveRAMState = File("$base.srm").takeIf { it.length() > 0 }?.let(::readState)?.also { sram = it }
             shader = shaderOf(app("filter")); rumbleEventsEnabled = core.rumble
             // Las consolas pesadas necesitan más margen para que el sonido no se corte.
@@ -423,6 +425,7 @@ class PlayActivity : ComponentActivity() {
         code == GLRetroView.ERROR_LOAD_LIBRARY -> "${console.emulator} no arranca en esta consola. Prueba a actualizarlo en Ajustes → Emuladores."
         code == GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "La gráfica de esta consola no puede con ${console.name}."
         console.id == "arcade" -> "A este juego le falta algún archivo. Los de Arcade tienen que ser de la versión de FinalBurn Neo, y algunos necesitan en la misma carpeta el juego original del que salen. Los de Neo Geo piden una BIOS, neogeo.zip: si es lo que falta, puedes ponerla aquí."
+        console.id == "naomi" -> "Flycast no reconoce este juego. Tiene que llamarse como en MAME, y algunos necesitan en la misma carpeta el original del que salen o la BIOS de la máquina: naomi.zip o awbios.zip. Si es lo que falta, puedes ponerla aquí."
         noDisk() -> "Los juegos de disco de Famicom necesitan la BIOS de la consola: el archivo disksys.rom. Elígelo y se coloca solo en su sitio. Solo hay que hacerlo una vez."
         else -> "${console.emulator} no reconoce este archivo. Puede estar incompleto o dañado."
     }
@@ -488,6 +491,7 @@ class PlayActivity : ComponentActivity() {
         val b = runCatching { game?.serializeSRAM() }.getOrNull() ?: return
         if (b.isEmpty() || !owed && b.contentEquals(sram)) return
         sram = b; store(File("$base.srm"), b) { e -> if (e != null && !owed) say(unsaved(e), 5000); owed = e != null }
+        loaded.common?.let { store(File(base.parentFile, it), b) }
     }
 
     private fun discKey(n: String) = "disc_${console.id}/${base.name}.$n"

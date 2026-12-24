@@ -18,7 +18,7 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Archivos que piden algunos emuladores, y las BIOS instaladas | `files/system/` | No |
 | Cómo acabó la última partida, y si hay que reabrirla | `files/partida.txt` | No |
 | Las pruebas de «Optimizar» que van hechas. Se borra al acabar | `files/pruebas.txt` | No |
-| Partidas guardadas | `files/saves/` | Las que quepan |
+| Partidas guardadas, y el nombre que se puso en Satellaview (`snes/Satellaview.comun`) | `files/saves/` | Las que quepan |
 | Emuladores, y la versión anterior de cada uno (`.antes`) | `files/cores/` | No |
 | Carátulas, listas y «no encontradas» | `no_backup/caratulas/` | No |
 | Clave, grupo y temas de Telegram | `no_backup/telegram/conexion.json` | No |

@@ -67,7 +67,8 @@ val CONSOLES = listOf(
         setOf("gba", "agb"), ZIP, setOf("gba", "gameboyadvance", "nintendogameboyadvance")),
     Console("snes", "Super Nintendo", "SNES", "SNES", 0xFFA8324A, 0xFF6C1A2D, 1.38f, "Snes9x",
         "Funciona con casi todo y gasta poca batería.",
-        setOf("sfc", "smc"), ZIP, setOf("snes", "supernintendo", "superfamicom", "sfc")),
+        // Los .bs son de Satellaview, que se los bajaba por satélite.
+        setOf("sfc", "smc", "bs"), ZIP, setOf("snes", "supernintendo", "superfamicom", "sfc", "satellaview", "sufami", "sufamiturbo")),
     Console("md", "Mega Drive", "MEGA DRIVE", "Mega Drive", 0xFFC2491D, 0xFF7C2A0C, .72f, "Genesis Plus GX",
         "Muy preciso con casi todo el catálogo.",
         setOf("md", "gen", "smd"), ZIP + "bin", setOf("md", "megadrive", "genesis", "segagenesis", "segamegadrive")),
@@ -104,7 +105,40 @@ val CONSOLES = listOf(
     Console("3ds", "Nintendo 3DS", "3DS", "Nintendo 3DS", 0xFFB3303A, 0xFF661820, 1.12f, "Azahar",
         "Es el heredero de Citra. Su equipo no da soporte a las Anbernic.",
         setOf("3ds", "cci", "cxi", "3dsx", "zcci", "zcxi", "z3dsx"), emptySet(), setOf("3ds", "n3ds", "nintendo3ds")),
+    Console("sg", "SG-1000", "SG-1000", "SG-1000", 0xFF2E6CB5, 0xFF173A66, .72f, "Genesis Plus GX",
+        "El mismo que Mega Drive: muy preciso.",
+        setOf("sg", "sc"), ZIP + "bin", setOf("sg1000", "segasg1000", "sc3000", "segasc3000")),
+    Console("s32x", "Mega Drive 32X", "32X", "32X", 0xFF8C6A1F, 0xFF4A370D, .73f, "PicoDrive",
+        "El único que abre los juegos de 32X y va ligero.",
+        setOf("32x"), ZIP, setOf("32x", "sega32x", "megadrive32x", "segamegadrive32x", "genesis32x")),
+    Console("pce", "PC Engine", "PC ENGINE", "PC Engine", 0xFFC2552B, 0xFF6E2C12, 1f, "Beetle PCE",
+        "Muy preciso, y también abre los de SuperGrafx.",
+        setOf("pce", "sgx"), ZIP, setOf("pce", "pcengine", "tg16", "turbografx", "turbografx16", "sgx", "supergrafx", "pcenginesupergrafx", "necpcengine")),
+    Console("ngp", "Neo Geo Pocket", "NEO GEO POCKET", "Neo Geo Pocket", 0xFF4677A8, 0xFF24415F, .88f, "Beetle NeoPop",
+        "Abre tanto los de color como los de blanco y negro.",
+        setOf("ngp", "ngc", "ngpc", "npc"), ZIP, setOf("ngp", "ngpc", "neogeopocket", "neogeopocketcolor", "snkneogeopocket", "snkneogeopocketcolor")),
+    Console("ws", "WonderSwan", "WONDERSWAN", "WonderSwan", 0xFF2A86B8, 0xFF13465F, .73f, "Beetle Cygne",
+        "Muy ligero, y gira solo los juegos que se jugaban con la consola de pie.",
+        setOf("ws", "wsc"), ZIP, setOf("ws", "wsc", "wswan", "wswanc", "wonderswan", "wonderswancolor", "bandaiwonderswan", "bandaiwonderswancolor")),
+    Console("a26", "Atari 2600", "ATARI 2600", "Atari 2600", 0xFFA8642C, 0xFF5B3414, .73f, "Stella",
+        "El de siempre para esta consola, y sigue muy activo.",
+        setOf("a26"), ZIP + "bin", setOf("atari2600", "2600", "a2600", "vcs", "atarivcs")),
+    Console("a52", "Atari 5200", "ATARI 5200", "Atari 5200", 0xFF6C7684, 0xFF383F49, .73f, "a5200",
+        "Ligero, y no te obliga a buscar la BIOS de la consola.",
+        setOf("a52"), ZIP + "bin", setOf("atari5200", "5200", "a5200")),
+    Console("a78", "Atari 7800", "ATARI 7800", "Atari 7800", 0xFFB0453F, 0xFF62211D, .73f, "ProSystem",
+        "Sencillo, y funciona con casi todo su catálogo.",
+        setOf("a78"), ZIP + "bin", setOf("atari7800", "7800", "a7800")),
+    Console("lynx", "Atari Lynx", "LYNX", "Atari Lynx", 0xFFC98A1B, 0xFF6C480A, .82f, "Handy",
+        "Muy ligero, y gira solo los juegos que se jugaban con la consola de pie.",
+        setOf("lnx", "lyx"), ZIP, setOf("lynx", "atarilynx")),
+    Console("naomi", "NAOMI y Atomiswave", "NAOMI", "NAOMI", 0xFF3F5FB5, 0xFF1F3166, .72f, "Flycast",
+        "El mismo que Dreamcast: estas recreativas eran casi iguales por dentro.",
+        emptySet(), ZIP, setOf("naomi", "seganaomi", "naomi2", "seganaomi2", "atomiswave", "sammyatomiswave", "naomiatomiswave")),
 )
+
+/** Consolas en las que el .zip es el propio juego: ni se abre ni se le cambia el nombre, que además es una clave corta como «sf2». */
+internal val WHOLE = setOf("arcade", "naomi")
 
 /** Una marca y sus consolas (posiciones en [CONSOLES]), de la más antigua a la más nueva. */
 class Brand(val name: String, val color: Long, val dark: Long, vararg ids: String) {
@@ -113,9 +147,13 @@ class Brand(val name: String, val color: Long, val dark: Long, vararg ids: Strin
 
 val BRANDS = listOf(
     Brand("Nintendo", 0xFFD92A32, 0xFF6B1418, "nes", "gb", "snes", "vb", "n64", "gbc", "gba", "gc", "nds", "3ds"),
-    Brand("Sega", 0xFF1B6FD0, 0xFF0D3768, "sms", "md", "gg", "dc"),
+    Brand("Sega", 0xFF1B6FD0, 0xFF0D3768, "sg", "sms", "md", "gg", "s32x", "dc"),
     Brand("Sony", 0xFF666B7A, 0xFF2F323A, "ps1", "ps2", "psp"),
-    Brand("Arcade", 0xFFD08A12, 0xFF75490A, "arcade"),
+    Brand("Atari", 0xFFC8362E, 0xFF651813, "a26", "a52", "a78", "lynx"),
+    Brand("NEC", 0xFF3438B8, 0xFF191B5E, "pce"),
+    Brand("SNK", 0xFF1492CC, 0xFF0A4A68, "ngp"),
+    Brand("Bandai", 0xFFD0552A, 0xFF6B2911, "ws"),
+    Brand("Arcade", 0xFFD08A12, 0xFF75490A, "arcade", "naomi"),
 )
 
 object Classifier {
@@ -134,7 +172,7 @@ object Classifier {
         if (name.startsWith(".")) return null
         val ext = name.substringAfterLast('.', "").lowercase()
         // Las BIOS de las placas de Arcade van entre los juegos, pero no se juegan.
-        if (inside?.id == "arcade" && name.substringBeforeLast('.').lowercase() in BOARDS) return null
+        if (inside != null && inside.id in WHOLE && name.substringBeforeLast('.').lowercase().let { it in BOARDS || it in SEGA_BOARDS }) return null
         // El emulador de PS2 abre el disco directamente. Las pistas de música van aparte y no son juegos, y la BIOS también acaba en «.bin».
         if (inside?.id == "ps2" && ext == "bin" && (TRACK.containsMatchIn(name) || biosFor("ps2", name.lowercase()) != null)) return null
         if (inside != null && (ext in inside.own || ext in inside.shared)) return inside
@@ -143,7 +181,7 @@ object Classifier {
 
     /** "Mi Juego (Europe) [!].gba" -> "Mi Juego" */
     fun title(file: String, console: String = ""): String {
-        if (console == "arcade") Arcade.title(file)?.let { return it }
+        if (console in WHOLE) Arcade.title(file)?.let { return it }
         val base = file.substringBeforeLast('.')
         val clean = unbracket(labelOf(file, console)).replace(" _ ", " & ").replace('_', ' ').trim()
         return clean.ifEmpty { base }

@@ -26,11 +26,13 @@ Se abren al llegar y **solo se queda el juego**. → [[D18 Descomprimir al desca
 - `.rar`: con libarchive (`Rar.kt`), también en partes. Si falta la última, los datos se acaban sin avisar; por eso se cuentan los bytes.
 - `.001`, `.002`…: se pegan.
 - **Un `.zip` dentro de un `.rar`** se abre también, sin guardarlo antes (`nested`, en `Cloud.kt`). Así vienen muchos de Wii. La primera pasada, la que mira qué hay, se para en cuanto da con el juego: si no, habría que leer 4 GB dos veces.
-- Los de Arcade no se abren: su emulador necesita el `.zip`.
+- Los de Arcade, NAOMI y Atomiswave no se abren: su emulador necesita el `.zip`.
 
 ## Lo que se trae además
 - De un `.cue`, `.gdi` o `.m3u`, los archivos que nombra.
 - En Arcade, la BIOS de la placa y el juego original, si están en el grupo.
+- **En Satellaview, la BIOS del aparato,** con el primer juego que la necesita y si está entre los de Super Nintendo del grupo. Se elige la mejor de las que haya. Si no puede ser, el juego se queda igual y al abrirlo se pide. → [[D47 Satellaview con su BIOS y un solo nombre]]
+- **En NAOMI, el disco,** si el juego iba en uno. El `.zip` solo trae su llave: si el disco no está en el grupo, se dice cuál falta y no se baja nada.
 
 ## Cuando no sirve
 Protegido con contraseña, incompleto, sin ningún juego dentro, en `.cia` o cifrado: se explica la causa, se borra lo bajado y no se deja nada a medias. Lo mismo si está dañado o si se acaba el sitio.

@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, rendimiento]
 resumen: "Todo lo que se ha hecho para que vaya rápido, con las medidas y cómo repetirlas"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Rendimiento
 
@@ -115,6 +115,18 @@ Versión final, a 640×480, con la biblioteca de verdad: 127.280 archivos en la 
 
 - Abrir cuesta lo mismo, porque el número que une las versiones va en la lista guardada: [[Versiones de un juego]].
 - Estos tiempos son de una versión recién instalada, sin lo que Android prepara por la noche. Por eso son más altos que los de las tablas de arriba, y bailan de una vez a otra.
+
+## Con diez consolas más (v0.22)
+Versión final, a 640×480, con el mismo grupo: 139.873 archivos en la lista y 60.898 que valen. Tres aperturas seguidas:
+
+| | Tiempo |
+|---|---|
+| Juegos de la consola a la vista | 0,59 · 0,60 · 0,72 s |
+| Nube a la vista | 1,2 · 1,4 · 1,5 s |
+| La primera vez después de actualizar | 3,9 s |
+
+- Las consolas nuevas no hacen más lento el arranque. La primera vez tarda más porque hay que repartir la lista otra vez, ya con ellas.
+- La lista guardada no hay que volver a leerla de Telegram: los temas que antes no se conocían se reconocen al repartirla.
 
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime

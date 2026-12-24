@@ -295,7 +295,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, private v
         covers.on = option("covers") == 0
         scope.launch(Dispatchers.IO) { Choices.migrate(Choices.dir(ctx)) { ctx.getSharedPreferences("partida", Context.MODE_PRIVATE) } }
         Marks.load(prefs); titled = Marks.known
-        Arcade.source = { ctx.assets.open("arcade.tsv").bufferedReader().useLines(Arcade::load) }
+        Arcade.source = { Arcade.load(sequenceOf("arcade.tsv", "naomi.tsv").flatMap { f -> ctx.assets.open(f).bufferedReader().use { it.readLines() } }) }
         Pocket.source = { ctx.assets.open("cortos.tsv").bufferedReader().useLines(Pocket::load) }
         scope.launch {
             // La lista de la nube es larga: se va leyendo a la vez, y sale en cuanto está.

@@ -11,7 +11,11 @@ import java.io.InputStream
 import java.util.zip.ZipInputStream
 
 /** Juego listo para el núcleo: un archivo ([path]) o los originales ya abiertos ([files]). [links] son archivos huecos y cómo abrir los de verdad: ver [Puente]. */
-class Loaded(val path: String? = null, val files: List<VirtualFile> = emptyList(), val links: Map<String, () -> ParcelFileDescriptor?> = emptyMap())
+class Loaded(val path: String? = null, val files: List<VirtualFile> = emptyList(), val links: Map<String, () -> ParcelFileDescriptor?> = emptyMap(),
+    /** Ajustes que pide este juego en concreto. Mandan los que haya elegido quien juega. */
+    val options: Map<String, String> = emptyMap(),
+    /** Archivo con la memoria del aparato, si este juego la comparte con otros. */
+    val common: String? = null)
 
 /** Archivos que nombra un índice de disco (.cue, .gdi o .m3u). */
 internal fun sheetFiles(name: String, text: String): List<String> = when (name.substringAfterLast('.').lowercase()) {
@@ -33,6 +37,37 @@ internal fun flatten(text: String, files: List<String>) = files.sortedByDescendi
 
 /** BIOS de placas de recreativa: van junto a los juegos y varios las comparten. */
 internal val BOARDS = setOf("neogeo", "neocdz", "pgm", "skns", "decocass", "isgsm", "midssio", "nmk004", "ym2608", "cchip", "bubsys", "namcoc69", "namcoc70", "namcoc75", "coleco", "qsound")
+
+/** Lo mismo en las placas de Sega y de Sammy que abre Flycast. */
+internal val SEGA_BOARDS = setOf("naomi", "naomi2", "naomigd", "awbios", "segasp", "hod2bios", "f355bios", "f355dlx", "airlbios")
+
+/** WonderSwan: el juego se jugaba con la consola de pie. Lo dice él mismo, casi al final. */
+internal fun standing(rom: ByteArray) = rom.size >= 65536 && rom[rom.size - 4].toInt() and 1 == 1
+
+/** Satellaview: lo que se bajaba por satélite lleva su propia cabecera. Es lo mismo que mira Snes9x para saber si le hace falta la BIOS de aquel aparato. */
+internal fun satellite(rom: ByteArray) = rom.size <= 1 shl 20 && intArrayOf(0x7fc0, 0xffc0).any { at ->
+    fun b(i: Int) = rom[at + i].toInt() and 255
+    rom.size >= at + 32 && b(26).let { it == 0x33 || it == 0xFF } && b(21).let { it == 0 || it and 131 == 128 } && b(24) in setOf(32, 33, 48, 49) &&
+        b(22).let { m -> m == 0xFF && b(23) == 0xFF || m and 15 == 0 && m <= 0xC0 && (m > 0 || b(23) > 0) }
+}
+/** Lo mismo, con el archivo tal como viene: suelto o en un .zip. */
+internal fun satellite(file: String, i: InputStream): Boolean {
+    if (!file.endsWith(".zip", true)) return satellite(i.readBytes())
+    return ZipInputStream(i.buffered()).use { z -> generateSequence { z.nextEntry }.firstOrNull { !it.isDirectory && it.name.substringAfterLast('.').lowercase() in setOf("bs", "sfc", "smc") }?.let { satellite(z.readBytes()) } ?: false }
+}
+/** Cómo se llama la BIOS de Satellaview entre los juegos de Super Nintendo: «BS-X BIOS (J) [!].zip». */
+internal fun satelliteBios(file: String) = plain(file).filter(Char::isLetterOrDigit).let { "BSX" in it && "BIOS" in it }
+/** De las que haya, primero la que no limita cuántas veces se abre cada juego, y luego la original. */
+internal fun bestSatelliteBios(files: Collection<String>) = files.filter(::satelliteBios).minByOrNull { f -> if ("ANTIDRM" in plain(f)) 0 else if ("[!]" in f) 1 else if ("[f" in f || "[b" in f) 3 else 2 }
+
+/** Con qué terminación hay que darle el juego al núcleo, si no le vale la que trae. [label] es su nombre con sus señas. */
+internal fun extensionFor(console: String, file: String, label: String): String? = when {
+    // Genesis Plus GX sabe de qué consola es por la terminación, y con .bin lo toma por uno de Mega Drive.
+    console == "sg" && !file.endsWith(".sg", true) -> "sg"
+    // Los de SuperGrafx suelen venir como .pce, y así solo reconoce los cinco oficiales.
+    console == "pce" && "(SGX)" in label && !file.endsWith(".sgx", true) -> "sgx"
+    else -> null
+}
 
 /** Archivos que hacen falta además de [game]: las BIOS y el juego original, cuyo nombre suele ser el principio del de la versión. */
 internal fun arcadeExtras(game: String, all: Collection<String>): List<String> {
@@ -58,6 +93,10 @@ internal fun biosFor(console: String, file: String): String? {
         // Las de PS2 no tienen un nombre fijo: "SCPH-70004_BIOS_V12_EUR_200.BIN", "ps2-0200e-20040614.bin"… Las de PS1 llevan menos cifras.
         "ps2" -> n.takeIf { it.substringAfterLast('.') in setOf("bin", "rom", "mec", "nvm", "rom1", "rom2", "erom") && (it.startsWith("ps2") || Regex("^scph[-_ ]?\\d{5}").containsMatchIn(it)) }?.let { "pcsx2/bios/$it" }
         "arcade" -> n.takeIf { it.removeSuffix(".zip") in BOARDS }?.let { "fbneo/$it" }
+        "naomi" -> n.takeIf { it.removeSuffix(".zip") in SEGA_BOARDS && it.endsWith(".zip") }?.let { "dc/$it" }
+        "lynx" -> n.takeIf { it == "lynxboot.img" }
+        "snes" -> "BS-X.bin".takeIf { it.equals(n, true) }
+        "a52" -> n.takeIf { it == "5200.rom" }
         else -> null
     }
 }
@@ -74,13 +113,14 @@ class Loader(private val ctx: Context, private val console: Console, private val
             arcadeExtras(name, near.keys).forEach { copy(near.getValue(it), it) }
             return Loaded(f.path)
         }
-        if (ext == "zip") return Loaded(unzip().path)
-        if (ext == "7z") return Loaded(un7z().path)
+        if (console.id == "naomi") return board()
+        if (ext == "zip") return ready(unzip())
+        if (ext == "7z") return ready(un7z())
         if (BIOS[console.id]?.must == true && biosFiles(PlayActivity.system(ctx), console.id).isEmpty())
             throw NoBios("${console.name} necesita la BIOS de tu consola: un archivo que suele llamarse «scph» y cinco números. Elígelo y se coloca solo en su sitio. Solo hay que hacerlo una vez.")
         if (console.id == "3ds" && open(uri).use { sealed(it.head()) })
             throw Problem("Este juego está cifrado: conserva la protección original de Nintendo, y ${console.emulator} solo abre los que no la llevan. No tiene que ver con que viniera comprimido.")
-        if (!core.stream && !core.link) return Loaded(copy(uri, name).path)
+        if (!core.stream && !core.link) return ready(copy(uri, name))
         // Los discos no se copian: pueden ocupar más de 1 GB.
         val out = LinkedHashMap<String, () -> ParcelFileDescriptor?>()
         fun add(n: String, u: Uri, near: Library.Near, at: List<String> = near.start) {
@@ -101,6 +141,34 @@ class Loader(private val ctx: Context, private val console: Console, private val
         return Loaded(files = out.map { (n, f) -> VirtualFile("/juego/$n", f() ?: throw Problem("No se puede abrir «$n»")) })
     }
 
+    /** Un juego de cartucho ya copiado: se le pone la terminación que entiende el núcleo y se mira si pide algo especial. */
+    private fun ready(f: File): Loaded {
+        val x = extensionFor(console.id, f.name, labelOf(f.name, console.id) + labelOf(name, console.id))
+        val g = if (x == null) f else File(dir, f.name.substringBeforeLast('.') + ".$x").also { if (!f.renameTo(it)) throw Problem("No se puede preparar el juego") }
+        if (console.id == "snes" && g.length() <= 1 shl 20 && satellite(g.readBytes())) { town(); return Loaded(g.path, common = "Satellaview.comun") }
+        return Loaded(g.path, options = if (console.id == "ws" && standing(g.readBytes())) mapOf("wswan_rotate_display" to "portrait") else emptyMap())
+    }
+
+    /** Los juegos de Satellaview se abren desde el programa de aquel aparato. Si está entre los juegos, se coloca solo. */
+    private fun town() {
+        val sys = PlayActivity.system(ctx); if (biosFiles(sys, console.id).isNotEmpty()) return
+        val near = Library.siblings(cr, uri)
+        bestSatelliteBios(near.keys)?.let { n -> runCatching { kotlinx.coroutines.runBlocking { installBios(ctx, console, listOf(near.getValue(n))) } }.onFailure { android.util.Log.w("Cartucho", "BS-X", it) } }
+        if (biosFiles(sys, console.id).isEmpty()) throw NoBios("Es un juego de Satellaview, y para abrirlo hace falta la BIOS de aquel aparato: el archivo «BS-X.bin». Elígelo y se coloca solo en su sitio. Solo hay que hacerlo una vez.")
+    }
+
+    /** NAOMI y Atomiswave: el .zip es el propio juego y el núcleo lo lee donde está. A su lado puede hacer falta el original del que sale, o su disco. */
+    private fun board(): Loaded {
+        val near = Library.Near(cr, uri); val out = LinkedHashMap<String, () -> ParcelFileDescriptor?>(); val g = name.substringBeforeLast('.')
+        fun add(n: String, u: Uri) { out[n] = { cr.openFileDescriptor(u, "r") } }
+        add(name, uri)
+        Arcade.parent(name)?.let { p -> near.find(near.start, "$p.zip")?.let { add("$p.zip", it.first) } }
+        Arcade.disc(name)?.let { d -> add("$g/$d.chd", (near.find(near.start, "$g/$d.chd") ?: throw Problem("Este juego iba en un disco, y el .zip solo lleva su llave. Falta el disco: el archivo «$d.chd», que va en la misma carpeta.")).first) }
+        // Flycast busca la BIOS por su nombre, primero en su carpeta y luego junto al juego. Muchos .zip ya la llevan dentro, pero ahí no la mira: se le da el propio juego con ese nombre.
+        for (b in SEGA_BOARDS) add("$b.zip", near.find(near.start, "$b.zip")?.first ?: uri)
+        return link(out, name)
+    }
+
     /** Por cada archivo del juego deja uno hueco con el mismo nombre y tamaño, que no ocupa nada: al abrirlo, [Puente] pone el de verdad. */
     private fun link(all: Map<String, () -> ParcelFileDescriptor?>, name: String): Loaded {
         val links = LinkedHashMap<String, () -> ParcelFileDescriptor?>()
@@ -108,7 +176,7 @@ class Loader(private val ctx: Context, private val console: Console, private val
             val t = File(dir, n); if (t.exists()) continue
             val bytes = (f() ?: throw Problem("No se puede abrir «$n»")).use(ParcelFileDescriptor::getStatSize)
             if (bytes < 0) throw Problem("El juego está en un sitio que no se puede leer directamente. Cópialo a la memoria de la consola o a la tarjeta")
-            java.io.RandomAccessFile(t, "rw").use { it.setLength(bytes) }; t.setReadOnly(); links[t.path] = f
+            t.parentFile!!.mkdirs(); java.io.RandomAccessFile(t, "rw").use { it.setLength(bytes) }; t.setReadOnly(); links[t.path] = f
         }
         return Loaded(File(dir, name).path, links = links)
     }

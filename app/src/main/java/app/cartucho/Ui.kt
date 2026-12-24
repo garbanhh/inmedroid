@@ -475,11 +475,12 @@ internal suspend fun warmBrand(app: App, b: Int, ctx: android.content.Context) =
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
         // Las columnas con las que las fotos salen más grandes.
         val n = (1..l.size).filter { it == 1 || maxWidth / it >= 50.dp }.maxByOrNull { q -> val r = (l.size + q - 1) / q; minOf(maxWidth / q, (maxHeight / r - 20.dp) * 1.35f) } ?: 1
-        val label = if (maxWidth / n < 66.dp) 10.sp else 13.sp
+        val cell = maxWidth / n; val label = if (cell < 66.dp) 10.sp else if (cell < 80.dp) 12.sp else 13.sp
         Column(Modifier.fillMaxSize()) { l.chunked(n).forEach { row -> Row(Modifier.weight(1f)) {
             row.forEach { i -> Column(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { app.activate("c:$i") }, horizontalAlignment = Alignment.CenterHorizontally) {
                 ConsolePhoto(CONSOLES[i].id, Modifier.weight(1f).fillMaxWidth(), cut = brandCut(l))
-                T(CONSOLES[i].run { if (short.length < 5) short else folder }, Modifier.wrapContentWidth(unbounded = true), label, FontWeight.Bold, Color.White, shade = true)
+                // El único nombre que no cabe en tres columnas es el de Master System.
+                T(CONSOLES[i].run { if (short.length < 5) short else folder }.let { if (cell < 96.dp) it.replace("Master ", "M. ") else it }, Modifier.wrapContentWidth(unbounded = true), label, FontWeight.Bold, Color.White, shade = true)
             } }
             repeat(n - row.size) { Box(Modifier.weight(1f)) }
         } } }
@@ -656,7 +657,7 @@ private fun state(app: App, g: Game, short: Boolean = false): String {
 /** El juego marcado, en grande. */
 @Composable private fun Chosen(app: App, l: List<Game>) {
     val g = app.gameOf(app.sel) ?: l.first(); val c = CONSOLES.first { it.id == g.console }
-    Panel(app, g.title, "${c.name} • ${ago(app.played[g.uri])}", c, if (g == l.first()) "Último juego" else "", true) {}
+    Panel(app, g.title, "${if (c.name.length > 11) c.folder else c.name} • ${ago(app.played[g.uri])}", c, if (g == l.first()) "Último juego" else "", true) {}
 }
 
 /** El espacio: lo que queda y lo que ocupan los juegos y las carátulas. */

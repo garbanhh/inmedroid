@@ -35,6 +35,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D40 Cada juego con sus ajustes]]
 - [[D42 Una partida no está guardada hasta que lo está]]
 - [[D44 Volver al emulador anterior]]
+- [[D46 Qué va en la misma consola]]
+- [[D47 Satellaview con su BIOS y un solo nombre]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]

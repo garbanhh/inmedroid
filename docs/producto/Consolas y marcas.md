@@ -1,9 +1,9 @@
 ---
 tipo: producto
 tags: [producto, emuladores]
-resumen: "Las 18 consolas, su emulador, por qué ese y qué archivos abre"
+resumen: "Las 28 consolas, su emulador, por qué ese y qué archivos abre"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Consolas y marcas
 
@@ -21,11 +21,23 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Nintendo | DS | melonDS DS | Abierto y mantenido; DraStic ya no se desarrolla |
 | Nintendo | 3DS | Azahar | Heredero de Citra. Necesita OpenGL ES 3.2 |
 | Sega | Master System, Mega Drive, Game Gear | Genesis Plus GX | Uno para las tres, muy preciso |
+| Sega | SG-1000 | Genesis Plus GX | El mismo que las de arriba |
+| Sega | 32X | PicoDrive | El único que abre sus juegos y va ligero |
 | Sega | Dreamcast | Flycast | Activo, abierto y muy compatible |
 | Sony | PlayStation | PCSX ReARMed | Rápido, y no obliga a buscar la BIOS |
 | Sony | PlayStation 2 | ARMSX2 | El que sigue en desarrollo. Solo ARM de 64 bits, y pide la BIOS |
 | Sony | PSP | PPSSPP | El de referencia |
+| Atari | 2600 | Stella | El de siempre, y sigue muy activo |
+| Atari | 5200 | a5200 | Ligero, y no obliga a buscar la BIOS |
+| Atari | 7800 | ProSystem | Sencillo, y abre casi todo su catálogo |
+| Atari | Lynx | Handy | Muy ligero, y gira solo los juegos de pie |
+| NEC | PC Engine y SuperGrafx | Beetle PCE | Muy preciso, y abre las dos |
+| SNK | Neo Geo Pocket | Beetle NeoPop | Abre la de color y la de blanco y negro |
+| Bandai | WonderSwan | Beetle Cygne | Muy ligero, y gira solo los juegos de pie |
 | Arcade | Arcade y Neo Geo | FinalBurn Neo, y MAME 2003-Plus si no abre | Entre los dos cubren casi todo |
+| Arcade | NAOMI y Atomiswave | Flycast | Eran casi una Dreamcast por dentro |
+
+Qué aparatos comparten consola y por qué: [[D46 Qué va en la misma consola]].
 
 La elección salió de comparar guías de emulación y el estado de cada proyecto en diciembre de 2026. Si uno deja de mantenerse, se cambia aquí y se apunta como decisión.
 
@@ -36,12 +48,22 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 4. Su foto en `res/drawable-nodpi` y en `PHOTOS` (`Art.kt`), con licencia libre y su autor en los créditos. → [[Licencias]]
 5. Su estante de carátulas en `SHELVES` (`Covers.kt`) y las listas con `herramientas/listas.sh`.
 6. Para el tema «Con detalle», en `Plastic.kt`: su año y en qué venían sus juegos (`FACTS`) y su relieve (`RELIEFS`). Si la marca es nueva, puede llevar su logotipo (`SIGNS`); si no, sale la foto de su primera consola con el nombre. → [[D37 Las marcas con su logotipo]]
-7. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
+7. Sus ajustes en `Options.kt`, comprobados con la lista del emulador (`herramientas/opciones.js`). → [[Ajustes de los emuladores]]
+8. Sus botones, en el propio núcleo de `CORES`: cuáles se cambian y qué hace el joystick derecho. → [[Mandos]]
+9. Si usa BIOS, en `Bios.kt`. Si puede ir justa, su receta en [[Optimizar un juego]].
+10. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
+
+**Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón.
 
 El menú está pensado para unas 30 consolas sin cambiar de diseño. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
 
 ## Extensiones propias y compartidas
 `own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.
+
+En SG-1000 y las Atari de sobremesa muchos juegos vienen como `.bin`. El emulador de SG-1000 los tomaría por juegos de Mega Drive, así que `Loader` se los da como `.sg`; y los de SuperGrafx, como `.sgx`, si llevan la señal «(SGX)» (`extensionFor`).
+
+## Arcade y NAOMI
+Son las únicas en las que el `.zip` es el propio juego (`WHOLE`). No se abre ni se le cambia el nombre, que es una clave corta como «sf2». El título sale de las listas `arcade.tsv` y `naomi.tsv`: [[Nombres de los juegos]].
 
 ## Los juegos de PlayStation 2
 Además de `.iso` y `.chd`, valen `.bin`, `.cso`, `.zso`, `.img`, `.mdf` y `.nrg`, que son los que abre su emulador. Los juegos que salieron en CD suelen venir en `.bin`, solo o con un `.cue`.

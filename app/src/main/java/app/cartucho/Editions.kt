@@ -43,7 +43,7 @@ class Edition(val places: Set<String>, val tongues: Set<String>, val many: Int, 
         private val ENGLISH = setOf("US", "UK", "AU", "W", "CA")
 
         // En Arcade, la variante de la que salen las demás es la que mejor va: hace de copia buena.
-        fun of(g: Game): Edition = if (g.console == "arcade") read(Arcade.names(g.file).firstOrNull().orEmpty() + if (Arcade.first(g.file)) " [!]" else "", "arcade") else read(labelOf(g.name, g.console), g.console)
+        fun of(g: Game): Edition = if (g.console in WHOLE) read(Arcade.names(g.file).firstOrNull().orEmpty() + if (Arcade.first(g.file)) " [!]" else "", "arcade") else read(labelOf(g.name, g.console), g.console)
 
         /** [s] es el nombre con sus señas entre paréntesis, como lo deja [tidy]. */
         fun read(s: String, console: String = ""): Edition = Reader(console).run {

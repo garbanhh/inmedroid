@@ -5,7 +5,7 @@
 Una pantalla de inicio para consolas portátiles con Android que hace fácil jugar a lo retro: eliges tu carpeta de juegos y ella sola los ordena por consola, prepara el emulador de cada una y busca las carátulas.
 
 - Todo se maneja con los botones de la consola, sin desplazar la pantalla.
-- Las consolas van por marcas: eliges Nintendo, Sega, Sony o Arcade en la lista de la izquierda, y a la derecha ves sus consolas y sus juegos.
+- Las consolas van por marcas: eliges Nintendo, Sega, Sony, Atari, Arcade… en la lista de la izquierda, y a la derecha ves sus consolas y sus juegos.
 - Si guardas juegos en la nube, eliges si se ven todos, solo los instalados o solo los de la nube.
 - Los emuladores funcionan dentro de la app. Se descargan solos la primera vez que hacen falta.
 - La partida se guarda al salir y sigue donde estaba.
@@ -20,7 +20,7 @@ Descarga el archivo `.apk` de la [última versión](https://github.com/garbanhh/
 
 ## Consolas
 
-NES, Game Boy, Game Boy Color, Game Boy Advance, Super Nintendo, Nintendo 64, GameCube y Wii, Nintendo DS, Nintendo 3DS, Virtual Boy, Master System, Mega Drive, Game Gear, Dreamcast, PlayStation, PlayStation 2, PSP y Arcade.
+NES, Game Boy, Game Boy Color, Game Boy Advance, Super Nintendo, Nintendo 64, GameCube y Wii, Nintendo DS, Nintendo 3DS, Virtual Boy, SG-1000, Master System, Mega Drive, 32X, Game Gear, Dreamcast, PlayStation, PlayStation 2, PSP, Atari 2600, 5200 y 7800, Atari Lynx, PC Engine y SuperGrafx, Neo Geo Pocket, WonderSwan, Arcade, y NAOMI y Atomiswave.
 
 Las más modernas necesitan una consola potente. PlayStation 2 solo funciona en consolas de 64 bits.
 
@@ -63,10 +63,11 @@ También usa Jetpack Compose, Apache Commons Compress y ZXing (Apache 2.0), XZ f
 
 Las imágenes no llevan la licencia del código:
 
-- Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set) y Dreamcast (Dreamcast-Console-Set), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, y a las de NES y Nintendo 3DS se les ha quitado el fondo.
-- Logotipos de Nintendo, Sega y Sony: Wikimedia Commons ([Nintendo](https://commons.wikimedia.org/wiki/File:Nintendo_red_logo.svg), [Sega](https://commons.wikimedia.org/wiki/File:SEGA_logo.svg), [Sony](https://commons.wikimedia.org/wiki/File:Sony_logo.svg)), de dominio público. Son marcas registradas de sus dueños, que no tienen relación con este proyecto.
+- Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set), Dreamcast (Dreamcast-Console-Set), SG-1000 (Sega-SG-1000-Console-Set) y Atari 7800 (Atari-7800-Console-Set), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, y a las de NES, Nintendo 3DS y 32X se les ha quitado el fondo.
+- Foto de NAOMI: Coentor, en Wikimedia Commons (Del Tilt al Byte - 13), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se ha recortado.
+- Logotipos de Nintendo, Sega, Sony, Atari, NEC y SNK: Wikimedia Commons ([Nintendo](https://commons.wikimedia.org/wiki/File:Nintendo_red_logo.svg), [Sega](https://commons.wikimedia.org/wiki/File:SEGA_logo.svg), [Sony](https://commons.wikimedia.org/wiki/File:Sony_logo.svg), [Atari](https://commons.wikimedia.org/wiki/File:Atari_logo.svg), [NEC](https://commons.wikimedia.org/wiki/File:NEC_logo.svg), [SNK](https://commons.wikimedia.org/wiki/File:SNK_logo.svg)), de dominio público. Son marcas registradas de sus dueños, que no tienen relación con este proyecto.
 - Ilustración de Arcade: publicdomainq, licencia CC0, sin su fondo.
 
-Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus, y los nombres cortos de NES y Game Gear, de las de FinalBurn Neo.
+Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus, los de NAOMI y Atomiswave, de la de Flycast, y los nombres cortos de NES, Game Gear, SG-1000 y SuperGrafx, de las de FinalBurn Neo.
 
 Inmedroid no tiene relación con los fabricantes de las consolas ni con los autores de los emuladores. Usa la API de Telegram, pero no es una app oficial de Telegram.

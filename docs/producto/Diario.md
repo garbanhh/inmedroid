@@ -17,6 +17,9 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - La contraseña de la firma sale del código, y `publicar.sh` revisa el apk antes de preparar nada.
 - Un tropiezo: al apagar la consola virtual de golpe se perdieron sus partidas de prueba. Apuntado en [[Pruebas]].
 - Publicada la 0.21 y comprobada la actualización desde la 0.20.
+- Apuntada la copia de seguridad de partidas y ajustes, para después de las consolas nuevas. → [[Límites y pendientes]]
+- Diez consolas más, probadas todas con juegos bajados del grupo. Es la [[v0.22 Diez consolas más]]. → [[D46 Qué va en la misma consola]], [[D47 Satellaview con su BIOS y un solo nombre]]
+- Abrir un juego no era suficiente: PC Engine abría y no hacía caso a los botones. Desde ahora, en cada consola nueva se juega. → [[Consolas y marcas]]
 
 ## 23 de diciembre de 2026
 - [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.

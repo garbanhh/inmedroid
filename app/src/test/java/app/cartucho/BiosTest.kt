@@ -44,6 +44,14 @@ class BiosTest {
         assertEquals("fbneo/pgm.zip", biosFrom("arcade", "placa.zip", zip("pgm_m01s.rom"))); assertNull(biosFrom("arcade", "sf2.zip", zip("sf2.03"))); assertNull(biosFrom("arcade", "neogeo.zip", ByteArray(50)))
     }
 
+    @Test fun lasDeLasNuevas() {
+        assertEquals("dc/naomi.zip", biosFrom("naomi", "naomi (1).zip", zip("a"))); assertEquals("dc/awbios.zip", biosFrom("naomi", "atomis.zip", zip("bios0.ic23"))); assertEquals("dc/naomi.zip", biosFrom("naomi", "bios.zip", zip("epr-21576h.ic27")))
+        assertNull(biosFrom("naomi", "crzytaxi.zip", zip("epr-21684.ic22"))); assertNull(biosFrom("naomi", "naomi.zip", ByteArray(50)))
+        val town = ByteArray(1 shl 20).also { "Satellaview BS-X     ".toByteArray().copyInto(it, 0x7FC0) }
+        assertEquals("BS-X.bin", biosFrom("snes", "BS-X BIOS (J) [!].sfc", town)); assertNull(biosFrom("snes", "BS-X.bin", ByteArray(1 shl 20)))
+        assertEquals("lynxboot.img", biosFrom("lynx", "boot.bin", ByteArray(512))); assertEquals("5200.rom", biosFrom("a52", "atari.bin", ByteArray(2048))); assertNull(biosFrom("a52", "juego.a52", ByteArray(16384)))
+    }
+
     @Test fun lasQueYaEstan() {
         val d = kotlin.io.path.createTempDirectory().toFile(); val p = File(d, "pcsx2/bios").apply { mkdirs() }
         File(p, "scph-70004.nvm").writeBytes(ByteArray(1024)); File(d, "scph5501.bin").writeBytes(one)
@@ -58,6 +66,6 @@ class BiosTest {
             assertEquals(id, BIOS_KEY, l.first { it.tab == Tab.SYSTEM }.key); assertTrue("$id: ${b.about.length}", b.about.length <= 110)
             if (b.turn != null) { val (o, v) = biosTurn(id, l)!!; assertTrue(o.key != BIOS_KEY && o.values.any { it.first == v }) }
         }
-        assertTrue(optionsOf(CONSOLES.first { it.id == "snes" }, CORES.getValue("snes"), false, false).none { it.key == BIOS_KEY })
+        assertTrue(optionsOf(CONSOLES.first { it.id == "n64" }, CORES.getValue("n64"), false, false).none { it.key == BIOS_KEY })
     }
 }

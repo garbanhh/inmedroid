@@ -15,29 +15,41 @@ Al optimizar hay una pantalla encima del menú, y la palanca y la cruceta tienen
 ## En los juegos
 **El primer mando que pulsa algo es el jugador 1**, el siguiente el 2, y así hasta cuatro (`Pads.kt`). → [[D20 El primero que pulsa es el jugador 1]]
 
-- En las portátiles de un solo jugador (Game Boy, DS, PSP…), cualquier mando vale.
+- En las portátiles de un solo jugador (Game Boy, DS, PSP, Neo Geo Pocket, WonderSwan, Lynx…), cualquier mando vale.
 - Los botones que forman parte de la consola son un solo mando, aunque Android los reparta en varios.
 - Los teclados y botones sueltos son siempre del jugador 1.
 - Una palanca que tiembla sin que nadie la toque no cuenta como pulsar.
 - En consolas sin palanca, la palanca hace de cruceta.
-- Dolphin no escucha hasta que se le «conecta» un mando de un tipo concreto (`setControllerType`).
+- Dolphin y el emulador de PC Engine no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`.
 
 ## El joystick derecho
 Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la lista es lo que viene puesto. → [[D25 El joystick derecho según la consola]]
 
 | Consolas | Qué hace |
 |---|---|
-| PlayStation, PlayStation 2, Nintendo 64, GameCube y Wii, Nintendo 3DS, DS, Virtual Boy, Arcade | El suyo de verdad (`OWN`): cada emulador sabe qué hacer con él |
+| PlayStation, PlayStation 2, Nintendo 64, GameCube y Wii, Nintendo 3DS, DS, Virtual Boy, Arcade, Atari 5200 y 7800 | El suyo de verdad (`OWN`): cada emulador sabe qué hacer con él |
 | PSP | Hace de △ ✕ □ ○ (`BUTTONS`). En la pestaña «Mando» se puede cambiar a la cruceta o a nada |
-| Dreamcast | Nada. En la pestaña «Mando» se puede poner como A B X Y o como la cruceta |
+| Dreamcast, NAOMI y Atomiswave | Nada. En la pestaña «Mando» se puede poner como A B X Y o como la cruceta |
 | Las demás | Nada, y sin opción: nunca aprieta un botón |
 
-- **Qué es «el suyo»:** en Nintendo 64, los botones C; en GameCube, la palanca C; en 3DS, la palanca C y el puntero; en DS, el puntero de la pantalla táctil; en Virtual Boy, la segunda cruceta que tenía el mando (`vb_right_analog_to_digital`).
+- **Qué es «el suyo»:** en Nintendo 64, los botones C; en GameCube, la palanca C; en 3DS, la palanca C y el puntero; en DS, el puntero de la pantalla táctil; en Virtual Boy, la segunda cruceta que tenía el mando (`vb_right_analog_to_digital`); en Atari 5200, los números de su mando; en Atari 7800, disparar hacia los lados, si se activa «Dos joysticks».
 - **PSP no tenía joystick derecho.** Sus juegos mueven la cámara con △ ✕ □ ○, y por eso el joystick aprieta esos botones: arriba △, abajo ✕, izquierda □ y derecha ○. Cambiar A por B en el menú no le afecta.
 - **Aprieta pasado medio recorrido y suelta por debajo de un tercio** (`Stick`), para que no tiemble en el límite.
 - Si el botón de verdad y el joystick aprietan lo mismo, no se suelta hasta que se sueltan los dos (`Presses`).
 - Unos mandos lo dan en los ejes Z y RZ, y otros en RX y RY: se mira cuál tiene cada uno (`rightAxes`).
 - Lo elegido se guarda para cada juego.
+
+## Las consolas con botones raros
+| Consola | Cómo van |
+|---|---|
+| Atari 2600 | A dispara. SELECT y START son los botones Select y Reset de la propia consola. En los juegos de rueda, el joystick la gira |
+| Atari 5200 | El mando tenía números: el joystick derecho los marca, R es el 0, X la almohadilla y Y el asterisco |
+| Neo Geo Pocket | A y B estaban cambiados en el emulador, y se han puesto como en la consola |
+| WonderSwan | Tenía dos crucetas. En los juegos de pie la cruceta mueve y los botones de arriba hacen de A y B |
+| NAOMI | START empieza: no hay que echar monedas |
+| Atomiswave | SELECT echa una moneda, y START empieza |
+
+En NAOMI y Atomiswave los botones van como en Arcade.
 
 ## Lo que se puede cambiar
 En la pestaña «Mando» de los [[Ajustes de los emuladores]]:

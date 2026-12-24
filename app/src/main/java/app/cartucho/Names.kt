@@ -4,12 +4,12 @@ import kotlin.math.ln
 
 /** Nombre de verdad de los juegos cuyos archivos van en corto: «sf2» o «kof96». Sale de las listas de FinalBurn Neo y MAME. */
 open class ShortNames {
-    class Entry(val parent: String, val name: String)
+    class Entry(val parent: String, val name: String, val disc: String = "")
     @Volatile private var all: Map<String, Entry> = emptyMap()
     val ready get() = all.isNotEmpty()
 
-    /** Líneas «archivo, original del que deriva, nombre», separadas por tabuladores. */
-    fun load(lines: Sequence<String>) { all = lines.mapNotNull { l -> l.split('\t').takeIf { it.size == 3 }?.let { it[0] to Entry(it[1], it[2]) } }.toMap(HashMap(16000)) }
+    /** Líneas «archivo, original del que deriva, nombre», separadas por tabuladores. Si el juego iba en disco, al final va cómo se llama. */
+    fun load(lines: Sequence<String>) { all = lines.mapNotNull { l -> l.split('\t').takeIf { it.size in 3..4 }?.let { it[0] to Entry(it[1], it[2], it.getOrElse(3) { "" }) } }.toMap(HashMap(16000)) }
     /** La lista es larga y casi nunca hace falta: se lee la primera vez que se pregunta por un juego. */
     @Volatile var source: (() -> Unit)? = null
     protected fun entry(file: String): Entry? {
@@ -19,15 +19,19 @@ open class ShortNames {
     fun title(file: String) = entry(file)?.let { bare(it.name).substringBefore(" / ") }
     /** No sale de ningún otro: es la variante principal. */
     fun first(file: String) = entry(file)?.parent?.isEmpty() == true
+    /** El juego del que sale, que puede hacer falta para abrirlo. */
+    fun parent(file: String) = entry(file)?.parent?.ifEmpty { null }
+    /** El disco (GD-ROM) que necesita además del .zip, que solo lleva la llave; null si el .zip es el juego entero. */
+    fun disc(file: String) = entry(file)?.disc?.ifEmpty { null }
     /** Su nombre y el del juego original, por si solo hay carátula de ese. */
     fun names(file: String) = entry(file)?.let { listOfNotNull(it.name, all[it.parent]?.name) }.orEmpty()
 }
 
-/** Los de Arcade, todos. */
+/** Los de Arcade, todos: también los de NAOMI y Atomiswave. */
 object Arcade : ShortNames()
-/** Algunas colecciones llaman igual a los de Game Gear y NES: «aliensynj». Aquí van con su consola delante: «gg/aliensynj». */
+/** Algunas colecciones llaman igual a los de Game Gear, NES, SG-1000 y SuperGrafx: «aliensynj». Aquí van con su consola delante: «gg/aliensynj». */
 object Pocket : ShortNames() {
-    private val HAS = setOf("gg", "nes")
+    private val HAS = setOf("gg", "nes", "sg", "pce")
     /** El nombre entero, con sus señas; null si no es uno de estos. Los prototipos van numerados y no están en la lista: «tazmarsp12». */
     fun full(base: String, console: String): String? {
         if (console !in HAS || base.length < 2 || !base.all { it in 'a'..'z' || it in '0'..'9' }) return null
