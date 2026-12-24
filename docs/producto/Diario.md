@@ -16,6 +16,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Arreglados todos en la [[v0.21 Nada se pierde sin avisar]]: partidas, borrado, cambio de grupo, la palanca al optimizar y la copia de Android. → [[D42 Una partida no está guardada hasta que lo está]], [[D43 Quitar un juego y nada más]], [[D44 Volver al emulador anterior]], [[D45 La copia de Android, sin emuladores]]
 - La contraseña de la firma sale del código, y `publicar.sh` revisa el apk antes de preparar nada.
 - Un tropiezo: al apagar la consola virtual de golpe se perdieron sus partidas de prueba. Apuntado en [[Pruebas]].
+- Publicada la 0.21 y comprobada la actualización desde la 0.20.
 
 ## 23 de diciembre de 2026
 - [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.
