@@ -27,6 +27,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Lo que faltaba de la revisión, todo junto en la [[v0.24 Tus partidas a salvo]]: copia de seguridad, favoritos que siguen al juego, pausa si se va el mando, descargas, espacio, «Comprobar mi consola», listas y filtro de español. → [[D49 La copia de seguridad en la tarjeta]], [[D50 Pausar sin perder lo bajado]], [[D51 Solo se quita lo que se puede recuperar]], [[D52 Comprobar sin tocar nada]], [[D53 Listas dentro de Favoritos]], [[D54 Solo en español]]
 - Al usar el buscador no salía «Los Simpsons», y estaba en el puesto 31. → [[D39 Se busca por palabras]]
 - Al probarla salieron varios fallos de antes, entre ellos juegos de Arcade que perdían su nombre. → [[Problemas y soluciones]]
+- Publicada la 0.24 y comprobada la actualización desde la 0.23.
 
 ## 23 de diciembre de 2026
 - [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.
