@@ -3,12 +3,14 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Cómo llegan los botones y las palancas a los menús y a los juegos, consola por consola"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Mandos
 
 ## En los menús
 `MainActivity` recoge las teclas en `dispatchKeyEventPreIme`, antes que Android. Si no, la primera pulsación de la cruceta después de tocar la pantalla se pierde, porque el sistema la gasta en salir del modo táctil.
+
+Al optimizar hay una pantalla encima del menú, y la palanca y la cruceta tienen que moverla a ella. En muchos mandos la cruceta no es un botón, sino un eje (HAT), y llega por el mismo camino que la palanca: lo que se cambie en uno hay que probarlo en los dos.
 
 ## En los juegos
 **El primer mando que pulsa algo es el jugador 1**, el siguiente el 2, y así hasta cuatro (`Pads.kt`). → [[D20 El primero que pulsa es el jugador 1]]

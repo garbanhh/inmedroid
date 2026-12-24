@@ -43,12 +43,18 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
         write()
     }
 
-    private fun write() = files.forEachIndexed { i, f -> if (maps[i] != read(f)) runCatching {
-        // Antes de tocarlo por primera vez, una copia: vuelve sola si el juego se cierra con los cambios. Vacía quiere decir que no había nada.
-        val old = before(f); f.parentFile!!.mkdirs()
-        if (!old.exists()) if (f.exists()) f.copyTo(old) else old.createNewFile()
-        save(f, maps[i])
-    } }
+    /** Algo de lo elegido no se ha podido guardar, casi siempre porque no queda sitio: vale mientras no se cierre el juego. */
+    var lost = false; private set
+    /** Guarda lo que falte. Devuelve si está todo guardado. */
+    fun write(): Boolean {
+        lost = files.withIndex().count { (i, f) -> maps[i] != read(f) && runCatching {
+            // Antes de tocarlo por primera vez, una copia: vuelve sola si el juego se cierra con los cambios. Vacía quiere decir que no había nada.
+            val old = before(f); f.parentFile!!.mkdirs()
+            if (!old.exists()) if (f.exists()) { val t = File(old.path + ".tmp"); f.copyTo(t, true); check(t.renameTo(old)) } else old.createNewFile()
+            save(f, maps[i])
+        }.isFailure } > 0
+        return !lost
+    }
 
     /** Hay cambios con los que aún no se ha visto funcionar el juego. */
     val untested get() = files.any { before(it).exists() }
@@ -62,7 +68,7 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
         private fun read(f: File): MutableMap<String, String> = if (!f.exists()) HashMap() else runCatching { f.readLines().filter { '=' in it }.associateTo(HashMap()) { it.substringBefore('=') to it.substringAfter('=') } }.getOrDefault(HashMap())
         private fun save(f: File, m: Map<String, String>) {
             if (m.isEmpty()) { f.delete(); return }
-            val t = File(f.path + ".tmp"); t.writeText(m.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}\n" }); t.renameTo(f)
+            val t = File(f.path + ".tmp"); t.writeText(m.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}\n" }); check(t.renameTo(f))
         }
 
         /** Deshace los cambios que no se han llegado a ver funcionar. Devuelve si había alguno. */
@@ -99,3 +105,5 @@ class Choices(dir: File, console: String, private val lib: String, game: String?
         }
     }
 }
+
+internal const val UNSAVED = "No queda sitio para guardar los ajustes: se perderán al cerrar el juego"

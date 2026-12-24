@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Cómo se prueba sin tener la consola delante, y qué no se puede probar así"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Pruebas
 
@@ -72,6 +72,8 @@ Lo que mide el ordenador no dice nada de la consola real. Solo sirve para ver qu
 - Se borra después lo que se puso para probar, y solo eso.
 - Una prueba automática que pulsa botones muy deprisa engaña: hay juegos que no ven una pulsación más corta que una imagen.
 - Una pantalla negra puede ser un cambio de escena. Se espera y se repite antes de darla por fallo.
+- **Antes de apagar la consola virtual,** `adb shell sync` y `adb shell reboot -p`. Si se corta de golpe, lo copiado en los últimos segundos se queda a cero: así se perdieron las partidas de prueba el 24-12-2026.
+- **La copia de lo que se aparta no se borra** hasta haber encendido otra vez y visto que lo devuelto está bien.
 - Lo que no se ha podido probar se dice y se apunta en [[Límites y pendientes]].
 
 ## El Telegram de mentira
@@ -86,6 +88,14 @@ La versión de pruebas lleva uno (`FakeTelegram.kt`), para no necesitar una cuen
 
 Sirve también para lo que no cabe o no conviene bajar: un `.rar` en partes con un `.zip` dentro, siete versiones de un mismo juego o uno de dos discos, con archivos de pocos megas.
 
+Para lo que puede ir mal hay otros tres:
+
+| Archivo | Qué hace |
+|---|---|
+| `lista-<grupo>.tsv` | los archivos de otro grupo, para probar el cambio de uno a otro |
+| `borrados.txt` | los que alguien ha quitado del grupo |
+| `mudo` | si existe, Telegram no contesta al desconectar |
+
 Con `cortes.tsv` (nombre y cuántas veces, separados por un tabulador) una descarga se corta a la mitad las veces que se diga.
 
 Para los archivos difíciles se fabrican `.zip` pequeños: con la ficha ZIP64 al final, cortado a la mitad, con contraseña o con 4 GB de ceros, que comprimidos son 20 MB.
@@ -93,6 +103,12 @@ Para los archivos difíciles se fabrican `.zip` pequeños: con la ficha ZIP64 al
 Si la consola virtual tiene una sesión de verdad, se aparta antes `no_backup/telegram/` y se devuelve después.
 
 Contesta de cien en cien, con retraso, y una vez pide esperar, como hace Telegram. No va en la versión publicada, y se comprueba antes de publicar.
+
+## Con la memoria llena
+Se llena del todo (`fallocate` y después `dd` hasta que falle) y se prueba a guardar en un hueco, salir por el menú, salir con el botón de inicio, cambiar un ajuste y usar el launcher. Nada puede cerrarse solo ni decir que ha guardado. `SavesTest.kt` cubre lo mismo sin consola.
+
+## La copia de Android
+`bmgr transport com.android.localtransport/.LocalTransport` y `bmgr backupnow app.cartucho` la hacen dentro de la propia consola virtual, sin cuenta de Google. Queda en `/data/data/com.android.localtransport/files/1/_full/` y es un `.tar`: se abre y se mira que no lleve emuladores ni nada de Telegram. Después se deja el transporte de antes.
 
 ## Que no quede nada a medias
 - **Sin sitio:** `fallocate -l 3000M /data/local/tmp/relleno` llena la memoria sin tardar. Se borra al acabar. El tamaño del archivo engaña: hay que mirar lo que ocupa, con `ls -s`.

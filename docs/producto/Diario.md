@@ -3,11 +3,19 @@ tipo: indice
 tags: [indice, proceso]
 resumen: "Lo que se hizo cada día, por orden"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Diario
 
 Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlazadas.
+
+## 24 de diciembre de 2026
+- El proyecto pasa a su propia carpeta de trabajo.
+- Miradas todas las consolas de la nube que faltan: 51 temas, repartidos en cuatro tandas. Queda aplazado. → [[Consolas por añadir]]
+- Revisado el proyecto entero en busca de fallos. Se provoca cada uno antes de arreglarlo, y casi todos eran ciertos.
+- Arreglados todos en la [[v0.21 Nada se pierde sin avisar]]: partidas, borrado, cambio de grupo, la palanca al optimizar y la copia de Android. → [[D42 Una partida no está guardada hasta que lo está]], [[D43 Quitar un juego y nada más]], [[D44 Volver al emulador anterior]], [[D45 La copia de Android, sin emuladores]]
+- La contraseña de la firma sale del código, y `publicar.sh` revisa el apk antes de preparar nada.
+- Un tropiezo: al apagar la consola virtual de golpe se perdieron sus partidas de prueba. Apuntado en [[Pruebas]].
 
 ## 23 de diciembre de 2026
 - [[v0.10 Grupos pequeños]]: el grupo que hacía falta no se administraba.

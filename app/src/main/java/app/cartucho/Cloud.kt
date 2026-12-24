@@ -10,6 +10,10 @@ class Group(val id: Long, val name: String, val forum: Boolean)
 class Remote(val game: Game, val size: Long, val posts: List<Post>)
 
 private const val CLOUD = "tg:"
+/** La dirección de un juego de la nube. Lleva el grupo, porque los mensajes de dos grupos pueden tener el mismo número; sin él, la que se usaba hasta la 0.20. */
+internal fun cloudUri(group: Long, topic: Int, id: Long) = if (group == 0L) "$CLOUD$topic/$id" else "$CLOUD${group.toString(36)}/$topic/$id"
+/** La dirección de antes de la 0.21, puesta como las de ahora para el grupo [group]; null si ya lo está o no es de la nube. */
+internal fun modern(uri: String, group: Long) = if (group == 0L || !uri.startsWith(CLOUD) || uri.count { it == '/' } != 1) null else CLOUD + group.toString(36) + "/" + uri.substring(CLOUD.length)
 /** Está en Telegram, pero no en la consola. */
 val Game.remote get() = uri.startsWith(CLOUD)
 
@@ -60,14 +64,14 @@ internal fun java.io.InputStream.head(): ByteArray { val b = ByteArray(HEAD); va
  * Los juegos que hay entre los archivos del grupo. [topics] dice de qué consola es cada tema; los demás temas no se miran.
  * Si un juego está repetido vale el último que se subió, salvo en Arcade: el emulador prefiere los de FinalBurn Neo a los de MAME.
  */
-internal fun remotes(posts: Collection<Post>, topics: Map<Int, Console>, mame: Set<Int> = emptySet()): List<Remote> {
+internal fun remotes(posts: Collection<Post>, topics: Map<Int, Console>, mame: Set<Int> = emptySet(), group: Long = 0): List<Remote> {
     // De un disco en varios archivos solo sale su índice; lo que ocupa es lo de todos los que empiezan igual.
     val tracks by lazy { posts.filter { ext(it.name) in TRACKS }.groupBy { it.topic }.mapValues { (_, l) -> l.sortedBy { it.id }.associateByTo(java.util.TreeMap()) { it.name } } }
     fun whole(name: String, topic: Int, n: Long) = if (ext(name) != "cue" && ext(name) != "gdi") n else name.substringBeforeLast('.').let { s -> n + tracks[topic]?.subMap(s, s + '\uffff')?.values.orEmpty().sumOf { it.size } }
     val out = LinkedHashMap<String, Remote>(); val split = LinkedHashMap<Triple<Int, String, Boolean>, MutableList<Pair<Int, Post>>>()
     fun add(name: String, topic: Int, l: List<Post>) {
         val c = consoleOf(name, topics[topic]) ?: return
-        out.getOrPut(c.id + "/" + name.lowercase()) { Remote(Game(c.id, Classifier.title(name, c.id), "$CLOUD$topic/${l[0].id}", name), whole(name, topic, l.sumOf { it.size }), l) }
+        out.getOrPut(c.id + "/" + name.lowercase()) { Remote(Game(c.id, Classifier.title(name, c.id), cloudUri(group, topic, l[0].id), name), whole(name, topic, l.sumOf { it.size }), l) }
     }
     for (p in posts.sortedWith(compareBy<Post> { it.topic in mame }.thenByDescending { it.id })) {
         if (p.topic != 0 && p.topic !in topics) continue
@@ -88,10 +92,10 @@ internal fun line(r: Remote) = buildString {
     val g = r.game; append(g.console).append('\t').append(g.title).append('\t').append(g.key).append('\t').append(g.file).append('\t').append(r.size).append('\t').append(r.posts[0].topic).append('\t').append(g.bond.toString(36)).append('\t').append(g.rank)
     for (p in r.posts) append('\t').append(p.id).append('\t').append(p.size).append('\t').append(if (p.name == g.file) "" else p.name)
 }
-internal fun unline(s: String): Remote {
+internal fun unline(s: String, group: Long = 0): Remote {
     val f = s.split('\t'); val topic = f[5].toInt(); val file = f[3]
     val posts = if (f.size == 11) listOf(Post(topic, f[8].toLong(), f[9].toLong(), f[10].ifEmpty { file })) else List((f.size - 8) / 3) { Post(topic, f[8 + it * 3].toLong(), f[9 + it * 3].toLong(), f[10 + it * 3].ifEmpty { file }) }
-    return Remote(Game(f[0], f[1], "$CLOUD$topic/${posts[0].id}", file, f[2]).also { it.bond = f[6].toLong(36); it.rank = f[7].toInt() }, f[4].toLong(), posts)
+    return Remote(Game(f[0], f[1], cloudUri(group, topic, posts[0].id), file, f[2]).also { it.bond = f[6].toLong(36); it.rank = f[7].toInt() }, f[4].toLong(), posts)
 }
 
 private fun stem(g: Game) = g.console + "/" + g.name.substringBeforeLast('.').lowercase()

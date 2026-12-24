@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Fallos que ya han pasado, su causa de verdad y cómo se arreglaron"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Problemas y soluciones
 
@@ -26,6 +26,10 @@ Antes de investigar algo raro, mira si está aquí.
 | Un ajuste sale en el menú y no hace nada | Depende de algo que LibretroDroid no da al emulador, o su clave lleva el nombre del juego | Se quitan: [[Ajustes de los emuladores]] |
 | Se cambia el idioma y el juego sigue igual | Lo lee al arrancar, y al continuar la partida sigue el de antes | Se nota al «Empezar de nuevo» |
 | Un ajuste impide abrir el juego | Se quedaba guardado aunque lo cerrara | [[D29 Un ajuste nunca deja un juego sin abrir]] |
+| «Partida guardada» con la memoria llena, y no estaba | No se miraba si se había podido escribir | [[D42 Una partida no está guardada hasta que lo está]] |
+| El juego se cerraba de golpe al salir con el botón de inicio | El mismo fallo, en el momento en que Android está parando la pantalla | Se escribe por detrás y el launcher espera |
+| Dos juegos llamados `disc.gdi` compartían partida | Se guarda por el nombre del archivo | El segundo añade su carpeta |
+| Al acabar de optimizar no había ningún botón marcado | La palanca movía el menú de detrás | [[Mandos]] |
 | Un juego de dos discos se cerraba | Se cambió el disco en pleno arranque | No es un fallo: cambiar cuando lo pide |
 
 ## Menús
@@ -74,6 +78,8 @@ Antes de investigar algo raro, mira si está aquí.
 | Casi todos los juegos de más de 1,8 GB acababan en «Se ha cortado. Prueba otra vez.» con la descarga entera | Su `.zip` lleva al final una ficha ZIP64, y el lector de Android contesta «invalid CEN header (bad signature)» | Se abre con Commons Compress. Comprobado con 40 archivos del grupo: fallan justo los que llevan esa ficha |
 | Un juego que fallaba dejaba menos sitio en la consola, y no se veía dónde | Lo descargado solo se borraba con los fallos previstos, no con ese | Se borra siempre, y se limpia lo que ya había: [[Descargas de la nube]] |
 | Un juego que no cabía salía como «listo para jugar», a medias | En la carpeta de juegos, Android acepta escribir aunque la memoria esté llena | Se mira el sitio al escribir y se confirma al acabar (`fsync`): [[Descargas de la nube]] |
+| Al quitar un juego desaparecía algo que había metido el usuario | Se borraba la carpeta entera | [[D43 Quitar un juego y nada más]] |
+| Al cambiar de grupo faltaba un juego | Dos grupos pueden tener el mismo tema y el mismo número de archivo | La dirección lleva el grupo: [[Nube]] |
 | Un juego descargado sin botón para quitarlo | La lista de descargados se vació al guardarla con la memoria llena | Se escribe aparte y se cambia por la buena |
 | «Dentro no hay ningún juego de PlayStation 2», y sí lo había | Era un `.bin`, y solo se aceptaban `.iso` y `.chd` | Los mismos que abre el emulador: [[Consolas y marcas]] |
 | Buscando «Pokemon Esmeralda» no salía nada, y el juego estaba | Se buscaba lo escrito todo seguido, y se llama «Pokemon - Edicion Esmeralda» | [[D39 Se busca por palabras]] |
@@ -81,6 +87,9 @@ Antes de investigar algo raro, mira si está aquí.
 ## Al trabajar
 | Qué pasaba | Causa |
 |---|---|
+| La versión final salió sin firma, y la de pruebas no | `"clave" in secret`: en un `Properties` de Java, `in` busca entre los valores y no entre los nombres. Y a la de pruebas Android le pone una por su cuenta |
+| Archivos a cero después de apagar la consola virtual | Se cortó antes de que se escribieran. Primero `sync` |
+| La consola virtual está conectada y no abre ninguna página | Su traductor de direcciones se queda colgado tras muchas horas. Reiniciarla por dentro no basta: hay que cerrarla y abrirla |
 | La consola virtual se cuelga | Cambiar el tamaño de la pantalla con la app abierta, o Vulkan. Se reinicia |
 | La consola virtual se cierra | Añadirle una tarjeta SD falsa |
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |

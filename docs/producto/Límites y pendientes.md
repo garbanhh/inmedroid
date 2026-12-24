@@ -3,7 +3,7 @@ tipo: producto
 tags: [producto]
 resumen: "Lo que falta, lo que no se ha podido probar y lo que se decidió no hacer"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Límites y pendientes
 
@@ -20,6 +20,9 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
 | Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
 | [[Optimizar un juego]] | Sus medidas solo valen en la consola donde se hacen, y hasta ahora solo se ha hecho en la virtual. Falta ver en la real cuánto tarda y si acierta, sobre todo en PlayStation 2, GameCube y Wii, y 3DS, que en la virtual no se han podido probar |
+| Guardar y salir desde la [[v0.21 Nada se pierde sin avisar]] | En PlayStation 2, GameCube, Wii y 3DS, cuyas partidas son las más grandes. En las demás se ha visto en la virtual |
+| «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
+| Recuperar la copia de Android en otra consola | Se ha visto que se hace y qué lleva, no que vuelva bien |
 | El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
 | Los juegos de GameCube, Wii y PlayStation 2 partidos en `.rar` | Ocupan más de 4 GB y no caben en la consola virtual. Se ha probado con archivos pequeños hechos igual: [[Descargas de la nube]] |
 | La velocidad y la memoria con más de 100.000 archivos en la nube | Solo hay medidas de la consola virtual, aunque ya con un grupo de verdad: [[Rendimiento]] |
@@ -38,6 +41,11 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - Ve si la imagen se estropea entera, no si falta una sombra. Para eso está «Dejarlo como estaba».
 - No cambia la velocidad del procesador: Android no deja hacerlo a una app.
 - En 3DS, si el juego se abre con Citra, solo mueve la definición.
+
+## Las partidas
+- No se pueden copiar a una tarjeta ni pasar a otra consola desde la app. Es lo siguiente que conviene hacer: hoy solo está la copia de Android, que no todo el mundo tiene encendida ([[D45 La copia de Android, sin emuladores]]).
+- Dos copias del mismo juego partidas en varios archivos (`.cue`, `.gdi`) cuentan como juegos distintos si se llaman igual: comparar los discos enteros tardaría demasiado.
+- De cada emulador se guarda solo una versión anterior.
 
 ## Lo que se queda en la consola
 - Un juego de Arcade puede traer consigo otro del que depende. Al quitarlo, ese otro se queda, porque pueden usarlo más juegos, y no se puede quitar desde la app: [[Descargas de la nube]].
@@ -64,7 +72,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.
 - Micrófono de verdad en DS y 3DS, pidiendo el permiso.
 - Un juego de PSP puede necesitar el joystick derecho de otra manera. Si pasa a menudo, dejar elegir botón a botón.
-- Más consolas: ver [[Consolas y marcas]].
+- Más consolas, por tandas: [[Consolas por añadir]]. Mirado y aplazado el 24-12-2026; se empezaría por la primera.
 - Otras nubes además de Telegram: la sección ya se llama [[Nube]] para eso.
 - Compartir un juego suelto desde la app de Telegram a Inmedroid, sin clave.
 - Entrar en Telegram con el número de teléfono, además de con el código QR.

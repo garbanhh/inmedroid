@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, nube]
 resumen: "Qué pasa al elegir un juego de la nube, con comprimidos, trozos y discos"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Descargas de la nube
 
@@ -49,4 +49,8 @@ Lo que baja TDLib va a una carpeta de la app que no se ve en ningún sitio, y un
 Si se corta la conexión, lo que ha llegado se guarda una hora, por si se vuelve a pedir. Y al abrir la app, o al cerrarse la conexión con Telegram, si no hay nada en la cola se borra lo que quede ahí (`sweep`, en `Telegram.kt`). Así se recupera también lo que dejaron las versiones anteriores.
 
 ## Quitarlo de la consola
-«Quitar de la consola» borra solo lo que la app creó al descargarlo. En la nube sigue estando. Solo sale en los juegos que vinieron de ahí. Si el juego va en varios discos, los quita todos. En la lista de versiones se hace con X, y solo quita esa.
+«Quitar de la consola» borra solo lo que la app creó al descargarlo, archivo por archivo. La carpeta, solo si queda vacía: si hay algo más, se deja y se dice. Lo que no se pueda borrar sigue apuntado, para volver a probar.
+
+Antes de preguntar mira si el juego sigue en el grupo (`still`, en `Telegram.kt`), porque alguien puede haberlo borrado. → [[D43 Quitar un juego y nada más]]
+
+Solo sale en los juegos que vinieron de ahí. Si el juego va en varios discos, los quita todos. En la lista de versiones se hace con X, y solo quita esa.

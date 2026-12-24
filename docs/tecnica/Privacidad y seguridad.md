@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Qué sale de la consola, qué no, y las normas que protegen los datos de quien la usa"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Privacidad y seguridad
 
@@ -20,8 +20,9 @@ La app **no tiene servidor propio**: nadie recibe datos de quien la usa.
 ## Normas
 - La clave de Telegram es de cada persona. Nunca va en el código, en la app ni en un mensaje.
 - Conviene borrar `telegram.txt` de la carpeta de juegos después de conectar: la app guarda su copia.
-- «Desconectar» cierra la sesión también en Telegram.
-- La firma de la app no se publica jamás: ver [[Publicar una versión]].
+- «Desconectar» cierra la sesión también en Telegram, y avisa si no lo ha conseguido.
+- La firma de la app no se publica jamás, ni su contraseña: ver [[Publicar una versión]].
+- Nada de Telegram entra en la copia de seguridad de Android: [[D45 La copia de Android, sin emuladores]].
 - Antes de publicar se busca en el código y en la app cualquier dato personal.
 - Lo que se descarga para ejecutar se comprueba: SHA-256 en la app y en TDLib, y el propio `.zip` en los emuladores.
 - Al descomprimir no se deja que un archivo se salga de su carpeta.

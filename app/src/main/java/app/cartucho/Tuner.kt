@@ -317,10 +317,13 @@ class Notebook(private val f: File) {
     private fun read(s: String): Values = s.split(';').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
     private fun Values.text() = toSortedMap().entries.joinToString(";") { "${it.key}=${it.value}" }
     private fun pace(real: Boolean) = if (real) "normal" else "carrera"
-    private fun save() {
+    /** No se ha podido apuntar, casi siempre porque no queda sitio. Sin esto apuntado no se puede cerrar el juego y seguir probando: repetiría siempre lo mismo. */
+    var broken = false; private set
+    private fun save() { broken = runCatching(::write).isFailure }
+    private fun write() {
         val t = File(f.path + ".tmp"); f.parentFile!!.mkdirs()
         t.writeText((listOf("juego\t$game", "emulador\t$lib", "antes\t${before.text()}") + listOfNotNull(good?.let { "imagen\t" + it.joinToString(",") }) +
             trials.map { "prueba\t${pace(it.real)}\t${it.speed}\t${it.low}\t${it.how}\t${it.values.text()}" } + listOfNotNull(now?.let { "probando\t${pace(it.real)}\t${it.values.text()}" })).joinToString("\n"))
-        t.renameTo(f)
+        if (!t.renameTo(f)) throw java.io.IOException("no se pudo apuntar")
     }
 }

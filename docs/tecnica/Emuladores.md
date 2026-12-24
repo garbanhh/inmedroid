@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Cómo se descargan, dónde quedan y qué ajustes se les pone"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Emuladores
 
@@ -13,6 +13,8 @@ Son núcleos de Libretro que se ejecutan dentro de la app. Qué usa cada consola
 - Salen del [servidor oficial de Libretro](https://buildbot.libretro.com/), en la versión del procesador de la consola.
 - Se descargan la primera vez que hacen falta, o todos juntos desde Ajustes.
 - La versión instalada se apunta con su fecha y código; con eso se sabe si hay una más nueva.
+- El código manda más que la fecha: Libretro publica cada día el mismo emulador con fecha nueva, y eso no es una actualización.
+- **Al actualizar se guarda el que había,** en `<nombre>.so.antes`, para poder volver a él. → [[D44 Volver al emulador anterior]]
 - Que han llegado bien lo comprueba el propio `.zip` al leerlo entero. El código de la lista del servidor no sirve: cuando publican dos versiones el mismo día, la lista y el archivo no coinciden durante horas.
 
 Algunos necesitan archivos propios (`Extra`): PPSSPP y Dolphin, un `.zip` del mismo servidor; ARMSX2, unos archivos sueltos de su código oficial.

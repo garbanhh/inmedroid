@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Cómo se lee la carpeta de juegos y cómo se sabe de qué consola es cada uno"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Biblioteca de juegos
 
@@ -16,7 +16,7 @@ actualizada: 2026-12-23
 El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se limpia: [[Nombres de los juegos]]. En Arcade sale de una lista: `dkong` es «Donkey Kong». En NES y Game Gear, también, si el nombre es de los cortos.
 
 ## Casos que se cuidan
-- **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta. Sin `.m3u` también sale una vez, y los discos se pasan juntos al emulador (`Loader` fabrica la lista) en PlayStation, PlayStation 2, Dreamcast, GameCube y Wii.
+- **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta. Solo los que nombra, por su ruta: otro que se llame igual en otro sitio sigue saliendo. Sin `.m3u` también sale una vez, y los discos se pasan juntos al emulador (`Loader` fabrica la lista) en PlayStation, PlayStation 2, Dreamcast, GameCube y Wii.
 - **Varias versiones:** el juego sale una vez. → [[Versiones de un juego]]
 - **Carpeta BIOS:** no se busca ningún juego dentro.
 - **BIOS de placas de Arcade** entre los juegos: no salen en la lista.
@@ -33,7 +33,7 @@ El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se
 Todas las listas van en el orden de `Library.ORDER`.
 
 ## Lo que se guarda
-La lista ya preparada va a `biblioteca.tsv`: consola, dirección, archivo, título, clave de orden y, si es distinto del archivo, el nombre que tenía en la nube ([[D35 El juego se llama como en la nube]]). La de la nube va aparte: [[D32 La lista de la nube se guarda preparada]].
+La lista ya preparada va a `biblioteca.tsv`, que se escribe aparte y se cambia por la buena al acabar: consola, dirección, archivo, título, clave de orden y, si es distinto del archivo, el nombre que tenía en la nube ([[D35 El juego se llama como en la nube]]). La de la nube va aparte: [[D32 La lista de la nube se guarda preparada]].
 
 Si se aprende una marca nueva, o cambia la forma de poner los títulos (`LIST`, en `App.kt`), se ponen todos otra vez.
 

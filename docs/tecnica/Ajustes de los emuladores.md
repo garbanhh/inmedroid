@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Qué ajustes hay, cómo se describen, dónde se guardan y cuándo se notan"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Ajustes de los emuladores
 

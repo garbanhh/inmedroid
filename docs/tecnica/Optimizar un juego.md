@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores, rendimiento]
 resumen: "Cómo se miden los ajustes de un juego, en qué orden se prueban y qué pasa si se cierra"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Optimizar un juego
 

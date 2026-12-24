@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Qué hay en cada archivo del repositorio"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Mapa del código
 
@@ -39,6 +39,7 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Td.kt` | Habla con TDLib. Tiene la lista cerrada de lo que se le puede pedir | [[Telegram]] |
 | `Telegram.kt` | Conexión, lectura de la lista y descargas | [[Telegram]], [[Descargas de la nube]] |
 | `Rar.kt`, `Downloads.kt` | Abrir `.rar` y seguir descargando con la pantalla apagada | [[Descargas de la nube]] |
+| `Backup.kt` | Lo que entra en la copia de seguridad de Android | [[D45 La copia de Android, sin emuladores]] |
 | `Update.kt` | Actualizaciones de la propia app | [[Actualizaciones]] |
 | `Device.kt` | Wifi, batería, volumen, brillo, apps y espacio | [[Pantallas y navegación]] |
 

@@ -3,18 +3,22 @@ tipo: tecnica
 tags: [tecnica, nube]
 resumen: "Cómo se enseñan juntos los juegos de la consola y los que están en la nube"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Nube
 
 La sección se llama **Nube**, y no Telegram, para que quepan otras. Hoy solo hay una: [[Telegram]]. → [[D22 La sección se llama Nube]]
 
 ## Cómo se mezclan
-Un juego de la nube es un `Game` normal cuya dirección empieza por `tg:`. `blend` (en `Cloud.kt`) lo pone junto a los de la consola y lo esconde si ya está descargado, comparando consola y nombre sin extensión. Las dos listas llegan ya ordenadas, así que se juntan de una pasada.
+Un juego de la nube es un `Game` normal cuya dirección es `tg:<grupo>/<tema>/<mensaje>`. El grupo hace falta: cada uno numera sus archivos por su cuenta, y sin él se confundían los de dos grupos. Las direcciones de antes de la [[v0.21 Nada se pierde sin avisar]] no lo llevaban; se completan solas si el número y el nombre coinciden con los del grupo de ahora (`adopt`, en `Telegram.kt`).
+
+`blend` (en `Cloud.kt`) lo pone junto a los de la consola y lo esconde si ya está descargado, comparando consola y nombre sin extensión. Las dos listas llegan ya ordenadas, así que se juntan de una pasada.
 
 - Los de la nube llevan una nubecita, y su botón es «Descargar» en vez de «Jugar».
 - Mientras baja, la nubecita es un porcentaje.
 - Al llegar ocupa el sitio del de la nube, y conserva el favorito.
+
+Se descartó borrar lo apuntado al cambiar de grupo: al volver al primero, la app ya no sabría qué descargó de él ni dejaría quitarlo.
 
 ## Qué se ve
 Con **Y** en Consolas, en el panel rápido o en Ajustes → Nube: todos, solo instalados o solo los de la nube. Las consolas que se quedan sin nada se apagan o se esconden, según el ajuste.

@@ -22,6 +22,12 @@ internal fun sheetFiles(name: String, text: String): List<String> = when (name.s
 }.distinct()
 
 internal val SHEETS = setOf("cue", "gdi", "m3u")
+/** Dónde puede estar un archivo que nombra una lista de discos, en minúsculas: en la ruta que dice o, si no, junto a ella. [list] es el identificador de la lista. */
+internal fun pathsOf(list: String, path: String): List<String> {
+    val home = list.lowercase().split('/').dropLast(1); var at = home
+    for (p in path.lowercase().replace('\\', '/').split('/')) if (p == "..") at = at.dropLast(1) else if (p.isNotEmpty() && p != ".") at = at + p
+    return listOf(at, home + baseName(path).lowercase()).map { it.joinToString("/") }.distinct()
+}
 internal fun baseName(path: String) = path.replace('\\', '/').substringAfterLast('/')
 internal fun flatten(text: String, files: List<String>) = files.sortedByDescending { it.length }.fold(text) { t, f -> t.replace(f, baseName(f)) }
 

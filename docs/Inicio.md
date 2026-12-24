@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice]
 resumen: "Puerta de entrada a toda la documentación de Inmedroid"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Inicio
 
@@ -18,7 +18,7 @@ Todo lo que se sabe de Inmedroid está aquí: qué es, cómo se ha hecho, por qu
 - [[Principios de diseño]] — las reglas que no se rompen
 - [[Consola de referencia]] — la RG 405M: qué lleva y qué obliga a tener en cuenta
 - [[Pantallas y navegación]]
-- [[Consolas y marcas]]
+- [[Consolas y marcas]] · [[Consolas por añadir]]
 - [[Límites y pendientes]] — lo que no hace, lo que falta y lo que está sin probar
 - [[Glosario]]
 

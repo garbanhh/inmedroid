@@ -87,8 +87,8 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
             val on = p.sel == i; val ink = if (on) l.bg else l.fg
             val (name, value) = when (id) {
                 "resume" -> "Seguir jugando" to ""
-                "save" -> "Guardar partida" to "Hueco ${p.slot}"
-                "load" -> "Cargar partida" to "Hueco ${p.slot}"
+                "save" -> "Guardar partida" to "Hueco ${p.slotOf(id)}"
+                "load" -> "Cargar partida" to "Hueco ${p.slotOf(id)}"
                 "disc" -> "Disco" to if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}"
                 "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
                 "tune" -> "Optimizar" to if (p.optimized) "Hecho" else if (p.slow) "Va lento" else ""
@@ -102,7 +102,7 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
             ) {
                 T(name, Modifier.weight(1f), 16.sp, FontWeight.Bold, ink)
                 // Sin sitio para la foto, al menos se dice de cuándo es la partida.
-                val slot = id == "save" || id == "load"; val at = if (slot && !wide && on) remember(p.slot, p.saves) { p.savedAt(p.slot) } else -1L
+                val slot = id == "save" || id == "load"; val n = p.slotOf(id); val at = if (slot && !wide && on) remember(n, p.saves) { p.savedAt(n) } else -1L
                 if (at >= 0) T(if (at == 0L) "Vacío" else date(at), Modifier.padding(end = 10.dp), 12.sp, c = ink)
                 if (value.isNotEmpty()) T(if (on && id != "tune") "◀  $value  ▶" else value, size = 14.sp, c = if (on) ink else l.mut, w = if (on) FontWeight.Bold else FontWeight.Normal)
             }
@@ -111,12 +111,12 @@ internal fun inGame(c: Console) = Look(Color(0xFF0F0F10), Color.White, Color(0xF
     if (wide) Column(Modifier.weight(.8f), horizontalAlignment = Alignment.CenterHorizontally) {
         val slot = items[p.sel] == "save" || items[p.sel] == "load"
         if (slot) {
-            val at = remember(p.slot, p.saves) { p.savedAt(p.slot) }; val pic = remember(p.slot, p.saves) { p.picture(p.slot)?.asImageBitmap() }
+            val id = items[p.sel]; val n = p.slotOf(id); val at = remember(n, p.saves) { p.savedAt(n) }; val pic = remember(n, p.saves) { p.picture(n)?.asImageBitmap() }
             Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1C1C1F)), Alignment.Center) {
                 if (pic != null) Image(pic, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) else T("Vacío", c = l.mut)
             }
-            T(if (at == 0L) "Hueco ${p.slot}" else "Hueco ${p.slot} • " + date(at), Modifier.padding(top = 8.dp), 14.sp, FontWeight.Bold)
-            Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(7.dp)) { for (n in 1..PlayActivity.SLOTS) Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(if (n == p.slot) Color.White else Color(0x55FFFFFF))) }
+            T(if (at == 0L) "Hueco $n" else "Hueco $n • " + date(at), Modifier.padding(top = 8.dp), 14.sp, FontWeight.Bold)
+            Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(7.dp)) { for (i in remember(id, p.saves) { p.slots(id) }) Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(if (i == n) Color.White else Color(0x55FFFFFF))) }
         } else {
             ConsolePhoto(p.console.id, Modifier.fillMaxWidth().height(150.dp))
             T(p.console.name, Modifier.padding(top = 12.dp), 18.sp, FontWeight.Bold)

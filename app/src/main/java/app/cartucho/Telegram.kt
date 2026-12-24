@@ -146,12 +146,24 @@ class Telegram private constructor(private val ctx: Context) {
         topics = o.optJSONArray("topics").orEmpty().map { Topic(it.getInt("id"), it.getString("name")) }
         chosen = o.optJSONObject("chosen")?.let { c -> c.keys().asSequence().associate { it.toInt() to c.getString(it) } }.orEmpty()
         cursor = o.optLong("cursor", -1); lastRead = o.optLong("read")
-        queue = o.optJSONArray("queue")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
+        queue = o.optJSONArray("queue")?.let { a -> List(a.length()) { a.getString(it).let { u -> modern(u, group?.id ?: 0) ?: u } } }.orEmpty()
         own(g); if (!prepared()) sort()
         // Hasta la 0.17 no se apuntaba el nombre: se saca de la lista del grupo.
         if (g.values.any { it.name.isEmpty() }) { own(g.mapValues { (k, v) -> remotes[k]?.takeIf { v.name.isEmpty() }?.let { Got(v.at, v.made, it.game.file) } ?: v }); saveGot() }
         queue = queue.filter { it in remotes }; gate.withLock { sweep() }; pump()
     }
+
+    /**
+     * Hasta la 0.20 no se apuntaba de qué grupo era cada juego descargado, y al cambiar de grupo se confundían unos con otros.
+     * Los que siguen en el grupo elegido, y con el mismo nombre, son suyos; los demás se quedan como están y no se confunden con ninguno.
+     */
+    private fun adopt() {
+        val id = group?.id ?: return; val m = gotten; var n = 0
+        val new = m.mapKeys { (k, v) -> modern(k, id)?.takeIf { u -> u !in m && remotes[u]?.let { v.name.isEmpty() || it.game.file == v.name } == true }?.also { n++ } ?: k }
+        if (n > 0) { own(new); saveGot() }
+    }
+    /** La dirección de ahora de un juego de la nube apuntado antes de la 0.21. */
+    fun renewed(uri: String) = modern(uri, group?.id ?: 0)?.takeIf { it in remotes } ?: uri
 
     private fun save() {
         val cursor = cursor; val lastRead = lastRead; val queue = queue; val chosen = chosen; val topics = topics; val key = key; val group = group
@@ -336,12 +348,12 @@ class Telegram private constructor(private val ctx: Context) {
         readJob?.cancel(); worker?.cancel(); write { listFile.delete(); doneFile.delete() }; topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); bytes = 0; strange = ""; seen = 0; queue = emptyList(); cursor = -1; lastRead = 0; changed()
     }
 
-    /** Cierra la sesión también en Telegram y borra de la consola todo lo que se guardaba de ella. */
+    /** Borra de la consola todo lo que se guardaba de Telegram y cierra la sesión también allí. Si eso último no se consigue, lo dice: sin contestación, la sesión sigue abierta en la cuenta. */
     fun disconnect() = scope.launch {
         forget(); group = null; save(); linking = false; linkJob?.cancel()
-        try { withTimeoutOrNull(20_000) { session { it.ask("logOut"); state.first { s -> s == Link.NONE } } } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "salir: $e") }
+        val out = try { withTimeoutOrNull(20_000) { session { it.ask("logOut"); state.first { s -> s == Link.NONE }; true } } == true } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "salir: $e"); state.value == Link.LOST && qr.isNotEmpty() }
         shut(); withContext(Dispatchers.IO) { File(dir, "sesion").deleteRecursively(); File(dir, "descargas").deleteRecursively() }
-        tell("Telegram desconectado")
+        tell(if (out) "Telegram desconectado" else "Borrado de esta consola, pero Telegram no ha contestado y la sesión puede seguir abierta. Ciérrala en el móvil: Ajustes → Dispositivos")
     }
 
     // ---- La lista de juegos ----
@@ -354,17 +366,17 @@ class Telegram private constructor(private val ctx: Context) {
     private fun mameOf() = topics.filter { "MAME" in it.name.uppercase() }.map { it.id }.toSet()
 
     /** De qué salió la lista preparada. Si algo de esto cambia, o se actualiza la app, ya no vale. */
-    private fun origin() = listOf(runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(0), listFile.length(),
+    private fun origin() = listOf(group?.id ?: 0, runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(0), listFile.length(),
         homesOf().entries.joinToString(",") { "${it.key}:${it.value.id}" }, mameOf().sorted().joinToString(","), Marks.known.sorted().joinToString(",")).joinToString("|")
 
     /** Pone la lista que quedó preparada la última vez: repartir y ordenar miles de archivos cada vez que se abre la app cuesta. */
     private suspend fun prepared(): Boolean {
-        val from = origin(); val start = System.currentTimeMillis()
+        val from = origin(); val start = System.currentTimeMillis(); val id = group?.id ?: 0
         val (head, l) = withContext(Dispatchers.IO) { runCatching { doneFile.bufferedReader().use { r ->
-            if (r.readLine() != from) null else r.readLine().split('\t').let { it to r.lineSequence().map(::unline).toList() }
+            if (r.readLine() != from) null else r.readLine().split('\t').let { it to r.lineSequence().map { s -> unline(s, id) }.toList() }
         } }.onFailure { if (it !is java.io.FileNotFoundException) android.util.Log.w("Cartucho", "lista preparada: $it") }.getOrNull() } ?: return false
         val m = withContext(Dispatchers.Default) { l.associateBy { it.game.uri } }
-        bytes = l.sumOf { it.size }; remotes = m; strange = head[2]; seen = head[0].toInt(); apart = head[1].toInt(); changed()
+        bytes = l.sumOf { it.size }; remotes = m; adopt(); strange = head[2]; seen = head[0].toInt(); apart = head[1].toInt(); changed()
         android.util.Log.i("Cartucho", "nube leída en ${System.currentTimeMillis() - start} ms ($seen archivos, ${m.size} juegos)"); return true
     }
     private fun prepare() {
@@ -374,14 +386,15 @@ class Telegram private constructor(private val ctx: Context) {
 
     /** Reparte los archivos entre las consolas. [keep]: ya está entera y se guarda preparada. */
     private suspend fun sort(keep: Boolean = true) {
-        val start = System.currentTimeMillis(); val by = homesOf(); val mame = mameOf()
+        val start = System.currentTimeMillis(); val by = homesOf(); val mame = mameOf(); val id = group?.id ?: 0
         val l = posts { it == 0 || it in by }; val all = seen
         val (r, s, n) = withContext(Dispatchers.Default) {
             if (Marks.learn(l.view { it.name })) Marks.save(prefs)
             // Ordenados, para que juntarlos con los de la consola sea rápido.
-            remotes(l, by, mame).sortedWith { a, b -> Library.ORDER.compare(a.game, b.game) }.let { r -> Triple(r.associateBy { it.game.uri }, strangers(l, by, r), r.sumOf { it.size }) }
+            remotes(l, by, mame, id).sortedWith { a, b -> Library.ORDER.compare(a.game, b.game) }.let { r -> Triple(r.associateBy { it.game.uri }, strangers(l, by, r), r.sumOf { it.size }) }
         }
-        bytes = n; apart = all - l.size; remotes = r; strange = s; changed(); if (keep) prepare()
+        if (id != (group?.id ?: 0)) return // Mientras tanto se ha elegido otro grupo.
+        bytes = n; apart = all - l.size; remotes = r; adopt(); strange = s; changed(); if (keep) prepare()
         android.util.Log.i("Cartucho", "nube repartida en ${System.currentTimeMillis() - start} ms ($seen archivos, ${r.size} juegos)")
     }
 
@@ -400,6 +413,40 @@ class Telegram private constructor(private val ctx: Context) {
         }
     }
 
+    /** Cuántos archivos se llevan mirados al revisar el grupo entero, o -1 si no se está haciendo. */
+    var sifted by mutableIntStateOf(-1); private set
+    /**
+     * Mira el grupo entero otra vez y quita de la lista lo que ya no está. Al buscar nuevos no se nota lo que alguien ha borrado, porque solo se pregunta por lo último.
+     * No se toca nada hasta haberlo visto todo.
+     */
+    fun sift() {
+        if (group == null || readJob?.isActive == true && reading) return
+        readJob = scope.launch {
+            reading = true; sifted = 0
+            try {
+                while (session { read(it) }) if (users == 0) shut()
+                val g = group!!; val there = HashSet<Long>(); var from = 0L; var all = 0; var n = 0
+                do {
+                    from = session { t -> know(t, g.id); var f = from; var pages = 0; do { val p = page(t, g, f); p.posts.forEach { there += it.id }; n += p.raw; all = maxOf(all, p.total); f = p.next; sifted = n } while (f != 0L && ++pages < LEG); f }
+                    if (from != 0L && users == 0) shut()
+                } while (from != 0L)
+                // El total que da Telegram es aproximado, pero si falta mucho es que no lo ha enseñado todo.
+                if (n < all * 9L / 10 || there.isEmpty()) throw Problem("Telegram no ha enseñado el grupo entero. La lista se queda como estaba.")
+                val gone = posts().filter { it.id !in there }.mapTo(HashSet()) { it.id }; if (gone.isNotEmpty()) lose(gone)
+                tell(when (gone.size) { 0 -> "Está todo: no falta ningún archivo"; 1 -> "He quitado de la lista 1 archivo que ya no está en el grupo"; else -> "He quitado de la lista ${gone.size} archivos que ya no están en el grupo" })
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "revisar grupo", e); if (linking) note = explain(e) else tell(explain(e)) }
+            finally { reading = false; sifted = -1 }
+        }
+    }
+    /** Quita de la lista estos archivos: ya no están en el grupo. */
+    private suspend fun lose(ids: Set<Long>) {
+        withContext(disk) {
+            val part = File(dir, "lista.parte"); part.bufferedWriter().use { w -> listFile.useLines { s -> s.forEach { x -> if (x.split('\t', limit = 3).getOrNull(1)?.toLongOrNull() !in ids) w.append(x).append('\n') } } }
+            if (!part.renameTo(listFile)) throw IOException("lista")
+        }
+        sort(); queue.filter { it in remotes }.let { if (it != queue) { queue = it; save() } }
+    }
+
     /** Lee lo que falta. true: se ha parado para descansar y hay que seguir. */
     private suspend fun read(t: Td): Boolean {
         val g = group!!; know(t, g.id)
@@ -411,13 +458,13 @@ class Telegram private constructor(private val ctx: Context) {
         // Lo publicado desde la última vez. Se apunta todo junto, para que no quede un hueco si se corta a medias.
         if (cursor >= 0 && newest > 0) {
             val fresh = ArrayList<Post>(); var from = 0L
-            do { val (l, next) = page(t, g, from); fresh += l.filter { it.id > newest }; from = if (l.any { it.id <= newest }) 0 else next } while (from != 0L)
+            do { val p = page(t, g, from); val l = p.posts; val next = p.next; fresh += l.filter { it.id > newest }; from = if (l.any { it.id <= newest }) 0 else next } while (from != 0L)
             keep(fresh)
         }
         // La primera vez, todo, de lo más nuevo a lo más viejo. Si se corta, sigue por donde iba.
         // Si se cortó entre apuntar los archivos y apuntar por dónde iba, esa parte vuelve a llegar y no se apunta dos veces.
         val known = if (cursor == 0L) emptySet() else old.mapTo(HashSet()) { it.id }; var pages = 0
-        while (cursor != 0L) { if (++pages > LEG) return true; val (l, next) = page(t, g, cursor.coerceAtLeast(0)); keep(l.filter { it.id !in known }); cursor = next; save(); show() }
+        while (cursor != 0L) { if (++pages > LEG) return true; val p = page(t, g, cursor.coerceAtLeast(0)); keep(p.posts.filter { it.id !in known }); cursor = p.next; save(); show() }
         sort(); return false
     }
 
@@ -449,8 +496,9 @@ class Telegram private constructor(private val ctx: Context) {
         }
     }
 
-    /** Cien mensajes con archivo, de los más nuevos a los más viejos, y por dónde seguir (0 si no hay más). */
-    private suspend fun page(t: Td, g: Group, from: Long): Pair<List<Post>, Long> {
+    /** Cien mensajes con archivo, de los más nuevos a los más viejos, y por dónde seguir (0 si no hay más). [raw]: cuántos han llegado, valgan o no; [total]: cuántos dice Telegram que hay. */
+    private class Page(val posts: List<Post>, val next: Long, val raw: Int, val total: Int)
+    private suspend fun page(t: Td, g: Group, from: Long): Page {
         val r = patient(t, "searchChatMessages", "chat_id" to g.id, "topic_id" to null, "query" to "", "sender_id" to null, "from_message_id" to from, "offset" to 0, "limit" to 100, "filter" to json("searchMessagesFilterDocument"))
         val l = withContext(Dispatchers.Default) { r.getJSONArray("messages").orEmpty().mapNotNull { m ->
             val d = m.getJSONObject("content").takeIf { it.type == "messageDocument" }?.getJSONObject("document") ?: return@mapNotNull null
@@ -458,7 +506,7 @@ class Telegram private constructor(private val ctx: Context) {
             if (name.isEmpty() || !m.optBoolean("can_be_saved", true)) null
             else Post(if (!g.forum) 0 else m.optJSONObject("topic_id")?.optInt("forum_topic_id")?.takeIf { it > 0 } ?: 1, m.getLong("id"), f.optLong("size").takeIf { it > 0 } ?: f.optLong("expected_size"), name)
         } }
-        return l to r.optLong("next_from_message_id")
+        return Page(l, r.optLong("next_from_message_id"), r.optJSONArray("messages")?.length() ?: 0, r.optInt("total_count"))
     }
 
     // ---- Descargas ----
@@ -495,7 +543,9 @@ class Telegram private constructor(private val ctx: Context) {
             val g = session { t -> phase = "Descargando"; bring(t, r) }
             own(gotten + (u to g)); queue = queue - u; save(); saveGot()
             arrived(u, g.at)
-        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        } catch (e: CancellationException) { throw e } catch (e: Gone) {
+            tell("${r.game.title} ya no está en el grupo. Lo he quitado de la lista"); runCatching { lose(setOf(e.id)) }
+        } catch (e: Exception) {
             android.util.Log.w("Cartucho", "descargar ${r.game.file}", e); tell("${r.game.title}: ${explain(e)}")
             if (cut != 0L) scope.launch { delay(HOUR + 60_000); gate.withLock { sweep() } }
         }
@@ -542,10 +592,15 @@ class Telegram private constructor(private val ctx: Context) {
         if (s.inner in 0 until inner + spare || s.card && s.free in 0 until need + spare) throw Problem("No queda sitio. Hacen falta ${size(inner + spare)} libres" + if (s.card) " en la memoria de la consola y ${size(need + spare)} en la tarjeta." else ".")
     }
 
+    /** El archivo de un mensaje, o null si alguien lo ha borrado del grupo. */
+    private suspend fun document(t: Td, p: Post): JSONObject? {
+        val m = try { patient(t, "getMessage", "chat_id" to group!!.id, "message_id" to p.id) } catch (e: TdError) { if (e.code == 404) return null else throw e }
+        return m.getJSONObject("content").optJSONObject("document")?.optJSONObject("document")
+    }
+
     /** Baja un archivo a la memoria de la app, se lo da a [use] y quita esa copia. */
     private suspend fun <T> file(t: Td, p: Post, use: suspend (File) -> T): T {
-        val m = patient(t, "getMessage", "chat_id" to group!!.id, "message_id" to p.id)
-        val f = m.getJSONObject("content").optJSONObject("document")?.optJSONObject("document") ?: throw Problem("Ese archivo ya no está en el grupo.")
+        val f = document(t, p) ?: throw Gone(p.id)
         val id = f.getInt("id"); fileId = id
         try {
             advance(f.getJSONObject("local").optLong("downloaded_size"))
@@ -603,14 +658,34 @@ class Telegram private constructor(private val ctx: Context) {
         val whole = File(dir, "montar"); try { whole.outputStream().use { o -> r.posts.forEach { pour(t, it, o) } }; return open(listOf(whole)) } finally { whole.delete() }
     }
 
-    /** Se puede quitar de la consola sin perderlo: lo descargó la app y sigue en el grupo. */
-    fun canDrop(uri: String) = mine(uri) != null
-    private fun mine(uri: String): Pair<String, Got>? { val m = gotten; return owners[uri]?.takeIf { it in remotes }?.let { k -> m[k]?.let { k to it } } }
-    /** Borra de la consola un juego descargado y devuelve su dirección en el grupo. Solo toca lo que creó la app al descargarlo. */
-    suspend fun drop(uri: String): String? {
-        val (k, g) = mine(uri) ?: return null
-        withContext(Dispatchers.IO) { g.made.reversed().forEach { runCatching { DC.deleteDocument(cr, Uri.parse(it)) } } }
-        own(gotten - k); saveGot(); return k
+    /** Se puede quitar de la consola: lo descargó la app. */
+    fun canDrop(uri: String) = uri in owners
+
+    /** Los archivos que en la última comprobación ya no estaban en el grupo. */
+    private var missing: Set<Long> = emptySet()
+    /** Si estos juegos descargados siguen en el grupo enteros, para poder volver a bajarlos. null: no se ha podido preguntar. */
+    suspend fun still(uris: List<String>): Boolean? {
+        val l = uris.map { u -> val k = owners[u] ?: return false; (remotes[k] ?: return false) to gotten.getValue(k) }
+        // De un disco en varios archivos, el juego es solo su índice: hacen falta también los que nombra.
+        val names = l.filter { ext(it.first.game.file) in SHEETS }.flatMap { it.second.made }.mapTo(HashSet()) { Uri.decode(it).substringAfterLast('/').lowercase() }; val topics = l.map { it.first.posts[0].topic }
+        val more = if (names.isEmpty()) emptyList() else posts { it in topics }.filter { it.name.lowercase() in names }
+        return try { withTimeoutOrNull(15_000) { session { t -> know(t, group!!.id); (l.flatMap { it.first.posts } + more).filter { document(t, it) == null }.mapTo(HashSet()) { it.id } } }?.let { missing = it; it.isEmpty() } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "comprobar: $e"); null }
+    }
+
+    /** Cómo ha ido al quitar un juego: su dirección en el grupo, si se ha podido con todo y si había algo del usuario, que se ha dejado. */
+    class Dropped(val from: String, val whole: Boolean, val others: Boolean)
+    /** Borra de la consola un juego descargado. Solo toca los archivos que creó la app al descargarlo; si alguno no se deja, sigue apuntado para poder volver a probar. */
+    suspend fun drop(uri: String): Dropped? {
+        val k = owners[uri] ?: return null; val g = gotten[k] ?: return null
+        val (left, others) = withContext(Dispatchers.IO) {
+            val f = prefs.getString("folder", null)?.let(Uri::parse); if (f == null || kind(cr, DC.buildDocumentUriUsingTree(f, DC.getTreeDocumentId(f))) == null) throw Problem("No se puede leer la carpeta de juegos. ¿Está puesta la tarjeta?")
+            // El propio juego, lo último: si algo falla, sigue en la lista y se puede volver a quitar.
+            erase(cr, g.made.map(Uri::parse).let { l -> listOf(l.filter { it.toString() == g.at }, l.filter { it.toString() != g.at }).flatten() })
+        }
+        own(if (left.isEmpty()) gotten - k else gotten + (k to Got(g.at, left.map { it.toString() }, g.name))); saveGot()
+        // Si se acaba de ver que ya no está en el grupo, tampoco se ofrece para volver a descargarlo.
+        if (left.isEmpty()) remotes[k]?.posts?.map { it.id }?.filter { it in missing }?.toSet()?.takeIf { it.isNotEmpty() }?.let { l -> runCatching { lose(l) } }
+        return Dropped(k, left.isEmpty(), others)
     }
 
     companion object {
@@ -623,6 +698,27 @@ class Telegram private constructor(private val ctx: Context) {
 }
 
 private const val NO_ROOM = "No queda sitio para este juego."
+
+/** Alguien ha borrado ese archivo del grupo. */
+private class Gone(val id: Long) : IOException("ya no está en el grupo")
+
+/** Qué es un archivo de la carpeta de juegos, o null si no está. */
+private fun kind(cr: android.content.ContentResolver, u: Uri): String? = runCatching { cr.query(u, arrayOf(DC.Document.COLUMN_MIME_TYPE), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
+
+/**
+ * Borra lo que creó la app, archivo por archivo y del último al primero. Android borra las carpetas con todo lo que tengan, así que una solo se quita si se ha quedado
+ * vacía: lo que haya puesto ahí el usuario es suyo. Devuelve lo que no se ha podido borrar y si ha quedado alguna carpeta con algo.
+ */
+private fun erase(cr: android.content.ContentResolver, made: List<Uri>): Pair<List<Uri>, Boolean> {
+    val left = ArrayList<Uri>(); var others = false
+    for (u in made.reversed()) {
+        val dir = (kind(cr, u) ?: continue) == DC.Document.MIME_TYPE_DIR
+        // Si dentro sigue algo del propio juego, la carpeta se queda para la próxima vez.
+        if (dir) { if (left.isNotEmpty()) { left.add(0, u); continue }; if (!Library.empty(cr, u)) { others = true; continue } }
+        if (!runCatching { DC.deleteDocument(cr, u) }.getOrDefault(false) && kind(cr, u) != null) left.add(0, u)
+    }
+    return left to others
+}
 
 /** La descarga no ha llegado entera. */
 private class Cut : IOException("descarga a medias")
@@ -662,7 +758,7 @@ private class Out(private val cr: android.content.ContentResolver, private val d
     }
     fun text(u: Uri) = cr.openInputStream(u)!!.bufferedReader().use { it.readText() }
     fun head(u: Uri) = cr.openInputStream(u)!!.use { it.head() }
-    fun undo() = made.reversed().forEach { runCatching { DC.deleteDocument(cr, it) } }
+    fun undo() { erase(cr, made) }
     private companion object { const val PARTE = ".descargando" }
 }
 

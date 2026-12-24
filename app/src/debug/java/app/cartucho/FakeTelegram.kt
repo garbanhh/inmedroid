@@ -23,7 +23,8 @@ class FakeStart : ContentProvider() {
 
 /**
  * Contesta como TDLib, para probar sin cuenta. En la carpeta [dir]: «temas.txt» (un tema por línea), «lista.tsv» (tema, tamaño y nombre)
- * y, si se quiere que un archivo tenga contenido de verdad, «archivos/nombre». «cortes.tsv» (nombre y cuántas veces) son los que se cortan a la mitad. «movil» existe cuando ya se ha leído el código QR.
+ * y, si se quiere que un archivo tenga contenido de verdad, «archivos/nombre». «lista-78.tsv» es la del grupo 78, si tiene que ser otra.
+ * «borrados.txt» son los que alguien ha quitado del grupo, y con «mudo» no contesta al cerrar la sesión. «cortes.tsv» (nombre y cuántas veces) son los que se cortan a la mitad. «movil» existe cuando ya se ha leído el código QR.
  */
 class FakeTelegram(private val dir: File) : Wire {
     private val out = LinkedBlockingQueue<String>()
@@ -33,7 +34,11 @@ class FakeTelegram(private val dir: File) : Wire {
     private var asked = 0
     private class F(val id: Long, val topic: Int, val size: Long, val name: String)
     private val topics by lazy { File(dir, "temas.txt").readLines().filter { it.isNotBlank() } }
-    private val all by lazy { File(dir, "lista.tsv").readLines().mapIndexedNotNull { i, l -> l.split('\t').takeIf { it.size == 3 }?.let { F((i + 1) * 1048576L, it[0].toInt(), it[1].toLong(), it[2]) } }.reversed() }
+    /** El grupo que se está leyendo. Los mensajes de dos grupos pueden llevar el mismo número. */
+    private var chat = 77L
+    private val lists = HashMap<Long, List<F>>()
+    private val all get() = synchronized(lists) { lists.getOrPut(chat) { (File(dir, "lista-$chat.tsv").takeIf { it.exists() } ?: File(dir, "lista.tsv")).readLines().mapIndexedNotNull { i, l -> l.split('\t').takeIf { it.size == 3 }?.let { F((i + 1) * 1048576L, it[0].toInt(), it[1].toLong(), it[2]) } }.reversed() } }
+        .let { l -> val gone = File(dir, "borrados.txt").takeIf { it.exists() }?.readLines().orEmpty().toSet(); if (gone.isEmpty()) l else l.filter { it.name !in gone } }
     private val cuts by lazy { HashMap<String, Int>().apply { File(dir, "cortes.tsv").takeIf { it.exists() }?.forEachLine { l -> l.split('\t').takeIf { it.size == 2 }?.let { put(it[0], it[1].toInt()) } } } }
     private val stop = HashSet<Int>()
     /** Grupos de mentira: número, nombre, cómo está en él, si tiene temas, si es público, si es canal, personas (0 = no se sabe) y las de verdad. */
@@ -61,7 +66,7 @@ class FakeTelegram(private val dir: File) : Wire {
         val q = JSONObject(text); val x = q.opt("@extra"); val c = client
         fun ok(j: JSONObject = json("ok")) = say(c, j.put("@extra", x))
         fun bad(code: Int, t: String) = ok(json("error", "code" to code, "message" to t))
-        android.util.Log.i("Falso", text.take(220))
+        android.util.Log.i("Falso", text.take(220)); if (q.has("chat_id")) chat = -1000000000000L - q.getLong("chat_id")
         when (q.type) {
             "setLogVerbosityLevel" -> { ok(); auth(c, "WaitTdlibParameters") }
             "setTdlibParameters" -> { base = File(q.getString("database_directory")); files = File(q.getString("files_directory")); ok(); if (File(base, "entrado").exists()) enter(c) else auth(c, "WaitPhoneNumber") }
@@ -95,7 +100,7 @@ class FakeTelegram(private val dir: File) : Wire {
                 val d = File(files, "documents/${f.name}"); d.parentFile!!.mkdirs(); p.renameTo(d); ok(file(f, f.size)) }
             "cancelDownloadFile" -> { synchronized(stop) { stop += q.getInt("file_id") }; ok() }
             "deleteFile" -> { val f = all.first { (it.id / 1048576).toInt() == q.getInt("file_id") }; part(f).delete(); File(files, "documents/${f.name}").delete(); ok() }
-            "logOut" -> { ok(); File(base, "entrado").delete(); auth(c, "LoggingOut"); auth(c, "Closed") }
+            "logOut" -> if (File(dir, "mudo").exists()) bad(500, "Request aborted") else { ok(); File(base, "entrado").delete(); auth(c, "LoggingOut"); auth(c, "Closed") }
             "close" -> { ok(); asked = 0; auth(c, "Closing"); auth(c, "Closed") }
             else -> bad(400, "Orden desconocida: ${q.type}")
         }

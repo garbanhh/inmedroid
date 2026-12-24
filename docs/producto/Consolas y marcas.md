@@ -38,7 +38,7 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 6. Para el tema «Con detalle», en `Plastic.kt`: su año y en qué venían sus juegos (`FACTS`) y su relieve (`RELIEFS`). Si la marca es nueva, puede llevar su logotipo (`SIGNS`); si no, sale la foto de su primera consola con el nombre. → [[D37 Las marcas con su logotipo]]
 7. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
 
-El menú está pensado para unas 30 consolas sin cambiar de diseño. Las que más se han echado en falta: Saturn, PC Engine, Atari, MSX, Spectrum, Amiga, Naomi y Pokémon Mini.
+El menú está pensado para unas 30 consolas sin cambiar de diseño. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
 
 ## Extensiones propias y compartidas
 `own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.

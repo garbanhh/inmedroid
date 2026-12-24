@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -9,13 +11,16 @@ android {
         applicationId = "app.cartucho"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.20"
+        versionCode = 21
+        versionName = "0.21"
     }
-    // Todas las versiones llevan la misma firma: sin ella, Android no deja poner una encima de otra. No está en el código publicado.
-    val key = File(System.getProperty("user.home"), "Android/firma-cartucho/cartucho.keystore")
-    if (key.exists()) signingConfigs.create("cartucho") { storeFile = key; storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android" }
+    // Todas las versiones llevan la misma firma: sin ella, Android no deja poner una encima de otra. Ni la firma ni su contraseña están en el código publicado.
+    val safe = File(System.getProperty("user.home"), "Android/firma-cartucho")
+    val secret = Properties().apply { File(safe, "firma.properties").takeIf { it.exists() }?.reader()?.use(::load) }
+    if (secret.getProperty("clave") != null) signingConfigs.create("cartucho") { storeFile = File(safe, "cartucho.keystore"); storePassword = secret.getProperty("clave"); keyAlias = secret.getProperty("alias"); keyPassword = storePassword }
     buildTypes {
+        // La de pruebas lleva la misma, para poder ponerla encima de la publicada.
+        debug { signingConfigs.findByName("cartucho")?.let { signingConfig = it } }
         release {
             isMinifyEnabled = true; isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

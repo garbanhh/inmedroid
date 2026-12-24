@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Qué pasa desde que se pulsa Jugar hasta que se sale"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Partida
 
@@ -25,12 +25,15 @@ Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas. T
 Con el menú abierto los avisos salen abajo, para no tapar las pestañas. Si la última vez se cambió un ajuste, se abre en esa misma pestaña.
 
 ## Guardar
+Por qué es así: [[D42 Una partida no está guardada hasta que lo está]].
 - **Al salir** se guarda sola y al volver sigue donde estaba.
-- Si la partida automática cierra el juego, se prueba otra vez. A la segunda se mueve a un hueco libre y se empieza de cero: **no se borra nunca**.
-- Se escribe en un archivo aparte que solo sustituye al bueno cuando está entero.
+- Si la partida automática cierra el juego, se prueba otra vez. A la segunda se mueve a un hueco libre y se empieza de cero: **no se borra nunca**. Si los cuatro están llenos, va a uno de reserva, del 5 al 9, que solo sale en «Cargar partida».
+- Se escribe en un archivo aparte (`writeState`), se obliga a Android a pasarlo al disco y solo entonces sustituye al bueno. Si falla, se dice.
+- Se escribe desde una cola aparte (`disk`, en `PlayActivity.kt`), para no parar el juego. Antes de cerrar el proceso se espera a que acabe.
+- Al salir con el botón de inicio, `partida.txt` pasa por `guardando` y acaba en `bien` o en `sin sitio`. El launcher espera a que cambie.
 - Las de más de 4 MB se comprimen: una de GameCube pasó de 158 MB a 1 MB, y una de PSP, de 38 a 1,4.
 
-Están en `files/saves/<consola>/`: `.auto` la automática, `.1`, `.2`… los huecos, `.srm` la memoria del cartucho y `.png` las miniaturas. Van por el nombre del archivo del juego: cambiar el título no las pierde.
+Están en `files/saves/<consola>/`: `.auto` la automática, `.1`, `.2`… los huecos, `.srm` la memoria del cartucho y `.png` las miniaturas. Van por el nombre del archivo del juego: cambiar el título no las pierde, ni mover el juego de carpeta. Si dos juegos distintos se llaman igual, el segundo añade su carpeta, `disco [Pelea].auto`, y queda apuntado (`saveKey`, en `States.kt`).
 
 ## Imagen
 - La definición original de PSP se ve muy borrosa, así que empieza en doble. Se cambia en la pestaña «Imagen».

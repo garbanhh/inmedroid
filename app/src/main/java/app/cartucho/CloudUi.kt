@@ -58,8 +58,8 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
     Column(Modifier.fillMaxHeight().widthIn(max = 600.dp).verticalScroll(rememberScrollState()), Arrangement.Center) {
         T(g.name, size = 30.sp, w = FontWeight.Black, lines = 1)
         val lines = listOfNotNull(
-            if (t.reading) "Leyendo la lista: ${number(t.seen)} archivos vistos. Puedes salir de aquí." else null,
-            "${number(t.remotes.size)} juegos, ${size(t.bytes)}.",
+            if (t.sifted >= 0) "Revisando el grupo entero: ${number(t.sifted)} archivos mirados. Puedes salir de aquí." else if (t.reading) "Leyendo la lista: ${number(t.seen)} archivos vistos. Puedes salir de aquí." else null,
+            "${number(t.remotes.size)} ${if (t.remotes.size == 1) "juego" else "juegos"}, ${size(t.bytes)}.",
             // Si no se dice por qué, parece que faltan juegos.
             if (t.topics.isEmpty() || t.reading) null else if (t.apart == 0) "$with temas con consola." else "Hay ${number(t.seen)} archivos. No salen ${number(t.apart)}, de ${t.topics.size - with} temas sin consola, ni los que se llaman igual que otro.",
             if (t.strange.isEmpty()) null else "En un formato que no se puede abrir: ${t.strange}.",
@@ -67,7 +67,8 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
         )
         T(lines.joinToString("\n"), Modifier.padding(top = 10.dp), 16.sp, lines = 10)
         Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(4.dp)) { Pill(app, "tg:read", "Buscar nuevos"); if (t.topics.isNotEmpty()) Pill(app, "topics", "Temas y consolas", true) }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Pill(app, "tg:group", "Cambiar de grupo", true); Pill(app, "tg:out", "Desconectar", true) }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Pill(app, "tg:sift", "Quitar borrados", true); Pill(app, "tg:group", "Cambiar de grupo", true) }
+        Row { Pill(app, "tg:out", "Desconectar", true) }
     }
 }
 

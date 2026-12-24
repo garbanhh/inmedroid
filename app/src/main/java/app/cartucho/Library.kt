@@ -17,7 +17,7 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
 
     /** [known]: los juegos que ya se conocían, por su dirección, para no volver a prepararlos. */
     suspend fun scan(known: Map<String, Game> = emptyMap()): List<Game> = coroutineScope {
-        bytes = 0; val games = ArrayList<Game>(maxOf(known.size, 16)); val lists = ArrayList<Pair<String, Uri>>()
+        bytes = 0; val games = ArrayList<Game>(maxOf(known.size, 16)); val lists = ArrayList<Pair<String, Uri>>() // Cada .m3u: su identificador y su dirección.
         // Todas las direcciones empiezan igual; construirlas una a una con Android es mucho más lento.
         val start = DC.buildDocumentUriUsingTree(tree, "x").toString().dropLast(1)
         val root = DC.getTreeDocumentId(tree)
@@ -32,14 +32,14 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
                 if (d.name.substringAfterLast('.').lowercase() !in EXTRAS) bytes += d.size
                 val c = Classifier.file(d.name, inside) ?: continue; val u = start + Uri.encode(d.id)
                 games += known[u]?.takeIf { it.console == c.id && it.file == d.name } ?: Game(c.id, Classifier.title(d.name, c.id), u, d.name)
-                if (d.name.endsWith(".m3u", true)) lists += c.id to Uri.parse(u)
+                if (d.name.endsWith(".m3u", true)) lists += d.id to Uri.parse(u)
             } }
             if (next.isEmpty()) break
             level = next
         }
         // Un juego de varios discos sale una sola vez: se esconden los discos que nombra su lista.
-        val parts = lists.flatMap { (c, u) -> runCatching { sheetFiles("a.m3u", cr.openInputStream(u)!!.bufferedReader().use { it.readText() }) }.getOrDefault(emptyList()).map { c to baseName(it).lowercase() } }.toSet()
-        (if (parts.isEmpty()) games else games.filter { (it.console to it.file.lowercase()) !in parts }).sortedWith(ORDER)
+        val parts = lists.flatMap { (id, u) -> runCatching { sheetFiles("a.m3u", cr.openInputStream(u)!!.bufferedReader().use { it.readText() }) }.getOrDefault(emptyList()).flatMap { pathsOf(id, it) } }.toHashSet()
+        (if (parts.isEmpty()) games else games.filter { Uri.decode(it.uri.removePrefix(start)).lowercase() !in parts }).sortedWith(ORDER)
     }
 
     /** Busca archivos a partir de la carpeta de un juego, siguiendo rutas como «../discos/juego.chd». */
@@ -95,6 +95,9 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
             }
             return out
         }
+
+        /** Una carpeta sin nada dentro. Si no se puede mirar, se da por ocupada. */
+        fun empty(cr: ContentResolver, dir: Uri) = runCatching { children(cr, dir, DC.getDocumentId(dir)).isEmpty() }.getOrDefault(false)
 
         /** Archivos que están en la misma carpeta que un juego. */
         fun siblings(cr: ContentResolver, game: Uri): Map<String, Uri> {

@@ -133,6 +133,16 @@ class Cores(ctx: Context) {
     fun has(c: Core): Boolean = file(c).exists() && (c.extra == null || ready(c).exists()) && (c.alt == null || file(c.alt).exists())
     /** Fecha y código de control de la versión instalada, como "2026-12-22 efd892da". */
     fun version(c: Core) = runCatching { note(c).readText() }.getOrNull()
+    /** Al actualizar, la que había se guarda: las de Libretro salen cada día, y alguna puede venir con un fallo. */
+    private fun spare(f: File) = File(f.path + ".antes")
+    /** La versión que se quedó guardada, si la hay. */
+    fun other(c: Core) = spare(file(c)).takeIf { it.exists() }?.let { runCatching { spare(note(c)).readText() }.getOrNull() }
+    /** Pone la versión guardada y guarda la que había. Haciéndolo otra vez, se vuelve a la de ahora. */
+    fun swap(c: Core) = listOfNotNull(c, c.alt?.takeIf { other(it) != null }).forEach { k ->
+        for (f in listOf(file(k), note(k))) { val t = File(f.path + ".tmp"); if (!f.renameTo(t) || !spare(f).renameTo(f) || !t.renameTo(spare(f))) throw Problem("No se ha podido cambiar de versión. Prueba otra vez") }
+    }
+    /** Hay una más nueva que ofrecer: ni es la que está puesta ni la que se quitó para volver atrás. */
+    fun offers(c: Core, index: Map<String, Latest>) = index[c.lib]?.version.let { it != null && !sameCore(it, version(c)) && !sameCore(it, other(c)) }
 
     /** Lo último publicado de cada núcleo. */
     fun latest(): Map<String, Latest> = coreIndex(Web.text("$base.index-extended"))
@@ -169,8 +179,10 @@ class Cores(ctx: Context) {
                 if (e == null) throw IOException("sin núcleo")
                 so.outputStream().use { o -> val b = ByteArray(1 shl 16); while (true) { val n = z.read(b); if (n < 0) break; o.write(b, 0, n) } }
             }
-            so.setReadOnly(); file(c).delete()
-            if (!so.renameTo(file(c))) throw IOException("no se pudo guardar")
+            so.setReadOnly()
+            // La misma otra vez no se guarda: se perdería la anterior de verdad.
+            if (file(c).exists() && version(c) != null && !sameCore(version(c), new.version)) { file(c).renameTo(spare(file(c))); note(c).renameTo(spare(note(c))) } else file(c).delete()
+            if (!so.renameTo(file(c))) { spare(file(c)).renameTo(file(c)); spare(note(c)).renameTo(note(c)); throw IOException("no se pudo guardar") }
             note(c).writeText(new.version)
         } catch (e: java.util.zip.ZipException) { throw Problem("La descarga ha llegado mal. Prueba otra vez")
         } finally { zip.delete(); so.delete() }
@@ -196,3 +208,6 @@ internal fun unpack(zip: File, to: File) {
         }
     }
 }
+
+/** El mismo emulador: lo dice su código de control. Libretro lo publica cada día con la fecha nueva, aunque no haya cambiado nada. */
+internal fun sameCore(a: String?, b: String?) = a != null && b != null && a.substringAfter(' ') == b.substringAfter(' ')

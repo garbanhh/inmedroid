@@ -340,7 +340,7 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
     }
 }
 
-@Composable internal fun Message(title: String, text: String, buttons: @Composable RowScope.() -> Unit = {}) = BoxWithConstraints(Modifier.fillMaxHeight()) {
+@Composable internal fun Message(title: String, text: String, more: (@Composable RowScope.() -> Unit)? = null, buttons: @Composable RowScope.() -> Unit = {}) = BoxWithConstraints(Modifier.fillMaxHeight()) {
     // Si no cabe, se junta y se encoge: aquí no se puede bajar con los botones.
     val st = rememberScrollState(); var over by remember(title, text) { mutableStateOf(false) }
     LaunchedEffect(title, text) { snapshotFlow { st.maxValue }.collect { if (it in 1 until Int.MAX_VALUE) over = true } }
@@ -349,6 +349,7 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         T(title, size = if (tight) 23.sp else 32.sp, w = FontWeight.Black, lines = 3)
         T(if (tight) text.replace("\n\n", "\n") else text, Modifier.padding(top = if (tight) 4.dp else 10.dp), if (tight) 14.sp else 16.sp, lines = 12)
         Row(Modifier.padding(top = if (tight) 6.dp else 14.dp), Arrangement.spacedBy(4.dp), content = buttons)
+        if (more != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), content = more)
     }
 }
 
@@ -874,7 +875,7 @@ private fun Modifier.alphaIf(on: Boolean) = if (on) alpha(.4f) else this
         app.failed.isNotEmpty() -> app.failed.trimEnd('.') + "."
         on -> "Instalado" + app.versionOf(c)?.let { ", versión $it" }.orEmpty() + if (c.id in app.lacking) ", pero falta la BIOS de tu consola: sin ella no se abre ningún juego." else if (c.id in app.updates) ". Hay una más nueva." else "."
         else -> "Va dentro de Inmedroid y se descarga del servidor oficial de Libretro. No aparecerá entre las apps de Android."
-    }) {
+    }, app.spareOf(c)?.takeIf { on && w == null }?.let { { Pill(app, "oldcore", "Poner la del $it", true); if (c.id !in BIOS) Pill(app, "back", "Volver", true) } }) {
         if (w != null) Bar(w.progress, Modifier.padding(5.dp, 8.dp).width(260.dp))
         else { if (on) Pill(app, "options", "Ajustes"); if (on && c.id in BIOS) Pill(app, "bios", "Instalar BIOS"); Pill(app, "install", if (!on) "Instalar" else if (c.id in app.updates) "Actualizar" else "Buscar novedades", on); if ("back" in app.rows()[0]) Pill(app, "back", "Volver", true) }
     }

@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, nube]
 resumen: "Cómo se conecta, qué puede pedir, cómo lee la lista y qué guarda"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Telegram
 
@@ -21,11 +21,15 @@ Todo lo que se le puede pedir a Telegram está en una lista cerrada, `ALLOWED`, 
 
 La sesión se abre cuando hace falta y se cierra a los 20 segundos de no usarla, para no gastar memoria mientras se juega. También si se sigue en su pantalla, una vez elegido el grupo.
 
+«Desconectar» cierra la sesión en Telegram y borra lo que hay en la consola. Si Telegram no contesta en 20 segundos, se borra igual y la app lo dice: la sesión puede seguir abierta, y se cierra desde el móvil, en Ajustes → Dispositivos.
+
 ## Leer la lista
 - Primero los temas; después, los archivos de cien en cien, del más nuevo al más viejo.
 - La primera vez se lee entera. Si se corta, sigue por donde iba.
 - Después solo lo nuevo, un par de veces al día o al pulsar «Buscar nuevos».
 - Si Telegram pide esperar, se espera lo que diga.
+- **Lo que alguien borra del grupo no se ve** al buscar nuevos, porque solo se pregunta por lo último. Para eso está «Quitar borrados» (`sift`): mira el grupo entero otra vez y quita de la lista lo que falta. No toca nada hasta haberlo visto todo, y si Telegram enseña menos del 90 % de lo que dice tener, lo deja como estaba. No es automático porque en un grupo enorme tarda como la primera vez.
+- Si al descargar un juego resulta que ya no está, se quita solo ese.
 
 Con un grupo enorme, además:
 - Se lee por tandas de unos 15.000 archivos, y entre una y otra se cierra la conexión para soltar la memoria. → [[D31 Telegram se lee por tandas]]

@@ -25,16 +25,16 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "Puente", __VA_ARGS__)
-#define MAX 128
 
 static JavaVM *vm; static jclass cls; static jmethodID ask;
-static struct { dev_t dev; ino_t ino; } fake[MAX]; static int fakes;
+static struct hollow { dev_t dev; ino_t ino; } *fake; static int fakes;
 
 // Si lo que se acaba de abrir es uno de los archivos huecos, pone el juego en su lugar.
 static void swap(int fd) {
@@ -382,7 +382,8 @@ JNIEXPORT jint JNICALL Java_app_cartucho_Puente_prepare(JNIEnv *env, jclass c) {
 JNIEXPORT jint JNICALL Java_app_cartucho_Puente_attach(JNIEnv *env, jclass c, jstring core, jobjectArray paths) {
     if (!cls) { cls = (*env)->NewGlobalRef(env, c); ask = (*env)->GetStaticMethodID(env, c, "open", "(I)I"); }
     fakes = 0; const int count = (*env)->GetArrayLength(env, paths);
-    for (int i = 0; i < count && i < MAX; i++) {
+    free(fake); fake = calloc(count ? count : 1, sizeof *fake); if (!fake) return 0;
+    for (int i = 0; i < count; i++) {
         jstring s = (*env)->GetObjectArrayElement(env, paths, i); const char *p = (*env)->GetStringUTFChars(env, s, NULL); struct stat st;
         if (!stat(p, &st)) { fake[i].dev = st.st_dev; fake[i].ino = st.st_ino; } else { fake[i].dev = 0; fake[i].ino = 0; }
         (*env)->ReleaseStringUTFChars(env, s, p); (*env)->DeleteLocalRef(env, s); fakes = i + 1;

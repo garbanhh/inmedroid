@@ -71,8 +71,9 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
     private fun edit(f: () -> Unit) {
         val old = options.map(choices::value); f(); tick++; touched = true
         options.forEachIndexed { i, o -> if (choices.value(o) != old[i]) changed(o) }
+        if (choices.lost) say(UNSAVED)
     }
-    private fun set(o: Opt, v: String) { if (o !== RESET) edit { choices.set(o, v) } else if (v == "yes") { edit { choices.clear(options) }; say(if (choices.alone) "Este juego está como venía" else "Todo está como venía") } }
+    private fun set(o: Opt, v: String) { if (o !== RESET) edit { choices.set(o, v) } else if (v == "yes") { edit { choices.clear(options) }; if (!choices.lost) say(if (choices.alone) "Este juego está como venía" else "Todo está como venía") } }
     private fun step(o: Opt, d: Int) { if (o !== RESET && o.key != BIOS_KEY) { val i = o.values.indexOfFirst { it.first == value(o) }; set(o, o.values[(i + d + o.values.size) % o.values.size].first) } }
     /** Con dos valores se cambia directamente; con más, se abre la lista. */
     private fun choose(o: Opt) { if (o.key == BIOS_KEY) install() else if (o.values.size == 2 && o !== RESET) step(o, 1) else pick = o.values.indexOfFirst { it.first == value(o) }.coerceAtLeast(0) }

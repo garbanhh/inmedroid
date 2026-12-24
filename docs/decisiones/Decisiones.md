@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice, decision]
 resumen: "Todas las decisiones importantes, con enlace a su porqué"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Decisiones
 
@@ -33,6 +33,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D29 Un ajuste nunca deja un juego sin abrir]]
 - [[D36 Instalar la BIOS con un botón]]
 - [[D40 Cada juego con sus ajustes]]
+- [[D42 Una partida no está guardada hasta que lo está]]
+- [[D44 Volver al emulador anterior]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]
@@ -43,6 +45,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 ## Publicación
 - [[D13 Nombre nuevo, identificador de siempre]]
 - [[D14 GitHub para publicar y actualizar]]
+- [[D45 La copia de Android, sin emuladores]]
 
 ## Nube
 - [[D15 Telegram con TDLib y la clave de cada uno]]
@@ -55,6 +58,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D37 Las marcas con su logotipo]]
 - [[D38 El marco se queda arriba]]
 - [[D39 Se busca por palabras]]
+- [[D43 Quitar un juego y nada más]]
 
 ## Rendimiento
 - [[D26 La biblioteca repartida de antemano]]

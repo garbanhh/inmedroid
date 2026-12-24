@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "La pieza propia en C que arregla lo que LibretroDroid no hace con los emuladores grandes"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-24
 ---
 # Puente
 
@@ -28,6 +28,7 @@ Para [[Optimizar un juego]], el puente puede parar el juego en la imagen que tie
 ## Lo que hay que saber antes de tocarlo
 - Los fallos se vigilan (`watch_faults`) **antes** de cargar el emulador y una sola vez. Dolphin, PPSSPP, Flycast y otros usan esos mismos fallos para ir más rápido: tienen que atenderlos ellos primero.
 - `Puente.ready()` se llama **antes** de cargar el núcleo; `Puente.attach()`, **después**.
+- No hay límite de archivos por juego. Antes eran 128, y los que pasaban de ahí se quedaban huecos sin decirlo.
 - Cada vez que el núcleo abre el juego se pide un archivo nuevo, para que cada lector lleve su propia posición.
 - Si LibretroDroid cambia de versión, hay que comprobar que siguen existiendo las funciones que se sustituyen: `prepare()` tiene que devolver 3.
 - `Puente` aparece en `proguard-rules.pro`: el código en C lo llama por su nombre y, sin eso, R8 lo quitaría.
