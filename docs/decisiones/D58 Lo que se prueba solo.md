@@ -8,7 +8,7 @@ estado: vigente
 ---
 # D58 · Lo que se prueba solo
 
-**Decisión:** cada vez que se sube un cambio, GitHub hace tres cosas a la vez: revisa las notas y pasa las pruebas automáticas, pasa el repaso de Android (Lint) y compila la app igual que cuando se publica.
+**Decisión:** cada vez que se sube un cambio, GitHub hace tres cosas a la vez: revisa las notas y pasa las pruebas automáticas, pasa el repaso de Android (Lint) y compila la app igual que cuando se publica. Tarda unos cuatro minutos.
 
 ## Por qué
 Hasta ahora solo se probaba en el ordenador donde se hace la app. Ahí puede funcionar algo por un archivo que nadie más tiene. Un ordenador limpio lo descubre.
