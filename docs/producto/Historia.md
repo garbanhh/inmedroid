@@ -45,6 +45,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.25 Todo o nada]] | 24-12-2026 | Recuperar una copia ya no se queda a medias, tiempo de juego, letra grande, mucho contraste, y avisa de emuladores dañados y juegos repetidos |
 | [[v0.26 Cinco consolas de disco]] | 25-12-2026 | De 28 consolas a 33: Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO |
 | [[v0.27 Todo se mueve seguido]] | 25-12-2026 | El tema «Con detalle» se mueve suave y trabaja menos |
-| [[v0.28 Diez rarezas]] | sin publicar | De 33 consolas a 43: Atari Jaguar, ColecoVision, Intellivision, Vectrex, Game & Watch, Pokémon Mini y cuatro más |
+| [[v0.28 Diez rarezas]] | 25-12-2026 | De 33 consolas a 43: Atari Jaguar, ColecoVision, Intellivision, Vectrex, Game & Watch, Pokémon Mini y cuatro más |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

@@ -22,6 +22,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Siete de ellas van en una marca nueva, «Otras». Es lo contrario de lo que se decidió con Bandai: entonces eran dos. → [[D62 Las que solo tienen una, juntas en Otras]]
 - ColecoVision se cerraba al abrir porque la app le preguntaba por los discos. → [[Problemas y soluciones]]
 - Un tropiezo: la consola virtual se congeló y perdió los archivos de la app, y después se estropeó a mano su archivo de opciones. Se recuperó todo de una copia hecha antes. → [[Problemas y soluciones]]
+- Publicada la 0.28 y comprobada la actualización desde la 0.27.
 
 ## 24 de diciembre de 2026
 - El proyecto pasa a su propia carpeta de trabajo.
