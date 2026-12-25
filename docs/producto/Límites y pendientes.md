@@ -35,7 +35,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Pausar una descarga muy grande y seguir al día siguiente | Se ha pausado, cerrado la app y seguido, con juegos de hasta 118 MB: [[D50 Pausar sin perder lo bajado]] |
 | Recuperar la copia de Android en otra consola | Se ha visto que se hace y qué lleva, no que vuelva bien |
 | La letra grande y «Mucho contraste» de la [[v0.25 Todo o nada]] | Solo vistos en la consola virtual. Falta ver en la pantalla de verdad si se lee tan bien como parece |
-| El tema «Con detalle» | Solo visto en la consola virtual. Falta ver si en la consola real se mueve igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
+| El tema «Con detalle» y los movimientos nuevos de la [[v0.27 Todo se mueve seguido]] | Solo vistos en la consola virtual. Falta ver si en la consola real va igual de suelto que el Clásico, y apuntar en qué pantalla se notan tirones, si los hay: [[Rendimiento]] |
 | Los juegos de GameCube, Wii y PlayStation 2 partidos en `.rar` | Ocupan más de 4 GB y no caben en la consola virtual. Se ha probado con archivos pequeños hechos igual: [[Descargas de la nube]] |
 | La velocidad y la memoria con más de 100.000 archivos en la nube | Solo hay medidas de la consola virtual, aunque ya con un grupo de verdad: [[Rendimiento]] |
 

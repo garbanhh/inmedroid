@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, rendimiento]
 resumen: "El menú de siempre, dibujado con más cariño, como un tema que se elige; el clásico sigue de fábrica"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-25
 estado: vigente
 ---
 # D33 · Un tema con más detalle
@@ -36,11 +36,12 @@ El menú funcionaba bien, pero se veía soso. Se quería el mismo menú, con má
 - **Pantallas compartidas.** La carátula, la nube, los emuladores y sus ajustes, la versión y los créditos son las mismas en los dos temas (`Other`), con el fondo y la barra de cada uno.
 - **Relieves y bordes** se dibujan una vez, fuera del hilo que dibuja, y se guardan como imagen. Las sombras son una sola imagen ya difuminada.
 - **La marca** es una capa aparte del tamaño justo: al moverse solo se repinta ese trozo.
+- **Los movimientos** siguen dos reglas, las mismas en todas las pantallas, desde la 0.27: [[D61 Nada salta ni desaparece de golpe]].
 
 Se probó también a guardar el fondo como imagen, y salió más lento: su color cambia, y había que rehacerla cada vez.
 
 ## Consecuencias
 - **Una pantalla nueva** o un cambio en las principales hay que hacerlo en los dos temas y mirarlo en los tres tamaños: [[Principios de diseño]].
 - **Una consola nueva** necesita su año, sus datos y su relieve, en `Plastic.kt`: [[Consolas y marcas]]. Si falta, `PlasticTest.kt` avisa.
-- Mueve más cosas, así que dibuja algo más. Las medidas están en [[Rendimiento]], y falta confirmarlo en la consola real: [[Límites y pendientes]].
+- Mueve más cosas, así que dibuja algo más que el Clásico. Las medidas están en [[Rendimiento]], y falta confirmarlo en la consola real: [[Límites y pendientes]].
 - No hace caso al tamaño de letra que se elija en Android, porque el texto dejaría de caber.

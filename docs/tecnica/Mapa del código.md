@@ -22,6 +22,7 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `OwnLists.kt` | Las listas del usuario | [[D53 Listas dentro de Favoritos]] |
 | `Plays.kt` | Cuántas veces y cuánto se ha jugado a cada juego | [[D56 El tiempo de juego]] |
 | `Detail.kt`, `DetailScreens.kt` | El tema «Con detalle»: el marco (fondo, pestañas, barra de abajo, marca) y sus pantallas | [[D33 Un tema con más detalle]] |
+| `Glide.kt` | Cómo se mueven las cosas en ese tema: el muelle, los fundidos y el color de los textos por donde pasa la barra | [[D61 Nada salta ni desaparece de golpe]] |
 | `Plastic.kt` | Año, relieve y franja de cada consola, dibujos de las marcas, sombras y fondo | [[D33 Un tema con más detalle]] |
 | `Model.kt` | Consolas, marcas, juegos y cómo se reconocen | [[Consolas y marcas]] |
 | `Library.kt` | Lee la carpeta de juegos | [[Biblioteca de juegos]] |

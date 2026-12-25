@@ -38,6 +38,13 @@ Un Android 13 en el ordenador, con la forma de pantalla que se quiera:
 - **El Clásico no debe cambiar** al tocar el otro. Se comprueba con las mismas pantallas capturadas en la versión publicada y en la nueva, comparadas punto por punto: solo puede cambiar el reloj.
 - **Botones al azar.** Unos cientos de pulsaciones seguidas, sin A (para no descargar ni abrir nada) ni Start (el panel rápido puede abrir los ajustes de Android). Al acabar, el proceso tiene que ser el mismo.
 
+- **A cámara lenta** se ve lo que a su velocidad solo se nota raro. Todo va diez veces más despacio, y se hacen varias capturas seguidas después de pulsar. Hay que ponerlo antes de abrir la app, y quitarlo al acabar:
+
+      adb shell settings put global animator_duration_scale 10
+      adb shell settings delete global animator_duration_scale
+
+- **La cruceta apretada** se prueba con un mando simulado (`adb shell uinput`) que la mantenga dos o tres segundos. Mandar muchas pulsaciones sueltas no es lo mismo: Android repite cada 50 milisegundos.
+
 ## Cambiar el tamaño de letra con la app abierta
 `settings put system font_scale 1.3`, y después `1.0`. La app tiene que seguir delante.
 

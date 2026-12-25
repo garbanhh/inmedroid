@@ -2,22 +2,24 @@ package app.cartucho
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,7 +54,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
 
 // Las pantallas del tema «Con detalle». Qué hay en cada una y qué hace cada botón lo dice [App], igual que en el tema de siempre.
@@ -100,11 +101,11 @@ import kotlin.math.roundToInt
 /** El juego marcado, en grande. */
 @Composable private fun Latest(app: App, l: List<Game>, m: Modifier) {
     val g = app.gameOf(app.sel) ?: l.first(); val c = consoleOf(g); val a = art(app, g, app.coverCut)
-    Shell(c.id, m, 22.dp) {
+    Shell(c.id, m, 22.dp, g.uri) {
         // La carátula, borrosa, asoma por la derecha.
-        if (a != null) Canvas(Modifier.align(Alignment.CenterEnd).width(330.dp).fillMaxHeight().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = .6f }) { haze(a, 0f); drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black)), blendMode = BlendMode.DstIn) }
+        key(g.uri) { if (a != null) { val soft = hazy(g, a, 0f); Canvas(Modifier.align(Alignment.CenterEnd).width(330.dp).fillMaxHeight().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = .6f }) { soft(); drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black)), blendMode = BlendMode.DstIn) } } }
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x4D000000), .62f to Color.Transparent)))
-        Entering(c.id, 26.dp, Modifier.align(Alignment.CenterEnd).padding(end = 34.dp)) {
+        Entering(c.id, 22.dp, Modifier.align(Alignment.CenterEnd).padding(end = 34.dp)) {
             Canvas(Modifier.requiredSize(190.dp, 150.dp)) { light(Offset(size.width / 2, size.height / 2), size.width / 2, .5f); drawOval(Brush.radialGradient(listOf(Color(0x73000000), Color.Transparent), Offset(size.width / 2, size.height * .83f), size.width * .37f), Offset(size.width * .13f, size.height * .76f), Size(size.width * .74f, size.height * .14f)) }
             Toy(c.id, Modifier.width(174.dp).fillMaxHeight().padding(top = 4.dp, bottom = 2.dp))
         }
@@ -119,25 +120,28 @@ import kotlin.math.roundToInt
 /** Un foco de luz detrás de una foto. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.light(at: Offset, r: Float, a: Float) = drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = a), Color.White.copy(alpha = 0f)), at, r), r, at)
 
-/** Algo que entra desde la derecha cada vez que cambia [k]. */
+/** Algo que llega un poco desde la derecha cada vez que cambia [k]. */
 @Composable private fun Entering(k: Any, by: Dp, m: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val t = remember { Animatable(1f) }; val first = remember { booleanArrayOf(true) }
-    LaunchedEffect(k) { if (first[0]) first[0] = false else { t.snapTo(0f); t.animateTo(1f, tween(220, easing = EASE)) } }
-    Box(m.graphicsLayer { alpha = t.value; translationX = (1 - t.value) * by.toPx() }, Alignment.Center, content = content)
+    val first = remember { booleanArrayOf(true) }; val still = LocalStill.current
+    val t = remember(k) { Animatable(if (first[0] || still) 1f else 0f).also { first[0] = false } }
+    LaunchedEffect(t) { t.animateTo(1f, spring(1f, 900f, .006f)) }
+    key(k) { Box(m.graphicsLayer { translationX = (1 - t.value) * by.toPx() }, Alignment.Center, content = content) }
 }
+/** Por dónde entra lo nuevo en una lista: 1 si se ha bajado, -1 si se ha subido, 0 si es otra lista ([of]). */
+private class Way { private var at = 0; private var of: Any? = null; private var been = false; fun go(to: Int, list: Any?): Int { val r = if (!been || list != of) 0 else (to - at).coerceIn(-1, 1); at = to; of = list; been = true; return r } }
 
 /** La caja de un juego de pie en una balda, con su propia carátula borrosa detrás. */
 @Composable private fun Stand(app: App, g: Game, m: Modifier, h: Dp, w: Dp, r: Dp, board: Dp, extra: @Composable BoxScope.() -> Unit = {}) {
-    val a = art(app, g, app.coverCut); val c = consoleOf(g); val l = LocalLook.current; val id = gid(g)
-    val grow by animateFloatAsState(if (app.sel == id) 1.06f else 1f, tween(160, easing = EASE), label = "caja")
+    val a = art(app, g, app.coverCut); val c = consoleOf(g); val id = gid(g); val soft = hazy(g, a, .4f)
+    val on by remember(id) { derivedStateOf { app.sel == id } }; val grow = animateFloatAsState(if (on) 1.06f else 1f, GLIDE, label = "caja")
     Box(m.clip(RoundedCornerShape(r)).drawWithContent {
-        if (a != null) haze(a, .4f) else drawRect(Brush.verticalGradient(listOf(Color(c.color), Color(c.dark))))
+        drawRect(Brush.verticalGradient(listOf(Color(c.color), Color(c.dark)))); soft()
         val b = board.toPx(); val y = size.height - b; val k = 1.dp.toPx()
         drawRect(Brush.verticalGradient(0f to Color(0x57FFFFFF), .12f to Color(0x1AFFFFFF), .18f to Color(0x57000000), 1f to Color(0x8C000000), startY = y, endY = size.height), Offset(0f, y), Size(size.width, b))
         drawContent()
         drawRect(Brush.verticalGradient(0f to Color(0x1AFFFFFF), .34f to Color.Transparent)); drawRoundRect(Color(0x21FFFFFF), Offset(k / 2, k / 2), Size(size.width - k, size.height - k), CornerRadius(r.toPx()), Stroke(k))
     }) {
-        Case(app, g, h, w, Modifier.align(Alignment.BottomCenter).padding(bottom = board * .47f).graphicsLayer { scaleX = grow; scaleY = grow; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) }, app.coverCut)
+        Case(app, g, h, w, Modifier.align(Alignment.BottomCenter).padding(bottom = board * .47f).graphicsLayer { scaleX = grow.value; scaleY = grow.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) }, app.coverCut)
         extra()
         if (app.liked(g)) Tag(Modifier.align(Alignment.BottomStart).padding(6.dp)) { Icon("heart", HEART, 15.dp, full = true) }
         if (g.remote) Tag(Modifier.align(Alignment.TopEnd).padding(6.dp)) { Waiting(app, g, Color.White, 15.dp) }
@@ -187,30 +191,33 @@ private val BLUE = Color(0xFF4D9BF5); private val PINK = Color(0xFFF0719B); priv
     LaunchedEffect(app.brand, app.inside) { if (!app.inside) { delay(150); app.shownBrands().filter { kotlin.math.abs(it - app.brand) == 1 }.forEach { warmBrand(app, it, ctx) } } }
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
         Ladder(app, Modifier.width(side).fillMaxHeight())
-        val w = this@BoxWithConstraints.maxWidth - side - 14.dp
-        Shell(if (app.inside) app.console.id else BRANDS[app.brand].name, Modifier.weight(1f).fillMaxHeight()) { if (app.inside) Tray(app, w) else Showcase(app, BRANDS[app.brand], w) }
+        val w = this@BoxWithConstraints.maxWidth - side - 14.dp; val inside = app.inside; val at = if (inside) app.ci else app.brand
+        // Lo nuevo entra por el lado hacia el que se va en la lista.
+        val way = remember { Way() }; val dir = remember(inside, at) { way.go(at, inside to (if (inside) app.brand else -1)) }
+        val near = remember(inside, at) { (if (inside) app.shownConsoles() else app.shownBrands()).let { l -> val i = l.indexOf(at); listOf(i + 1, i - 1).mapNotNull(l::getOrNull) }.map { if (inside) CONSOLES[it].id else BRANDS[it].name } }
+        Shell(if (inside) CONSOLES[at].id else BRANDS[at].name, Modifier.weight(1f).fillMaxHeight(), k = if (inside) at else -1 - at, next = near, move = { Offset(0f, dir * 12.dp.toPx()) }, away = { Offset(0f, -dir * 8.dp.toPx()) }) { if (inside) Tray(app, w) else Showcase(app, BRANDS[at], w) }
     }
 }
-
-/** Baja o sube una fila deslizándose; si hay que ir más lejos o se va deprisa, de golpe. */
-private suspend fun LazyListState.glide(to: Int, row: Float) { if (kotlin.math.abs(to - firstVisibleItemIndex) == 1 && firstVisibleItemScrollOffset == 0) animateScrollBy((to - firstVisibleItemIndex) * row, tween(140, easing = EASE)); scrollToItem(to) }
-private suspend fun LazyGridState.glide(to: Int, columns: Int, row: Float) { if (kotlin.math.abs(to - firstVisibleItemIndex) == columns && firstVisibleItemScrollOffset == 0) animateScrollBy((to - firstVisibleItemIndex) / columns * row, tween(140, easing = EASE)); scrollToItem(to) }
 
 /**
  * Mueve la cuadrícula solo cuando la fila elegida, [at], no se ve entera: así el marco va de borde a borde y no da botes.
  * Si es -1 se ha salido de ella: se queda donde iba, sin cortarla a medio camino. Caben [rows] filas de las [all] que hay, de alto [px].
  */
-@Composable private fun Follow(at: Int, rows: Int, all: Int, st: LazyGridState, columns: Int, px: Float) {
-    val top = remember { intArrayOf(0) }; if (at >= 0) top[0] = follow(top[0], at, rows, all)
-    LaunchedEffect(top[0], columns) { st.glide(top[0] * columns, columns, px) }
+@Composable private fun Follow(at: Int, rows: Int, all: Int, st: LazyGridState, columns: Int, px: Int) {
+    val top = remember { mutableIntStateOf(0) }; if (at >= 0) top.intValue = follow(Snapshot.withoutReadObservation { top.intValue }, at, rows, all)
+    chasing({ top.intValue.toFloat() }, LEAP) { st.put(it, px, columns) }
 }
 internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at - rows + 1).coerceAtMost(at), at).coerceIn(0, (all - rows).coerceAtLeast(0))
 
-/** La lista de la izquierda: las marcas o las consolas de una marca. Lo marcado es una pieza que se desliza por detrás. */
-@Composable private fun Ladder(app: App, m: Modifier) = Column(m) {
-    val l = LocalLook.current; val hue = LocalHue.current; val inside = app.inside
+/** La lista de la izquierda: las marcas o las consolas de una marca. Al entrar en una, sus consolas llegan desde la derecha. */
+@Composable private fun Ladder(app: App, m: Modifier) {
     // La marca solo importa dentro de ella; fuera, moverse no tiene que rehacer la lista.
-    val brand by remember { derivedStateOf { if (app.inside) app.brand else -1 } }
+    val brand by remember { derivedStateOf { if (app.inside) app.brand else -1 } }; val side = if (brand >= 0) 1 else -1
+    Melt(brand, m, flat = true, move = { Offset(side * 16.dp.toPx(), 0f) }, away = { Offset(-side * 10.dp.toPx(), 0f) }) { key(brand) { Rungs(app, brand) } }
+}
+/** Lo marcado es una pieza que se desliza por detrás, y la lista va con ella. */
+@Composable private fun Rungs(app: App, brand: Int) = Column(Modifier.fillMaxSize()) {
+    val l = LocalLook.current; val hue = LocalHue.current; val inside = brand >= 0
     val ids = if (inside && brand >= 0) app.shownConsoles(brand) else app.shownBrands()
     val cur = remember(ids, inside) { derivedStateOf { ids.indexOf(if (inside) app.ci else app.brand).coerceAtLeast(0) } }
     Row(Modifier.height(33.dp).padding(start = 13.dp, end = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -218,33 +225,29 @@ internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at -
         Box(Modifier.weight(1f)) { if (b != null && b.name in SIGNS) Logotype(b, 80.dp, 19.dp, l.fg) else T(b?.name ?: "Marcas", size = 20.sp, w = FontWeight.Bold, italic = true) }; Place(cur, ids.size)
     }
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val n = (maxHeight / 50.dp).toInt().coerceAtLeast(3); val h = maxHeight / n; val px = with(LocalDensity.current) { h.toPx() }
-        key(inside, brand) {
-            fun top(i: Int) = (i - n / 2).coerceIn(0, (ids.size - n).coerceAtLeast(0))
-            val st = rememberLazyListState(Snapshot.withoutReadObservation { top(cur.value) })
-            LaunchedEffect(cur, n) { snapshotFlow { top(cur.value) }.collectLatest { st.glide(it, px) } }
-            val at = remember { Animatable(Snapshot.withoutReadObservation { cur.value }.toFloat()) }
-            LaunchedEffect(cur) { snapshotFlow { cur.value }.collectLatest { at.animateTo(it.toFloat(), tween(130, easing = EASE)) } }
-            val first by remember(ids, n) { derivedStateOf { if (st.canScrollForward) st.firstVisibleItemIndex else (ids.size - n).coerceAtLeast(0) } }
-            val focus by remember { derivedStateOf { app.sel.startsWith("c:") || app.sel.startsWith("b:") } }
-            LazyColumn(Modifier.fillMaxSize().drawBehind { mark(l, hue.value, focus, at.value * px - st.firstVisibleItemIndex * px - st.firstVisibleItemScrollOffset, px, 13.dp.toPx()) }, st) {
-                items(ids.size, key = { ids[it] }) { i ->
-                    val on by remember(i, cur) { derivedStateOf { cur.value == i } }
-                    // La primera y la última se apagan un poco si hay más detrás.
-                    val more by remember(i, cur, n) { derivedStateOf { cur.value != i && (i == first && first > 0 || i == first + n - 1 && i < ids.lastIndex) } }
-                    val lit = on && focus; val x = ids[i]
-                    Row(Modifier.fillMaxWidth().height(h).tap(app, if (inside) "c:$x" else "b:$x").alpha(if (more) .45f else 1f).padding(start = 10.dp, end = 10.dp), Arrangement.spacedBy(if (inside) 9.dp else 12.dp), Alignment.CenterVertically) {
-                        if (inside) {
-                            val c = CONSOLES[x]; val games = app.gamesOf(c).size; val zoom by animateFloatAsState(if (on) 1.16f else 1f, tween(160, easing = EASE), label = "foto")
-                            Toy(c.id, Modifier.size(42.dp, 32.dp).graphicsLayer { scaleX = zoom; scaleY = zoom }, 8)
-                            Column(Modifier.weight(1f)) { Steady {
-                                T(c.name, size = 17.5.sp, w = if (on) FontWeight.Bold else FontWeight.Medium, c = if (lit) l.bg else if (games == 0 && !on) l.mut else l.fg)
-                                T(if (games == 0) "Sin juegos" else count(games), size = 15.sp, c = if (lit) mix(l.fg, l.bg, .72f) else l.mut)
-                            } }
-                        } else {
-                            BrandSign(BRANDS[x])
-                            T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, Modifier.weight(1f), 16.sp, if (on) FontWeight.Bold else FontWeight.Medium, if (lit) l.bg else if (on) l.fg else l.mut)
-                        }
+        val n = (maxHeight / 50.dp).toInt().coerceAtLeast(3); val h = maxHeight / n; val px = with(LocalDensity.current) { h.roundToPx() }
+        fun top(i: Float) = (i - n / 2).coerceIn(0f, (ids.size - n).coerceAtLeast(0).toFloat())
+        val st = rememberLazyListState(Snapshot.withoutReadObservation { top(cur.value.toFloat()).toInt() })
+        val at = chasing({ cur.value.toFloat() }, LEAP) { st.put(top(it), px) }
+        // De 0 a 1, cuánto de blanca está la pieza: gris si el marco está en otro sitio.
+        val lit = animateFloatAsState(if (remember { derivedStateOf { app.sel.startsWith("c:") || app.sel.startsWith("b:") } }.value) 1f else 0f, GLIDE, label = "aquí")
+        LazyColumn(Modifier.fillMaxSize().drawBehind { mark(l, hue.value, lit.value, at.value * px - st.firstVisibleItemIndex * px - st.firstVisibleItemScrollOffset, px.toFloat(), 13.dp.toPx()) }, st) {
+            items(ids.size, key = { ids[it] }) { i ->
+                // Lejos de la pieza no cambia, y la fila no se vuelve a dibujar.
+                val away = remember(i) { derivedStateOf { (at.value - i).coerceIn(-1f, 1f) } }; val tone = remember { Tone() }; val x = ids[i]
+                // La primera y la última se apagan un poco si hay más detrás.
+                Row(Modifier.fillMaxWidth().height(h).tap(app, if (inside) "c:$x" else "b:$x").graphicsLayer { alpha = 1 - .55f * dimmed(i, st.firstVisibleItemIndex + st.firstVisibleItemScrollOffset / px.toFloat(), n, ids.size) * (1 - covered(away.value)) }
+                    .toned(tone, 3.dp) { away.value }.padding(start = 10.dp, end = 10.dp), Arrangement.spacedBy(if (inside) 9.dp else 12.dp), Alignment.CenterVertically) {
+                    if (inside) {
+                        val c = CONSOLES[x]; val games = app.gamesOf(c).size
+                        Toy(c.id, Modifier.size(42.dp, 32.dp).graphicsLayer { scaleX = 1 + .16f * covered(away.value); scaleY = scaleX }, 8)
+                        Column(Modifier.weight(1f)) { Steady {
+                            T(c.name, size = 17.5.sp, w = FontWeight.Bold, by = tone.ink({ if (games == 0) l.mut else l.fg }, { mix(l.fg, l.bg, flip(lit.value)) }))
+                            T(if (games == 0) "Sin juegos" else count(games), size = 15.sp, by = tone.ink({ l.mut }, { mix(l.mut, mix(l.fg, l.bg, .72f), flip(lit.value)) }))
+                        } }
+                    } else {
+                        BrandSign(BRANDS[x])
+                        T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, Modifier.weight(1f), 16.sp, FontWeight.Medium, by = tone.ink({ l.mut }, { mix(l.fg, l.bg, flip(lit.value)) }))
                     }
                 }
             }
@@ -268,11 +271,11 @@ internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at -
 }
 @Composable private fun Place(cur: State<Int>, n: Int) = T("${cur.value + 1} de $n", size = 17.sp, c = LocalLook.current.mut)
 
-/** La pieza que marca una fila de una lista: blanca donde se está, gris donde se ha dejado. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(l: Look, hue: Color, focus: Boolean, y: Float, h: Float, r: Float) {
+/** La pieza que marca una fila de una lista: blanca donde se está y gris donde se ha dejado. [lit] es cuánto, de 0 a 1. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(l: Look, hue: Color, lit: Float, y: Float, h: Float, r: Float) {
     val x = 2.dp.toPx(); val g = 3.dp.toPx(); val s = Size(size.width - 2 * x, h - 2 * g); val q = CornerRadius(r)
-    if (focus) { for (i in 1..3) { val e = i * 2.5.dp.toPx(); drawRoundRect(hue.copy(alpha = .2f / i), Offset(x - e, y + g - e), Size(s.width + 2 * e, s.height + 2 * e), CornerRadius(r + e)) }; drawRoundRect(Brush.verticalGradient(listOf(l.fg, mix(l.fg, l.bg, .1f)), y + g, y + g + s.height), Offset(x, y + g), s, q) }
-    else drawRoundRect(l.fg.copy(alpha = .17f), Offset(x, y + g), s, q)
+    if (lit < 1) drawRoundRect(l.fg.copy(alpha = .17f * (1 - lit)), Offset(x, y + g), s, q)
+    if (lit > 0) { for (i in 1..3) { val e = i * 2.5.dp.toPx(); drawRoundRect(hue.copy(alpha = .2f / i * lit), Offset(x - e, y + g - e), Size(s.width + 2 * e, s.height + 2 * e), CornerRadius(r + e)) }; drawRoundRect(Brush.verticalGradient(listOf(l.fg, mix(l.fg, l.bg, .1f)), y + g, y + g + s.height), Offset(x, y + g), s, q, lit) }
     drawRoundRect(hue, Offset(x, y + h * .26f), Size(4.dp.toPx(), h * .48f), CornerRadius(2.dp.toPx()))
 }
 
@@ -280,7 +283,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(l: Look, hue: 
     val b = app.brand; val g = app.lastOf(b) ?: return; val l = LocalLook.current; val p = app.played[g.uri] ?: return
     Column(m.fillMaxWidth().padding(bottom = 4.dp)) {
         Box(Modifier.fillMaxWidth().height(1.5.dp).background(l.line))
-        Entering(b, 0.dp) { Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Melt(b, flat = true) { Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Box(Modifier.width(58.dp), Alignment.Center) { Case(app, g, 58.dp, 58.dp, cut = 4) }
             Column(Modifier.weight(1f)) { T("Lo último en ${BRANDS[b].name}", size = 15.sp, c = l.mut); T(g.title, Modifier.padding(vertical = 1.dp), 18.sp, FontWeight.Bold); T(since(p), size = 15.sp, c = l.mut) }
         } }
@@ -295,7 +298,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(l: Look, hue: 
         else Fit(b.name, Modifier, 34.sp, 24.sp)
         if (years.isNotEmpty()) T(if (years.size > 1) "De ${years.min()} a ${years.max()}" else "Desde ${years[0]}", Modifier.padding(top = 3.dp), 18.sp, FontWeight.Medium, Color.White, shade = true)
     }
-    Entering(b.name, 14.dp, Modifier.align(Alignment.BottomCenter).padding(top = 85.dp, bottom = 11.dp).fillMaxSize()) { BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.align(Alignment.BottomCenter).padding(top = 85.dp, bottom = 11.dp).fillMaxSize()) {
         // Las columnas con las que las fotos salen más grandes.
         val inner = width - 24.dp; val n = (1..l.size.coerceAtLeast(1)).maxByOrNull { q -> val r = (l.size + q - 1) / q; minOf(inner / q, (maxHeight / r - 28.dp) * 1.33f) } ?: 1
         fun label(c: Console) = if (n > 3 && c.short.length > 10) c.name.replace("Master ", "M. ").let { if (it.length > 11) c.folder else it } else if (c.short.length < 5) c.short else c.folder
@@ -311,7 +314,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(l: Look, hue: 
                 repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
             }
         } }
-    } }
+    }
 }
 /** Una balda: el canto con la luz, y debajo su sombra. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: Float) {
@@ -325,7 +328,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
     // Las fotos de las consolas de al lado, para que ya estén al llegar.
     LaunchedEffect(app.ci) { delay(200); app.shownConsoles().let { s -> val i = s.indexOf(app.ci); listOf(i + 1, i - 1).mapNotNull(s::getOrNull).forEach { Photos.load(ctx, CONSOLES[it].id) } } }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 11.dp)) {
-        Plate(app, c, l, Modifier.fillMaxWidth().height(84.dp))
+        val g = app.gameOf(app.sel)?.takeIf { it.console == c.id }
+        // Al cambiar de consola ya se funde el panel entero.
+        Melt(g?.uri, Modifier.fillMaxWidth().height(84.dp), flat = true) { Plate(app, c, l, g, Modifier.fillMaxSize()) }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(15.dp)).drawBehind {
             drawRect(Brush.verticalGradient(listOf(Color(0x66000000), Color(0x45000000)))); drawRect(Brush.verticalGradient(listOf(Color(0x73000000), Color.Transparent), endY = 9.dp.toPx()), size = Size(size.width, 9.dp.toPx()))
         }) {
@@ -337,7 +342,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
                 // Montar las cajas es lo que más cuesta: al pasar deprisa por las consolas solo se montan las de aquella en la que uno se para.
                 var kept by remember { mutableStateOf<Wares?>(null) }; val quick = app.passing
                 if (!quick || kept == null) kept = remember(l, n, h) { Wares(l, n, h, cutFor(with(unit) { maxOf(w / n, h).roundToPx() })) }
-                Box(Modifier.fillMaxSize().padding(start = 4.dp, top = 1.dp, end = 10.dp, bottom = 1.dp).graphicsLayer { alpha = if (quick) 0f else 1f }) { Boxes(app, kept!!, w / n) }
+                // Las primeras carátulas de las consolas de al lado se dejan leídas, para que ya estén al llegar.
+                LaunchedEffect(app.ci, w, h) { delay(350); app.shownConsoles().let { s -> val i = s.indexOf(app.ci); listOf(i + 1, i - 1).mapNotNull(s::getOrNull) }.forEach { val x = CONSOLES[it]; val q = (w / (h * x.ratio)).roundToInt().coerceIn(2, 8); app.covers.warm(app.gamesOf(x).take(q * rows), cutFor(with(unit) { maxOf(w / q, h).roundToPx() })) } }
+                val there = animateFloatAsState(if (quick) 0f else 1f, if (quick) snap() else tween(140), label = "bandeja")
+                Box(Modifier.fillMaxSize().padding(start = 4.dp, top = 1.dp, end = 10.dp, bottom = 1.dp).graphicsLayer { alpha = there.value }) { Boxes(app, kept!!, w / n) }
             }
             Letter(app)
         }
@@ -345,8 +353,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
 }
 
 /** El nombre de la consola y su foto o, al elegir un juego, el suyo. */
-@Composable private fun Plate(app: App, c: Console, l: List<Game>, m: Modifier) = Box(m) {
-    val g = app.gameOf(app.sel)?.takeIf { it.console == c.id }
+@Composable private fun Plate(app: App, c: Console, l: List<Game>, g: Game?, m: Modifier) = Box(m) {
     if (g == null) {
         Canvas(Modifier.align(Alignment.CenterEnd).requiredSize(150.dp, 130.dp)) { light(Offset(size.width / 2, size.height / 2), size.height / 2, .42f) }
         Toy(c.id, Modifier.align(Alignment.TopEnd).offset(4.dp, (-5).dp).size(122.dp, 92.dp))
@@ -371,16 +378,16 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable private fun Boxes(app: App, w: Wares, cell: Dp) {
-    val l = w.games; val n = w.columns; val unit = LocalDensity.current; val px = with(unit) { w.height.toPx() }; val all = (l.size + n - 1) / n
+    val l = w.games; val n = w.columns; val unit = LocalDensity.current; val px = with(unit) { w.height.roundToPx() }; val all = (l.size + n - 1) / n
     val row by remember(l, n) { derivedStateOf { l.place(app.gameOf(app.sel)).coerceAtLeast(0) / n } }
-    val seen = with(unit) { 226.dp.toPx() / px }.roundToInt().coerceAtLeast(2)
+    val seen = (with(unit) { 226.dp.toPx() } / px).roundToInt().coerceAtLeast(2)
     // La fila siguiente y la anterior se dejan montadas en los ratos libres: al pulsar ya están.
     // Al entrar se ve también la fila de antes; luego solo se mueve si hace falta, como en [Follow].
     val keep = remember(l, n, seen) { intArrayOf((row - 1).coerceIn(0, (all - seen).coerceAtLeast(0))) }; keep[0] = follow(keep[0], row, seen, all)
     val top = keep[0] * n; val st = rememberLazyGridState(remember(w.height) { LazyLayoutCacheWindow(w.height, w.height) }, top)
-    // La cuadrícula es la misma para todas las consolas, porque hacerla de nuevo cuesta más; al cambiar de lista se coloca antes de dibujar.
+    // Pasando deprisa por las consolas la cuadrícula es la misma, porque hacerla de nuevo cuesta más; al cambiar de lista se coloca antes de dibujar.
     DisposableEffect(l, n) { st.requestScrollToItem(top); onDispose {} }
-    LaunchedEffect(top, n) { st.glide(top, n, px) }
+    val row0 by rememberUpdatedState(keep[0]); key(l, n) { chasing({ row0.toFloat() }, LEAP) { st.put(it, px, n) } }
     Ahead(app, remember(l, row, n) { ((row + 2) * n until (row + 4) * n).plus((row - 2) * n until (row - 1) * n).mapNotNull(l::getOrNull) }, w.cut)
     LazyVerticalGrid(GridCells.Fixed(n), Modifier.fillMaxSize().drawWithContent {
         // Las baldas van de lado a lado, haya las cajas que haya.
@@ -388,7 +395,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
         drawContent()
         // Por dónde se va de la lista.
         if (all > seen) { val v = (seen / all.toFloat()).coerceAtLeast(.08f); val x = size.width + 1.dp.toPx(); val y0 = 11.dp.toPx(); val h = size.height - 2 * y0; val q = CornerRadius(3.dp.toPx())
-            val y = (st.firstVisibleItemIndex / n + st.firstVisibleItemScrollOffset / px) / (all - seen).coerceAtLeast(1)
+            val y = (st.firstVisibleItemIndex / n + st.firstVisibleItemScrollOffset / px.toFloat()) / (all - seen).coerceAtLeast(1)
             drawRoundRect(Color(0x59000000), Offset(x, y0), Size(5.dp.toPx(), h), q); drawRoundRect(Color(0xCCFFFFFF), Offset(x, y0 + h * (1 - v) * y.coerceIn(0f, 1f)), Size(5.dp.toPx(), h * v), q) }
     }, st) {
         items(l, key = { it.uri }) { g ->
@@ -414,31 +421,34 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
 // ---- Los juegos en lista ----
 
 @Composable internal fun Names(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val l = app.libGames(); val look = LocalLook.current; val hue = LocalHue.current; val unit = LocalDensity.current
-    val i = remember(l) { derivedStateOf { l.place(app.game) } }; val inside by remember { derivedStateOf { app.gameOf(app.sel) != null } }
-    val n = (maxHeight / 41.dp).toInt(); val h = maxHeight / n; val px = with(unit) { h.toPx() }
-    fun top() = (i.value - 3).coerceIn(0, (l.size - n).coerceAtLeast(0))
-    val st = rememberLazyListState(Snapshot.withoutReadObservation { top() })
-    LaunchedEffect(l, n) { snapshotFlow { top() }.collectLatest { st.glide(it, px) } }
+    val l = app.libGames(); val look = LocalLook.current; val unit = LocalDensity.current
+    val i = remember(l) { derivedStateOf { l.place(app.game) } }
+    val n = (maxHeight / 41.dp).toInt(); val h = maxHeight / n; val px = with(unit) { h.roundToPx() }
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            LazyColumn(Modifier.fillMaxSize(), st) {
-                items(l, key = { it.uri }) { g ->
-                    val on by remember(g.uri) { derivedStateOf { app.game?.uri == g.uri } }
-                    Row(Modifier.fillMaxWidth().height(h).tap(app, gid(g)).drawBehind { if (on) { val a = look.accent; val q = CornerRadius(11.dp.toPx())
-                        if (inside) drawRoundRect(Brush.verticalGradient(listOf(mix(a, Color.White, .16f), a)), cornerRadius = q) else drawRoundRect(a.copy(alpha = .6f), cornerRadius = q) } }.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                        T(g.title, Modifier.weight(1f), 18.sp, if (on) FontWeight.Bold else FontWeight.Normal, if (on) Color.White else look.mut)
+        Box(Modifier.weight(1f).fillMaxHeight()) { Melt(app.console.id, Modifier.fillMaxSize(), flat = true) { key(l) {
+            fun top(i: Float) = (i - 3).coerceIn(0f, (l.size - n).coerceAtLeast(0).toFloat())
+            val st = rememberLazyListState(Snapshot.withoutReadObservation { top(i.value.toFloat()).toInt() }); val at = chasing({ i.value.toFloat() }, LEAP) { st.put(top(it), px) }
+            val lit = animateFloatAsState(if (remember { derivedStateOf { app.gameOf(app.sel) != null } }.value) 1f else 0f, GLIDE, label = "aquí")
+            LazyColumn(Modifier.fillMaxSize().drawBehind {
+                // Lo marcado: una pieza por detrás, y los nombres pasan sobre ella.
+                val y = Offset(0f, at.value * px - st.firstVisibleItemIndex * px - st.firstVisibleItemScrollOffset); val s = Size(size.width, px.toFloat()); val a = look.accent; val q = CornerRadius(11.dp.toPx())
+                if (lit.value < 1) drawRoundRect(a, y, s, q, alpha = .6f * (1 - lit.value)); if (lit.value > 0) drawRoundRect(Brush.verticalGradient(listOf(mix(a, Color.White, .16f), a), y.y, y.y + s.height), y, s, q, lit.value)
+            }, st) {
+                itemsIndexed(l, key = { _, g -> g.uri }) { i, g ->
+                    val away = remember(i) { derivedStateOf { (at.value - i).coerceIn(-1f, 1f) } }; val tone = remember { Tone() }
+                    Row(Modifier.fillMaxWidth().height(h).tap(app, gid(g)).toned(tone, 0.dp) { away.value }.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        T(g.title, Modifier.weight(1f), 18.sp, FontWeight.Medium, by = tone.ink({ look.mut }, { Color.White }))
                         if (app.liked(g)) Icon("heart", HEART, 16.dp, full = true)
-                        if (g.remote) Waiting(app, g, if (on) Color.White else look.mut, 19.dp)
+                        if (g.remote) Waiting(app, g, mix(look.mut, look.fg, .4f), 19.dp)
                     }
                 }
-            }
+            } } }
             Letter(app)
         }
         val g = l.getOrNull(i.value) ?: return@Row; val cut = bigCut()
         Ahead(app, remember(l, i.value) { listOf(1, 2, -1, 3, 4).mapNotNull { l.getOrNull(i.value + it) } }, cut)
         val a = art(app, g, cut); val fav = app.liked(g)
-        Shell(g.console, Modifier.weight(.93f).fillMaxHeight(), under = { if (a != null) haze(a, .28f, .5f) }) {
+        Shell(g.console, Modifier.weight(.93f).fillMaxHeight(), k = g.uri, under = hazy(g, a, .28f, .5f)) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)) { val wide = maxWidth; val tall = maxHeight
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Case(app, g, tall - 140.dp, wide - 30.dp, cut = cut, on = { true }) }
@@ -463,12 +473,12 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
 @Composable internal fun Card(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val g = app.game ?: return@BoxWithConstraints; val c = consoleOf(g); val cut = bigCut(); val a = art(app, g, cut); val fav = app.liked(g); val q = app.turn(g)
     val left = maxWidth * .39f; val tall = maxHeight - 90.dp
-    Shell(c.id, Modifier.fillMaxSize(), under = { if (a != null) haze(a, .28f, .5f) }) {
+    Shell(c.id, Modifier.fillMaxSize(), under = hazy(g, a, .28f, .5f)) {
         Toy(c.id, Modifier.align(Alignment.TopEnd).offset(34.dp, (-20).dp).size(400.dp, 300.dp).alpha(.16f), shade = 0f)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x38000000), .55f to Color(0x6B000000))))
         // Al entrar, la caja se gira hacia uno.
-        val t = remember(g.uri.takeIf { false }) { Animatable(0f) }; LaunchedEffect(Unit) { t.animateTo(1f, tween(420, easing = EASE)) }
-        Box(Modifier.padding(start = 16.dp, top = 20.dp).size(left, tall).graphicsLayer { alpha = t.value; rotationY = (1 - t.value) * -38; translationX = (1 - t.value) * -30.dp.toPx(); cameraDistance = 12f }, Alignment.Center) {
+        val t = remember { Animatable(0f) }; LaunchedEffect(Unit) { t.animateTo(1f, spring(1f, 260f, .003f)) }
+        Box(Modifier.padding(start = 16.dp, top = 20.dp).size(left, tall).graphicsLayer { rotationY = (1 - t.value) * -34; translationX = (1 - t.value) * -22.dp.toPx(); cameraDistance = 12f }, Alignment.Center) {
             Case(app, g, tall - 12.dp, left - 14.dp, cut = cut, deep = true, filled = if (g.remote) ({ if (app.turn(g) == 0) app.cloud.progress else 0f }) else null)
         }
         Column(Modifier.padding(start = left + 36.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(tall), Arrangement.Center) {
@@ -512,11 +522,11 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
     if (games.isEmpty()) return@BoxWithConstraints NoHearts(Modifier.align(Alignment.Center))
     Column(Modifier.fillMaxSize()) {
         if (cs.size > 1) Filters(app, cs)
-        val space = this@BoxWithConstraints.maxHeight - if (cs.size > 1) 50.dp else 0.dp; val rows = (space / 142.dp).roundToInt().coerceAtLeast(2); val h = space / rows; val px = with(unit) { h.toPx() }
-        val st = rememberLazyGridState(); val at by remember(games, n) { derivedStateOf { games.place(app.gameOf(app.sel)).let { if (it < 0) -1 else it / n } } }
+        val space = this@BoxWithConstraints.maxHeight - if (cs.size > 1) 50.dp else 0.dp; val rows = (space / 142.dp).roundToInt().coerceAtLeast(2); val h = space / rows; val px = with(unit) { h.roundToPx() }
+        Melt(app.favTab, Modifier.fillMaxWidth().weight(1f)) { key(app.favTab) { val st = rememberLazyGridState(); val at by remember(games, n) { derivedStateOf { games.place(app.gameOf(app.sel)).let { if (it < 0) -1 else it / n } } }
         Follow(at, rows, (games.size + n - 1) / n, st, n, px)
         val row = at.coerceAtLeast(0); Ahead(app, remember(games, row, n) { ((row + 2) * n until (row + 4) * n).plus((row - 2) * n until (row - 1) * n).mapNotNull(games::getOrNull) }, app.coverCut)
-        LazyVerticalGrid(GridCells.Fixed(n), Modifier.fillMaxSize(), st) {
+        Column { LazyVerticalGrid(GridCells.Fixed(n), Modifier.fillMaxSize(), st) {
             items(games, key = { it.uri }) { g ->
                 val c = consoleOf(g)
                 Column(Modifier.height(h).tap(app, gid(g)).padding(horizontal = 5.dp, vertical = 4.dp)) {
@@ -525,22 +535,24 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
                     Row(Modifier.padding(start = 5.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(vivid(c.color))); T(c.name, size = 16.sp, c = l.mut) }
                 }
             }
-        }
+        } } } }
     }
 }
 
 /** Los favoritos, las listas del usuario y un filtro por consola, cada uno con su foto. */
 @Composable private fun Filters(app: App, cs: List<String>) {
     val l = LocalLook.current; val st = rememberScrollState(); val ends = remember { HashMap<String, Pair<Int, Int>>() }; val now = if (app.sel.startsWith("f:")) app.sel else "f:" + app.favTab
-    LaunchedEffect(now) { ends[now]?.let { (x, w) -> st.animateScrollTo((x + w / 2 - st.viewportSize / 2).coerceAtLeast(0), tween(160)) } }
+    LaunchedEffect(now) { ends[now]?.let { (x, w) -> st.animateScrollTo((x + w / 2 - st.viewportSize / 2).coerceAtLeast(0), GLIDE_PX) } }
     Row(Modifier.fillMaxWidth().height(50.dp).horizontalScroll(st).padding(start = 5.dp, end = 5.dp, top = 4.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
         cs.forEach { k ->
             val c = CONSOLES.find { it.id == k }; val on = k == app.favTab; val own = k.startsWith("#")
-            Row(Modifier.fillMaxHeight().spot(app, "f:$k", 19.dp).onGloballyPositioned { ends["f:$k"] = it.positionInParent().x.roundToInt() to it.size.width }.then(if (on) Modifier.clip(RoundedCornerShape(19.dp)).background(l.fg) else Modifier.card(19.dp)).padding(start = if (c == null) 14.dp else 8.dp, end = 14.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+            val lit = key(k) { animateFloatAsState(if (on) 1f else 0f, GLIDE, label = "filtro") }
+            Row(Modifier.fillMaxHeight().spot(app, "f:$k", 19.dp).onGloballyPositioned { ends["f:$k"] = it.positionInParent().x.roundToInt() to it.size.width }.card(19.dp).drawBehind { if (lit.value > 0) drawRoundRect(l.fg, cornerRadius = CornerRadius(19.dp.toPx()), alpha = lit.value) }.padding(start = if (c == null) 14.dp else 8.dp, end = 14.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                 if (c != null) Toy(c.id, Modifier.size(36.dp, 27.dp), 8)
-                if (c == null) Icon(if (own) "list" else "heart", if (on) l.bg else l.fg, 18.dp, full = !own)
-                T(c?.short?.let { s -> if (s.length < 5) s else c.name } ?: if (own) k.drop(1) else "Favoritos", size = 17.sp, w = FontWeight.Bold, c = if (on) l.bg else l.fg)
-                if (c == null) T(number(if (own) app.listSize(k.drop(1)) else app.favourites().size), size = 17.sp, w = FontWeight.Bold, c = if (on) mix(l.fg, l.bg, .7f) else l.mut)
+                val ink = { mix(l.fg, l.bg, flip(lit.value)) }
+                if (c == null) Icon(if (own) "list" else "heart", ink, 18.dp, full = !own)
+                T(c?.short?.let { s -> if (s.length < 5) s else c.name } ?: if (own) k.drop(1) else "Favoritos", size = 17.sp, w = FontWeight.Bold, by = ink)
+                if (c == null) T(number(if (own) app.listSize(k.drop(1)) else app.favourites().size), size = 17.sp, w = FontWeight.Bold, by = { mix(l.mut, mix(l.fg, l.bg, .7f), flip(lit.value)) })
             }
         }
     }
@@ -575,15 +587,15 @@ private fun cloudy(app: App, g: Game) = app.versionCount(g).let { n -> if (n > 1
                 }
             }
         }
-        val space = this@BoxWithConstraints.maxHeight - 50.dp; val rows = (space / 139.dp).roundToInt().coerceAtLeast(2); val h = space / rows; val px = with(unit) { h.toPx() }
+        val space = this@BoxWithConstraints.maxHeight - 50.dp; val rows = (space / 139.dp).roundToInt().coerceAtLeast(2); val h = space / rows; val px = with(unit) { h.roundToPx() }
         val st = rememberLazyGridState(); val i = l.indexOfFirst { it.id == app.sel }
         Follow(if (i < 0) -1 else i / n, rows, (l.size + n - 1) / n, st, n, px)
         LazyVerticalGrid(GridCells.Fixed(n), Modifier.padding(top = 4.dp).fillMaxSize(), st) {
             items(l, key = { it.id }) { a ->
-                val on by remember(a.id) { derivedStateOf { app.sel == a.id } }; val zoom by animateFloatAsState(if (on) 1.06f else 1f, tween(160, easing = EASE), label = "app")
-                Column(Modifier.height(h).padding(4.dp).spot(app, a.id, 18.dp, 0.dp).clip(RoundedCornerShape(18.dp)).background(if (on) look.fg.copy(alpha = .09f) else Color.Transparent).alpha(if (a.id in app.hidden) .45f else 1f), Arrangement.spacedBy(9.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                    Logo(a, 74.dp, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom })
-                    T(a.name, Modifier.padding(horizontal = 6.dp), 17.sp, if (on) FontWeight.Bold else FontWeight.Medium, align = TextAlign.Center)
+                val on by remember(a.id) { derivedStateOf { app.sel == a.id } }; val lit = animateFloatAsState(if (on) 1f else 0f, GLIDE, label = "app")
+                Column(Modifier.height(h).padding(4.dp).spot(app, a.id, 18.dp, 0.dp).drawBehind { if (lit.value > 0) drawRoundRect(look.fg.copy(alpha = .09f * lit.value), cornerRadius = CornerRadius(18.dp.toPx())) }.alpha(if (a.id in app.hidden) .45f else 1f), Arrangement.spacedBy(9.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                    Logo(a, 74.dp, Modifier.graphicsLayer { scaleX = 1 + .07f * lit.value; scaleY = scaleX })
+                    T(a.name, Modifier.padding(horizontal = 6.dp), 17.sp, FontWeight.Medium, align = TextAlign.Center)
                 }
             }
         }
@@ -614,20 +626,21 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
 
 /** Los apartados a la izquierda, cada uno con su color, y sus líneas a la derecha. Todo a la vista. */
 @Composable internal fun Tuning(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val l = LocalLook.current; val unit = LocalDensity.current; val h = minOf(maxHeight / SECTIONS.size, 56.dp); val px = with(unit) { h.toPx() }; val now = app.section; val c = HUES[now % HUES.size]
+    val l = LocalLook.current; val unit = LocalDensity.current; val h = minOf(maxHeight / SECTIONS.size, 56.dp); val px = with(unit) { h.roundToPx() }.toFloat(); val now = app.section; val c = HUES[now % HUES.size]
     val side = if (LocalGrowth.current > 0 && maxWidth > 700.dp) 232.dp else 212.dp
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
-        val focus by remember { derivedStateOf { app.sel.startsWith("n:") } }; val at by animateFloatAsState(now.toFloat(), tween(130, easing = EASE), label = "apartado")
-        Column(Modifier.width(side).drawBehind { mark(l, c, focus, at * px, px, 13.dp.toPx()) }) {
+        val lit = animateFloatAsState(if (remember { derivedStateOf { app.sel.startsWith("n:") } }.value) 1f else 0f, GLIDE, label = "aquí"); val at = chasing({ app.section.toFloat() }); val hue = animateColorAsState(c, tween(170), label = "apartado")
+        val way = remember { Way() }; val dir = remember(now) { way.go(now, null) }
+        Column(Modifier.width(side).drawBehind { mark(l, hue.value, lit.value, at.value * px, px, 13.dp.toPx()) }) {
             SECTIONS.forEachIndexed { n, (title, _) ->
-                val on = n == now
-                Row(Modifier.fillMaxWidth().height(h).tap(app, "n:$n").padding(start = 11.dp, end = 8.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
+                val away = remember { derivedStateOf { (at.value - n).coerceIn(-1f, 1f) } }; val tone = remember { Tone() }
+                Row(Modifier.fillMaxWidth().height(h).tap(app, "n:$n").toned(tone, 3.dp) { away.value }.padding(start = 11.dp, end = 8.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
                     Tile(HUES[n % HUES.size], 34.dp, 10.dp) { Icon(SECTION_ICONS.getOrElse(n) { "tune" }, Color.White, 20.dp) }
-                    T(title, size = 19.sp, w = if (on) FontWeight.Bold else FontWeight.Normal, c = if (on && focus) l.bg else if (on) l.fg else l.mut)
+                    T(title, size = 19.sp, w = FontWeight.Medium, by = tone.ink({ l.mut }, { mix(l.fg, l.bg, flip(lit.value)) }))
                 }
             }
         }
-        Entering(now, 16.dp, Modifier.weight(1f).align(Alignment.Top)) { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp)) { SECTIONS[now].second.forEach { id -> key(id) { Row1(app, id, c) } } } }
+        Melt(now, Modifier.weight(1f).align(Alignment.Top), move = { Offset(0f, dir * 14.dp.toPx()) }, away = { Offset(0f, -dir * 9.dp.toPx()) }) { key(now) { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp)) { SECTIONS[now].second.forEach { id -> key(id) { Row1(app, id, c) } } } } }
     }
 }
 
@@ -670,17 +683,17 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
 }
 
 @Composable private fun Switch(on: Boolean) {
-    val l = LocalLook.current; val t by animateFloatAsState(if (on) 1f else 0f, tween(150), label = "interruptor")
+    val l = LocalLook.current; val way = animateFloatAsState(if (on) 1f else 0f, GLIDE, label = "interruptor")
     Canvas(Modifier.size(50.dp, 29.dp)) {
-        val u = 1.dp.toPx(); drawRoundRect(mix(l.mut.copy(alpha = l.mut.alpha * .42f), Color(0xFF3FAE60), t), cornerRadius = CornerRadius(15 * u))
+        val t = way.value; val u = 1.dp.toPx(); drawRoundRect(mix(l.mut.copy(alpha = l.mut.alpha * .42f), Color(0xFF3FAE60), t), cornerRadius = CornerRadius(15 * u))
         val x = Offset((14.5f + 21 * t) * u, 14.5f * u); drawCircle(Color(0x59000000), 11.5f * u, x + Offset(0f, 2 * u)); drawCircle(Brush.verticalGradient(listOf(Color.White, Color(0xFFD5D6DB)), 3 * u, 26 * u), 11.5f * u, x)
     }
 }
 
-/** Un punto por opción; el de la elegida es más largo. */
+/** Un punto por opción; el de la elegida es más largo, y al cambiar uno se encoge mientras el otro se estira. */
 @Composable private fun Dots(n: Int, at: Int, c: Color) {
-    val l = LocalLook.current
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { repeat(n) { i -> Box(Modifier.size(if (i == at) 20.dp else 8.dp, 8.dp).clip(RoundedCornerShape(4.dp)).background(if (i == at) c else l.mut.copy(alpha = l.mut.alpha * .45f))) } }
+    val l = LocalLook.current; val now by rememberUpdatedState(at); val lit = List(n) { i -> key(i) { chasing({ if (now == i) 1f else 0f }) } }
+    Canvas(Modifier.size((13 * n + 7).dp, 8.dp)) { val u = 1.dp.toPx(); var x = 0f; lit.forEach { val f = it.value; val w = (8 + 12 * f) * u; drawRoundRect(mix(l.mut.copy(alpha = l.mut.alpha * .45f), c, f.coerceIn(0f, 1f)), Offset(x, 0f), Size(w, 8 * u), CornerRadius(4 * u)); x += w + 5 * u } }
 }
 
 // ---- Buscar ----
@@ -703,8 +716,8 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
                 T(if (app.query.isBlank()) "Busca en todas tus consolas a la vez." else if (app.sought != app.query) "" else app.missing(), Modifier.padding(8.dp), 18.sp, c = l.mut, lines = 5)
                 if (app.query.isBlank()) listOf("nes", "snes", "gba", "ps1", "md", "psp").chunked(3).forEach { row -> Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) { row.forEach { Toy(it, Modifier.weight(1f).height(62.dp).alpha(.75f), 2) } } }
             } else {
-                val at by remember(r) { derivedStateOf { app.gameOf(app.sel)?.let(r::indexOf) ?: -1 } }; val st = rememberLazyListState()
-                LaunchedEffect(r, at) { st.scrollToItem((at - 1).coerceAtLeast(0)) }
+                val st = rememberLazyListState(); val px = with(LocalDensity.current) { 66.dp.roundToPx() }
+                key(r) { val at by remember { derivedStateOf { app.gameOf(app.sel)?.let(r::indexOf) ?: -1 } }; LaunchedEffect(Unit) { st.scrollToItem((at - 1).coerceAtLeast(0)) }; chasing({ (at - 1).coerceAtLeast(0).toFloat() }, LEAP) { st.put(it, px) } }
                 // El nombre, en dos líneas si hace falta: muchos solo cambian en la última palabra.
                 LazyColumn(Modifier.weight(1f).fillMaxHeight(), st) { items(r, key = { it.uri }) { g -> val c = consoleOf(g)
                     Row(Modifier.fillMaxWidth().height(66.dp).spot(app, gid(g), 11.dp, 0.dp).padding(start = 6.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -725,12 +738,12 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
 // ---- Panel rápido ----
 
 @Composable internal fun Fast(app: App) {
-    val open = app.screen == Screen.QUICK; val t by animateFloatAsState(if (open) 1f else 0f, tween(180, easing = EASE), label = "panel"); if (!open && t == 0f) return
+    val open = app.screen == Screen.QUICK; val t = animateFloatAsState(if (open) 1f else 0f, spring(1f, 900f, .004f), label = "panel"); val there by remember { derivedStateOf { t.value > 0 } }; if (!open && !there) return
     val l = LocalLook.current; val d = app.device; val hue = LocalHue.current; val zone = remember { Zone() }; val look = app.option("look")
     Box(Modifier.fillMaxSize().then(if (open) Modifier.clickable(remember { MutableInteractionSource() }, null) { app.closeQuick() } else Modifier)) {
         Box(Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 12.dp).width(560.dp).onGloballyPositioned { zone.outside = it }) {
             CompositionLocalProvider(LocalZone provides zone) {
-                Column(Modifier.graphicsLayer { alpha = t; translationY = (t - 1) * 22.dp.toPx() }.onGloballyPositioned { zone.inside = it }.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}.drawBehind {
+                Column(Modifier.graphicsLayer { alpha = t.value; translationY = (t.value - 1) * 24.dp.toPx() }.onGloballyPositioned { zone.inside = it }.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {}.drawBehind {
                     val q = CornerRadius(28.dp.toPx()); val k = 1.dp.toPx(); val top = if (look == 1) Color.White else mix(if (look == 2) Color.Black else l.top, hue.value, if (look == 2) .5f else .09f); val low = if (look == 1) Color.White else if (look == 2) mix(Color.Black, hue.value, .34f) else l.card
                     drawImage(Shade.soft, dstOffset = androidx.compose.ui.unit.IntOffset((-size.width * .3f).toInt(), (-size.height * .27f).toInt()), dstSize = androidx.compose.ui.unit.IntSize((size.width * 1.6f).toInt(), (size.height * 1.6f).toInt()), alpha = .6f)
                     drawRoundRect(Brush.verticalGradient(listOf(top, low)), cornerRadius = q); drawRoundRect(Brush.verticalGradient(0f to Color(0x40FFFFFF), .3f to l.line), Offset(k / 2, k / 2), Size(size.width - k, size.height - k), q, style = Stroke(k))
@@ -767,13 +780,13 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
 }
 
 @Composable private fun Dial(app: App, id: String, icon: String, name: String, v: Float, change: (Float) -> Unit) {
-    val l = LocalLook.current
+    val l = LocalLook.current; val much = animateFloatAsState(v, GLIDE, label = "cuánto")
     Row(Modifier.fillMaxWidth().height(58.dp).spot(app, id, 18.dp, quick = true).pad(false).padding(horizontal = 14.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
         Icon(icon, l.fg, 24.dp); T(name, Modifier.width(86.dp), 18.sp, FontWeight.Bold)
         Canvas(Modifier.weight(1f).height(26.dp).pointerInput(id) {
             awaitEachGesture { val down = awaitFirstDown(); down.consume(); app.select(id); change(down.position.x / size.width); drag(down.id) { it.consume(); change(it.position.x / size.width) } }
         }) {
-            val u = 1.dp.toPx(); val y = 5 * u; val h = 16 * u; val w = (size.width * v.coerceIn(0f, 1f)).coerceAtLeast(h); val q = CornerRadius(8 * u)
+            val u = 1.dp.toPx(); val y = 5 * u; val h = 16 * u; val w = (size.width * much.value.coerceIn(0f, 1f)).coerceAtLeast(h); val q = CornerRadius(8 * u)
             drawRoundRect(l.mut.copy(alpha = l.mut.alpha * .32f), Offset(0f, y), Size(size.width, h), q)
             for (i in 1..9) drawRect(l.mut.copy(alpha = l.mut.alpha * .7f), Offset(size.width * i / 10 - u, size.height / 2 - 3 * u), Size(2 * u, 6 * u))
             drawRoundRect(Brush.verticalGradient(listOf(l.fg, mix(l.fg, l.bg, .22f)), y, y + h), Offset(0f, y), Size(w, h), q)

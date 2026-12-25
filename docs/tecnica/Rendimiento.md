@@ -106,6 +106,8 @@ Versión final ya preparada, en la consola virtual recién encendida, a 640×480
 - Con la consola virtual encendida desde hacía horas, el dibujo salía varias veces más caro en los dos temas. Se apagó, se encendió y se midió otra vez.
 - Falta la consola real: [[Límites y pendientes]].
 
+Es lo medido en la 0.16. Lo de ahora, en «Movimientos sin tirones (v0.27)».
+
 ## Con las versiones juntas (D34)
 Versión final, a 640×480, con la biblioteca de verdad: 127.280 archivos en la lista y 56.025 que valen. Tres aperturas de cada una:
 
@@ -151,6 +153,31 @@ Cuatro arranques de cada una en la consola virtual recién encendida, con el tem
 | Los otros tres | 356, 361 y 480 ms | 342, 326 y 325 ms |
 
 No hay diferencia que se note. Repartir el código en más archivos no cambia nada: Android lo recibe todo junto.
+
+## Movimientos sin tirones (v0.27)
+El tema «Con detalle» en la 0.26 y con los movimientos de [[D61 Nada salta ni desaparece de golpe]]. Consola virtual a 640×480, las dos preparadas al instalar, con la biblioteca de verdad. Milisegundos de trabajo por pulsación, media de dos rondas de diez pulsaciones:
+
+| | 0.26 | 0.27 | Imágenes, 0.26 | Imágenes, 0.27 | Trabajo |
+|---|---|---|---|---|---|
+| Cambiar de pestaña | 26,3 | 24,6 | 18 | 15 | −7 % |
+| Pasar por las marcas | 33,0 | 22,2 | 20 | 15 | −33 % |
+| Pasar por las consolas | 34,8 | 22,0 | 20 | 15 | −37 % |
+| Moverse entre carátulas | 20,8 | 20,9 | 16 | 16 | igual |
+
+- **Se ha medido con `atrace`**, sumando el hilo principal y el que dibuja, y sin contar lo que es esperar a la pantalla ni pasar las órdenes al ordenador. En la consola virtual esas esperas son más de la mitad, y tapaban la diferencia. No se puede comparar con la tabla de la 0.16, que las contaba.
+- **Siempre desde el mismo sitio:** Nintendo y Sega, NES y Game Boy. En la primera medida la consola se había quedado en una marca con una sola consola, no se movía nada y salía un resultado buenísimo.
+
+Lo que se quitó:
+
+| Trabajo de más | Qué se hizo |
+|---|---|
+| Las pestañas, los avisos y el panel rápido se rehacían en cada imagen, aunque solo cambiase el color | El color se mira al dibujar |
+| Cada icono se trazaba línea a línea en cada imagen, y hay más de veinte | Se traza una vez, se guarda como silueta y se tiñe. Dibujar cuesta un 20 % menos. Vale para los dos temas |
+| Mientras se abría el icono de una pestaña, los textos de al lado se volvían a medir en cada imagen | Se miden sin tope de ancho, y no cambian |
+| Los fundidos de textos usaban una capa aparte | Se apagan pieza a pieza |
+| Los fundidos seguían 70 milisegundos después de verse ya todo | Se acaban ahí |
+
+Las tres últimas son de la primera versión de los movimientos nuevos: sin medir se habrían quedado.
 
 ## Con cinco consolas de disco (v0.26)
 Las dos versiones finales, una detrás de otra, en la consola virtual tras muchas horas encendida. Por eso todo sale más lento que en las tablas de arriba, y lo que cuenta es la diferencia:

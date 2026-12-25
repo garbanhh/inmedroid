@@ -59,8 +59,8 @@ internal fun Modifier.plate(l: Look, r: Dp = 12.dp) = if (!l.rich) background(l.
 
 @Composable internal fun T(
     s: String, m: Modifier = Modifier, size: TextUnit = 15.sp, w: FontWeight = FontWeight.Normal,
-    c: Color = LocalLook.current.fg, lines: Int = 1, align: TextAlign = TextAlign.Start, italic: Boolean = false, shade: Boolean = false,
-) { val size = grown(size, LocalGrowth.current); BasicText(s, m, TextStyle(color = c, fontSize = size, fontWeight = w, textAlign = align, lineHeight = size * 1.2f, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, shadow = if (shade) Shadow(Color(0x99000000), Offset(0f, 2f), 8f) else null), maxLines = lines, overflow = TextOverflow.Ellipsis) }
+    c: Color = LocalLook.current.fg, lines: Int = 1, align: TextAlign = TextAlign.Start, italic: Boolean = false, shade: Boolean = false, by: androidx.compose.ui.graphics.ColorProducer? = null,
+) { val size = grown(size, LocalGrowth.current); BasicText(s, m, TextStyle(color = c, fontSize = size, fontWeight = w, textAlign = align, lineHeight = size * 1.2f, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, shadow = if (shade) Shadow(Color(0x99000000), Offset(0f, 2f), 8f) else null), maxLines = lines, overflow = TextOverflow.Ellipsis, color = by) }
 
 /**
  * Marco de selección + toque + desplazamiento automático hasta el elemento elegido.

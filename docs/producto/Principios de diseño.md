@@ -3,7 +3,7 @@ tipo: producto
 tags: [producto]
 resumen: "Las reglas que ha ido fijando el uso real y que cualquier cambio tiene que respetar"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-25
 ---
 # Principios de diseño
 
@@ -28,6 +28,6 @@ Salen de probar la app en una consola de verdad. Antes de cambiar una pantalla, 
 | 720×720 | Consolas cuadradas |
 | 1920×1080 | Retroid Pocket y parecidas |
 
-Y en los dos temas, Clásico y Con detalle: [[D33 Un tema con más detalle]].
+Y en los dos temas, Clásico y Con detalle: [[D33 Un tema con más detalle]]. En el segundo, nada salta ni desaparece de golpe: [[D61 Nada salta ni desaparece de golpe]].
 
 Cómo se cambian en la consola virtual: [[Pruebas]].

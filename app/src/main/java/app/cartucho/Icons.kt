@@ -8,14 +8,22 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /** Iconos propios, dibujados con trazo sobre una cuadrícula de 24 × 24. */
 private val ICONS = mapOf(
@@ -61,12 +69,24 @@ private val ICONS = mapOf(
     "image" to "M4 5H20V19H4ZM4 16.5L9 11.5L13 15.5L15.5 13L20 17M15.5 8.7V8.8",
 )
 
-/** Interpretar el dibujo cuesta, y la nube sale en cada carátula: se hace una sola vez. Solo se usa al montar la pantalla, en su hilo. */
-private val PATHS = HashMap<String, Path>()
+/**
+ * Cada icono se traza una sola vez por tamaño y se guarda como una silueta, que al dibujar se tiñe del color que toque.
+ * Repetir una imagen le cuesta a la gráfica mucho menos que volver a trazar las líneas, y en pantalla hay más de veinte. Solo se usa en el hilo de la pantalla.
+ */
+private val MASKS = HashMap<Triple<String, Int, Boolean>, ImageBitmap>()
+/** El trazo puede salirse un poco de su cuadro: la silueta lleva este margen. */
+private const val SPARE = 3
+private fun mask(id: String, px: Int, full: Boolean) = MASKS.getOrPut(Triple(id, px, full)) {
+    val p = PathParser().parsePathString(ICONS.getValue(id)).toPath(); val side = px + 2 * SPARE
+    ImageBitmap(side, side, ImageBitmapConfig.Alpha8).also { b -> CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(b), Size(side.toFloat(), side.toFloat())) {
+        translate(SPARE.toFloat(), SPARE.toFloat()) { scale(px / 24f, Offset.Zero) { if (full) drawPath(p, Color.Black); drawPath(p, Color.Black, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
+    } }
+}
 
-@Composable fun Icon(id: String, c: Color, size: Dp = 20.dp, m: Modifier = Modifier, full: Boolean = false) {
-    val p = PATHS.getOrPut(id) { PathParser().parsePathString(ICONS.getValue(id)).toPath() }
-    Canvas(m.size(size)) { scale(this.size.width / 24, Offset.Zero) { if (full) drawPath(p, c); drawPath(p, c, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
+@Composable fun Icon(id: String, c: Color, size: Dp = 20.dp, m: Modifier = Modifier, full: Boolean = false) = Icon(id, { c }, size, m, full)
+/** Con un color que se mira al dibujar: mientras cambia, no se rehace nada. */
+@Composable fun Icon(id: String, by: () -> Color, size: Dp = 20.dp, m: Modifier = Modifier, full: Boolean = false) {
+    Canvas(m.size(size)) { val px = this.size.width.roundToInt(); if (px > 0) drawImage(mask(id, px, full), Offset(-SPARE.toFloat(), -SPARE.toFloat()), colorFilter = ColorFilter.tint(by())) }
 }
 
 @Composable fun WifiIcon(net: Net, bars: Int, online: Boolean, c: Color, size: Dp = 20.dp) = Canvas(Modifier.size(size)) {

@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, diseño]
 resumen: "En «Con detalle», al cambiar de pestaña el marco se queda en ella y se baja con la cruceta"
 creada: 2026-12-23
-actualizada: 2026-12-23
+actualizada: 2026-12-25
 estado: vigente
 ---
 # D38 · El marco se queda arriba
@@ -29,6 +29,8 @@ En Apps, con la cruceta apretada, el marco llegaba a quedar encima de la hora. B
 - Si se sale de la lista mientras se desliza, termina de llegar. Antes se quedaba a medias.
 
 Vale para Apps, Favoritos y las carátulas de Consolas.
+
+Desde la 0.27, el marco tampoco cruza de una pantalla a otra: se apaga donde estaba y sale en la nueva. → [[D61 Nada salta ni desaparece de golpe]]
 
 ## Qué se descartó
 - **Hacerlo también en el Clásico.** Ahí la marca no se desliza, y entrar directamente en la lista ahorra una pulsación. Es la única diferencia entre los dos temas en lo que hacen los botones.

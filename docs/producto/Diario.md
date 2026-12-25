@@ -15,6 +15,8 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Otra vez, abrir no bastaba: Saturn se cerraba al guardar, y tres emuladores rechazaban discos que estaban bien. → [[Problemas y soluciones]]
 - Al mirar Sega con ocho consolas se pisaban los nombres, y los créditos no cabían. Arreglado para que no vuelva a pasar al añadir otra.
 - Publicada la 0.26 y comprobada la actualización desde la 0.25.
+- El tema «Con detalle» se notaba tosco sin ir lento. Mirado a cámara lenta salió por qué, y se han rehecho todos sus movimientos con dos reglas. Es la [[v0.27 Todo se mueve seguido]], sin publicar. → [[D61 Nada salta ni desaparece de golpe]]
+- Al medirlo salió también trabajo que no servía para nada: imágenes que ya no cambiaban, textos medidos una y otra vez e iconos trazados línea a línea. → [[Rendimiento]]
 
 ## 24 de diciembre de 2026
 - El proyecto pasa a su propia carpeta de trabajo.

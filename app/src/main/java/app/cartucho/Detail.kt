@@ -4,8 +4,6 @@ import android.graphics.Typeface
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector4D
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -30,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
@@ -61,7 +60,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
@@ -74,7 +73,6 @@ import kotlin.math.roundToInt
 internal val LocalHue = staticCompositionLocalOf<State<Color>> { error("sin color") }
 /** La medida de letra y tamaños que tiene puesta la consola, para las pantallas que son iguales en los dos temas. */
 private val LocalReal = staticCompositionLocalOf<Density> { error("sin medida") }
-internal val EASE = CubicBezierEasing(.2f, .8f, .3f, 1f)
 
 private val IDS = CONSOLES.associateBy { it.id }
 internal fun consoleOf(g: Game) = IDS.getValue(g.console)
@@ -102,10 +100,10 @@ private fun App.lead(): Console? = when {
             pick(Color.White, { Color(0x33000000) }, Color(0xFF2D2D31), Color(0xFF141417)), pick(Color(0x211D1A16), { Color(0x2EFFFFFF) }, Color(0x17FFFFFF), Color(0x8CFFFFFF)), true, { app.option("look") == 3 })
     }
     val tint by remember(app) { derivedStateOf { vivid(app.lead()?.color ?: BRANDS[app.brand].color) } }
-    val hue = animateColorAsState(tint, tween(280), label = "color")
+    val hue = animateColorAsState(tint, tween(170), label = "color")
     val ctx = LocalContext.current; val ring = remember { Ring() }
     LaunchedEffect(app.loaded) { if (app.loaded) { delay(600); warmBrand(app, app.brand, ctx); CONSOLES.forEach { Photos.load(ctx, it.id, 8) } } }
-    CompositionLocalProvider(LocalLook provides look, LocalHue provides hue, LocalRing provides ring, LocalReal provides LocalDensity.current, LocalGrowth provides if (app.option("text") == 1) GROWTH_RICH else 0f) {
+    CompositionLocalProvider(LocalLook provides look, LocalHue provides hue, LocalRing provides ring, LocalStill provides (app.option("motion") == 1), LocalReal provides LocalDensity.current, LocalGrowth provides if (app.option("text") == 1) GROWTH_RICH else 0f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Back(hue)
             Box(Modifier.fillMaxSize().displayCutoutPadding()) { BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -149,32 +147,28 @@ private fun page(app: App): Screen = when (app.shown) { Screen.LIBRARY -> if (ap
     Notice(app, Modifier.align(Alignment.BottomCenter))
 }
 
-/** La pantalla de turno, que entra deslizándose un poco desde el lado hacia el que se va. */
+/** La pantalla de turno, que entra deslizándose un poco desde el lado hacia el que se va, mientras la de antes se apaga hacia el otro. */
 @Composable private fun Page(app: App, m: Modifier) {
     val p = page(app); val order = remember { Order() }
-    val from = remember(p) { order.go(p) }
-    key(p) {
-        val zone = remember { Zone() }; val t = remember { Animatable(if (from == 0) 1f else 0f) }
-        LaunchedEffect(Unit) { t.animateTo(1f, tween(190, easing = EASE)) }
-        Box(m.onGloballyPositioned { zone.outside = it }) {
-            Box(Modifier.fillMaxSize().graphicsLayer { val v = t.value; alpha = v; translationX = (1 - v) * from * 26.dp.toPx() }.onGloballyPositioned { zone.inside = it }) {
-                CompositionLocalProvider(LocalZone provides zone) {
-                    when (p) {
-                        Screen.HOME -> Start(app)
-                        Screen.CONSOLES -> Racks(app)
-                        Screen.LIBRARY -> Names(app)
-                        Screen.FAVS -> Hearts(app)
-                        Screen.APPS -> Icons(app)
-                        Screen.APP -> IconMenu(app)
-                        Screen.SETTINGS -> Tuning(app)
-                        Screen.SEARCH -> Seek(app)
-                        Screen.GAME -> Card(app)
-                        // Las que se usan de vez en cuando son las mismas, con la letra al tamaño de siempre.
-                        else -> CompositionLocalProvider(LocalDensity provides LocalReal.current) { Other(app) }
-                    }
+    val from = remember(p) { order.go(p) }; val zone = remember { Zone() }
+    Box(m.onGloballyPositioned { zone.outside = it }) {
+        Melt(p, Modifier.fillMaxSize(), move = { Offset(from * 24.dp.toPx(), 0f) }, away = { Offset(-from * 16.dp.toPx(), 0f) }, inside = Modifier.onGloballyPositioned { zone.inside = it }) { key(p) {
+            CompositionLocalProvider(LocalZone provides zone) {
+                when (p) {
+                    Screen.HOME -> Start(app)
+                    Screen.CONSOLES -> Racks(app)
+                    Screen.LIBRARY -> Names(app)
+                    Screen.FAVS -> Hearts(app)
+                    Screen.APPS -> Icons(app)
+                    Screen.APP -> IconMenu(app)
+                    Screen.SETTINGS -> Tuning(app)
+                    Screen.SEARCH -> Seek(app)
+                    Screen.GAME -> Card(app)
+                    // Las que se usan de vez en cuando son las mismas, con la letra al tamaño de siempre.
+                    else -> CompositionLocalProvider(LocalDensity provides LocalReal.current) { Other(app) }
                 }
             }
-        }
+        } }
     }
 }
 private class Order { private var was: Screen? = null; fun go(p: Screen): Int { val a = was; was = p; return if (a == null || a == p) 0 else if (a.tab != null && p.tab != null) (if (p > a) 1 else -1) else if (p.tab == null) 1 else -1 } }
@@ -185,7 +179,10 @@ private val TAB_ICONS = mapOf(Screen.HOME to "home", Screen.CONSOLES to "pad", S
 
 @Composable private fun RowScope.Head(app: App) {
     val l = LocalLook.current; val d = app.device; val p = page(app)
-    if (p.tab != null) Modifier.weight(1f).let { Steady { Tabs(app, p, it) } } else Row(Modifier.weight(1f).padding(start = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    Melt(if (p.tab != null) null else p, Modifier.weight(1f), flat = true) { if (p.tab != null) Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+        Modifier.weight(1f).let { Steady { Tabs(app, p, it) } }
+        Box(Modifier.size(40.dp).spot(app, "search", 12.dp, 0.dp), Alignment.Center) { Icon("search", l.fg, 26.dp) }
+    } else Row(Modifier.fillMaxWidth().height(50.dp).padding(start = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         when (p) {
             Screen.GAME, Screen.LIBRARY, Screen.EMPTY, Screen.EMU, Screen.OPTIONS -> Toy(app.console.id, Modifier.size(52.dp, 39.dp), 2)
             Screen.SEARCH -> Icon(if (app.label == null) "search" else "list", l.fg, 24.dp); Screen.APP -> Icon("games", l.fg, 24.dp); Screen.COVER -> Icon("image", l.fg, 24.dp); Screen.VERSIONS -> Icon("cards", l.fg, 24.dp)
@@ -194,8 +191,7 @@ private val TAB_ICONS = mapOf(Screen.HOME to "home", Screen.CONSOLES to "pad", S
             else -> {}
         }
         T(titleOf(app, p, true), Modifier.weight(1f), 23.sp, FontWeight.Bold)
-    }
-    if (p.tab != null) Box(Modifier.size(40.dp).spot(app, "search", 12.dp, 0.dp), Alignment.Center) { Icon("search", l.fg, 26.dp) }
+    } }
     Row(Modifier.padding(start = 8.dp).height(40.dp).spot(app, "quick", 12.dp, 0.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
         if (d.airplane) Icon("plane", l.fg, 22.dp)
         WifiIcon(d.net, d.bars, d.online, l.fg, 27.dp)
@@ -203,19 +199,28 @@ private val TAB_ICONS = mapOf(Screen.HOME to "home", Screen.CONSOLES to "pad", S
     }
 }
 
-/** Las pestañas. Detrás de la que se ve hay una pieza que se desliza de una a otra. */
+/**
+ * Las pestañas. Detrás de la que se ve hay una pieza que se desliza de una a otra, y su dibujo se abre sitio a la vez que se cierra el de la que se deja.
+ * Cada una tiene su cuánto, de 0 a 1. Como todas siguen el mismo muelle, entre todas suman siempre 1 y la fila no cambia de ancho.
+ */
 @Composable private fun Tabs(app: App, p: Screen, m: Modifier) {
-    val l = LocalLook.current; val hue = LocalHue.current; val at = remember { mutableStateMapOf<Screen, Rect>() }
-    val to = at[p]; val x by animateFloatAsState(to?.left ?: 0f, tween(if (to == null) 0 else 200, easing = EASE), label = "pestaña"); val w by animateFloatAsState(to?.width ?: 0f, tween(200, easing = EASE), label = "ancho")
+    val l = LocalLook.current; val hue = LocalHue.current; val unit = LocalDensity.current; val open = with(unit) { 25.dp.toPx() }
+    val lit = Screen.tabs.map { t -> key(t) { chasing({ if (p == t) 1f else 0f }) } }
+    // Lo que mide cada una sin su dibujo.
+    val bare = remember { mutableStateListOf(*Array(Screen.tabs.size) { 0 }) }
+    fun before(i: Int): Int { var x = 0; for (j in 0 until i) x += bare[j]; return x }
     Row(m.offset(x = (-4).dp).drawBehind {
-        if (w > 0) Offset(x, (size.height - 38.dp.toPx()) / 2).let { o -> slab(l, o, Size(w, 38.dp.toPx()), 13.dp.toPx()) }
+        var x = 0f; var w = 0f; for (i in lit.indices) { val f = lit[i].value; x += f * before(i); w += f * (bare[i] + open) }
+        slab(l, Offset(x, (size.height - 38.dp.toPx()) / 2), Size(w, 38.dp.toPx()), 13.dp.toPx())
     }) {
-        Screen.tabs.forEach { t ->
-            val on = t == p
-            Row(Modifier.onGloballyPositioned { c -> val o = c.parentLayoutCoordinates?.localPositionOf(c, Offset.Zero) ?: Offset.Zero; Rect(o, Size(c.size.width.toFloat(), c.size.height.toFloat())).let { if (at[t] != it) at[t] = it } }
-                .height(38.dp).spot(app, "t:" + t.name, 13.dp, 0.dp).padding(start = if (on) 10.dp else 9.dp, end = if (on) 12.dp else 9.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                if (on) Icon(TAB_ICONS.getValue(t), mix(vivid(app.console.color).let { hue.value }, l.fg, .38f), 19.dp)
-                T(t.tab!!, size = 18.sp, w = if (on) FontWeight.Bold else FontWeight.Normal, c = if (on) l.fg else l.mut)
+        Screen.tabs.forEachIndexed { i, t ->
+            // El marco va directo a donde va a quedar la pestaña, sin esperar a que los dibujos terminen de abrirse.
+            val rest = remember(open) { { r: Rect -> var x = r.left; for (j in 0 until i) x -= (open * lit[j].value).roundToInt(); Rect(x, r.top, x + bare[i] + open, r.bottom) } }
+            // Se miden sin tope de ancho: con él, los textos se volverían a medir en cada imagen según se abre el dibujo de al lado.
+            Row(Modifier.layout { x, c -> val r = x.measure(Constraints(maxHeight = c.maxHeight)); val own = r.width - (open * lit[i].value).roundToInt(); if (bare[i] != own) bare[i] = own; layout(r.width, r.height) { r.place(0, 0) } }
+                .height(38.dp).spot(app, "t:" + t.name, 13.dp, 0.dp, rest = rest).padding(horizontal = 9.5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.layout { x, _ -> val r = x.measure(Constraints()); val f = lit[i].value; layout((open * f).roundToInt(), r.height) { if (f > .01f) r.placeWithLayer(0, 0) { alpha = f; scaleX = .6f + .4f * f; scaleY = scaleX } } }) { Icon(TAB_ICONS.getValue(t), { mix(hue.value, l.fg, .38f) }, 19.dp) }
+                T(t.tab!!, size = 18.sp, w = FontWeight.Medium, by = { mix(l.mut, l.fg, lit[i].value) })
             }
         }
     }
@@ -253,7 +258,7 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag
     }.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Hour()
         Middle(app, hints.size > 3, Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { hints.forEach { (k, t) -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Cap(k); Steady(hints.size > 3) { T(t, size = 17.sp, w = FontWeight.Bold) } } } }
+        Melt(hints, end = true, flat = true) { Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { hints.forEach { (k, t) -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Cap(k); Steady(hints.size > 3) { T(t, size = 17.sp, w = FontWeight.Bold) } } } } }
     }
 }
 
@@ -295,8 +300,8 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag
 
 @Composable private fun Notice(app: App, m: Modifier) {
     val l = LocalLook.current; var text by remember { mutableStateOf("") }; if (app.toast.isNotEmpty()) text = app.toast
-    val t by animateFloatAsState(if (app.toast.isEmpty()) 0f else 1f, tween(180), label = "aviso")
-    if (t > 0 || app.toast.isNotEmpty()) T(text, m.padding(horizontal = 24.dp).padding(bottom = 11.dp).graphicsLayer { alpha = t; translationY = (1 - t) * 16.dp.toPx() }.clip(RoundedCornerShape(22.dp)).background(l.fg).padding(22.dp, 9.dp), if (text.length > 60) 16.sp else 18.sp, FontWeight.Bold, if (l.option2) l.dark else l.bg, 2, TextAlign.Center)
+    val t = animateFloatAsState(if (app.toast.isEmpty()) 0f else 1f, GLIDE, label = "aviso"); val there by remember { derivedStateOf { t.value > 0 || app.toast.isNotEmpty() } }
+    if (there) T(text, m.padding(horizontal = 24.dp).padding(bottom = 11.dp).graphicsLayer { alpha = t.value; translationY = (1 - t.value) * 16.dp.toPx() }.clip(RoundedCornerShape(22.dp)).background(l.fg).padding(22.dp, 9.dp), if (text.length > 60) 16.sp else 18.sp, FontWeight.Bold, if (l.option2) l.dark else l.bg, 2, TextAlign.Center)
 }
 
 // ---- El marco de lo elegido ----
@@ -310,13 +315,17 @@ internal val LocalZone = staticCompositionLocalOf<Zone?> { null }
  * y al moverse solo se vuelve a dibujar el marco.
  */
 internal class Ring {
-    class Spot(val owner: Any, val at: LayoutCoordinates, val zone: Zone?, val r: Dp, val gap: Dp, val white: Boolean)
-    /** [box] es el marco y [r], lo redondo de sus esquinas. */
-    class Place(val id: String, val box: Rect, val r: Dp, val white: Boolean)
+    /** [rest]: si la cosa se está moviendo, dónde va a acabar. */
+    class Spot(val owner: Any, val at: LayoutCoordinates, val zone: Zone?, val r: Dp, val gap: Dp, val white: Boolean, val rest: ((Rect) -> Rect)?)
+    /** [box] es el marco y [r], lo redondo de sus esquinas. [where] es la pantalla en la que está. */
+    class Place(val id: String, val box: Rect, val r: Dp, val white: Boolean, val where: Screen) {
+        /** Se llega deslizándose desde [o]: están en la misma pantalla, o los dos arriba, que no cambia de una a otra. */
+        fun near(o: Place) = where == o.where || onTop(id) && onTop(o.id) && where != Screen.QUICK && o.where != Screen.QUICK
+    }
     val spots = HashMap<String, Spot>()
     var target by mutableStateOf<Place?>(null)
     /** Falso si lo que se busca no está puesto en la pantalla. */
-    fun look(id: String, unit: Density): Boolean {
+    fun look(id: String, unit: Density, where: Screen): Boolean {
         val s = spots[id]; if (s == null || !s.at.isAttached) return false
         val z = s.zone; val inside = z?.inside; val outside = z?.outside
         val o = if (inside == null || outside == null || !inside.isAttached || !outside.isAttached) s.at.positionInRoot() else outside.positionInRoot() + inside.localPositionOf(s.at, Offset.Zero)
@@ -324,55 +333,65 @@ internal class Ring {
         val all = s.at.positionInRoot().let { Rect(it, Size(s.at.size.width.toFloat(), s.at.size.height.toFloat())) }; val seen = s.at.boundsInRoot()
         if (target != null && (seen.width < 1 || seen.height < 1)) return true
         val x = o.x + push(all.left, all.right, seen.left, seen.right); val y = o.y + push(all.top, all.bottom, seen.top, seen.bottom); val g = with(unit) { s.gap.toPx() }
-        target = Place(id, Rect(x - g, y - g, x + s.at.size.width + g, y + s.at.size.height + g), s.r + s.gap, s.white); return true
+        val box = Rect(x, y, x + s.at.size.width, y + s.at.size.height).let { s.rest?.invoke(it) ?: it }.inflate(g)
+        if (target.let { it == null || it.id != id || it.box != box || it.where != where }) target = Place(id, box, s.r + s.gap, s.white, where)
+        return true
     }
 }
 internal val LocalRing = staticCompositionLocalOf<Ring> { error("sin marco") }
 private fun App.ringed() = if (screen == Screen.QUICK) "q/$sel" else sel
+private fun App.where() = if (screen == Screen.QUICK) Screen.QUICK else page(this)
 
 /** Algo que se puede elegir: con los botones, y entonces lleva el marco, o tocándolo. [gap] es lo que se separa el marco. */
-@Composable internal fun Modifier.spot(app: App, id: String, r: Dp = 12.dp, gap: Dp = 4.dp, white: Boolean = false, quick: Boolean = false, tap: Boolean = true): Modifier {
+@Composable internal fun Modifier.spot(app: App, id: String, r: Dp = 12.dp, gap: Dp = 4.dp, white: Boolean = false, quick: Boolean = false, tap: Boolean = true, rest: ((Rect) -> Rect)? = null): Modifier {
     val ring = LocalRing.current; val zone = LocalZone.current; val unit = LocalDensity.current; val me = remember { Any() }; val k = if (quick) "q/$id" else id
     DisposableEffect(ring, k) { onDispose { if (ring.spots[k]?.owner === me) { ring.spots.remove(k); if (ring.target?.id == k && app.ringed() == k) ring.target = null } } }
-    return onGloballyPositioned { ring.spots[k] = Ring.Spot(me, it, zone, r, gap, white); if (app.ringed() == k) ring.look(k, unit) }.then(if (tap) Modifier.tap(app, id) else Modifier)
+    return onGloballyPositioned { ring.spots[k] = Ring.Spot(me, it, zone, r, gap, white, rest); if (app.ringed() == k) ring.look(k, unit, app.where()) }.then(if (tap) Modifier.tap(app, id) else Modifier)
 }
 @Composable internal fun Modifier.tap(app: App, id: String) = clickable(null, null) { app.select(id); app.activate(id) }
 
 @Composable private fun RingLayer(app: App) {
     val ring = LocalRing.current; val l = LocalLook.current; val hue = LocalHue.current; val unit = LocalDensity.current
-    val box = remember { Animatable(Rect.Zero, Rect.VectorConverter) }; val r = remember { mutableStateOf(0.dp) }; val white = remember { mutableStateOf(false) }; val on = remember { mutableStateOf(false) }
+    val box = remember { Animatable(Rect.Zero, RECT) }; val r = remember { Animatable(0f) }; val seen = remember { Animatable(0f) }; var white by remember { mutableStateOf(false) }
+    // El de antes, que se apaga donde estaba cuando el nuevo sale en otra pantalla.
+    var old by remember { mutableStateOf(Rect.Zero) }; val going = remember { Animatable(0f) }
     val from = remember { arrayOf<Screen?>(null) }
     LaunchedEffect(app.ringed()) {
         val here = from[0] == app.screen; from[0] = app.screen
         // En la misma pantalla, lo que falta es que la lista llegue hasta ahí: mientras, el marco espera donde está.
-        if (!ring.look(app.ringed(), unit)) { if (here) delay(150); if (!here || !ring.look(app.ringed(), unit)) ring.target = null }
+        if (!ring.look(app.ringed(), unit, app.where())) { if (here) delay(150); if (!here || !ring.look(app.ringed(), unit, app.where())) ring.target = null }
     }
-    LaunchedEffect(Unit) { var last = false; snapshotFlow { ring.target }.collectLatest { t ->
-        if (t == null) { on.value = false; return@collectLatest }
-        r.value = t.r; white.value = t.white
-        // Entre la pantalla y el panel rápido no se desliza: son cosas distintas.
-        val same = last == t.id.startsWith("q/"); last = t.id.startsWith("q/")
-        if (on.value && same) box.animateTo(t.box, tween(110, easing = EASE)) else { box.snapTo(t.box); on.value = true }
+    LaunchedEffect(unit) { var last: Ring.Place? = null; snapshotFlow { ring.target }.collect { t ->
+        if (t == null) { launch { seen.animateTo(0f, tween(90)) }; return@collect }
+        val was = last; last = t; white = t.white; val round = with(unit) { t.r.toPx() }
+        // Dentro de una pantalla se desliza. A otra, o al panel rápido, no cruza por en medio: se apaga aquí y se cierra sobre lo nuevo allí.
+        if (was != null && t.near(was) && seen.value > 0) { launch { box.animateTo(t.box, GLIDE_BOX) }; launch { r.animateTo(round, GLIDE_PX) }; if (seen.targetValue < 1) launch { seen.animateTo(1f, tween(90)) } }
+        else {
+            if (seen.value > 0) { old = box.value; launch { going.snapTo(seen.value); going.animateTo(0f, tween(110)) } }
+            seen.snapTo(0f); box.snapTo(t.box.inflate(with(unit) { 9.dp.toPx() })); r.snapTo(round)
+            launch { seen.animateTo(1f, tween(130)) }; launch { box.animateTo(t.box, GLIDE_BOX) }
+        }
     } }
     // Contra un borde da un golpecito.
     val hit = remember { Animatable(0f) }; val side = app.bump
     LaunchedEffect(side) { if (side != null) { hit.snapTo(0f); hit.animateTo(1f, tween(60)); hit.animateTo(0f, tween(90)) } }
     var origin by remember { mutableStateOf(Offset.Zero) }
     // La capa mide solo lo que el marco: al moverse, Android vuelve a pintar ese trozo y no la pantalla entera.
-    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) { Canvas(Modifier.layout { m, _ ->
-        val b = box.value; val g = 12.dp.roundToPx(); val p = m.measure(Constraints.fixed(b.width.roundToInt() + 2 * g, b.height.roundToInt() + 2 * g))
-        layout(0, 0) { p.placeWithLayer((b.left - origin.x).roundToInt() - g, (b.top - origin.y).roundToInt() - g) {
-            val h = hit.value * 5.dp.toPx(); translationX = when (side?.what) { "LEFT" -> -h; "RIGHT" -> h; else -> 0f }; translationY = when (side?.what) { "UP" -> -h; "DOWN" -> h; else -> 0f }
+    @Composable fun hoop(at: () -> Rect, much: () -> Float) = Canvas(Modifier.layout { m, _ ->
+        val b = at(); val g = 12.dp.roundToPx(); val p = m.measure(Constraints.fixed(b.width.roundToInt() + 2 * g, b.height.roundToInt() + 2 * g))
+        layout(0, 0) { if (much() > 0) p.placeWithLayer(0, 0) {
+            val h = hit.value * 5.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = much()
+            translationX = b.left - origin.x - g + when (side?.what) { "LEFT" -> -h; "RIGHT" -> h; else -> 0f }; translationY = b.top - origin.y - g + when (side?.what) { "UP" -> -h; "DOWN" -> h; else -> 0f }
         } }
     }) {
-        if (!on.value || app.roll != null) return@Canvas
-        val g = 12.dp.toPx(); val b = Size(size.width - 2 * g, size.height - 2 * g); val o = Offset(g, g); val c = if (l.sharp) l.mark else if (white.value) Color.White else l.fg; val k = (if (l.sharp) 5 else 3.5f).toFloat() * 1.dp.toPx()
+        if (app.roll != null) return@Canvas
+        val g = 12.dp.toPx(); val b = Size(size.width - 2 * g, size.height - 2 * g); val o = Offset(g, g); val c = if (l.sharp) l.mark else if (white) Color.White else l.fg; val k = (if (l.sharp) 5 else 3.5f).toFloat() * 1.dp.toPx()
         // El resplandor son unas cuantas rayas cada vez más leves: difuminar de verdad gastaría mucho.
-        for (i in 1..4) { val g = i * 2.4.dp.toPx(); drawRoundRect(hue.value.copy(alpha = .3f / i), Offset(o.x - g + k / 2, o.y - g + k / 2), Size(b.width + 2 * g - k, b.height + 2 * g - k), CornerRadius(r.value.toPx() + g), Stroke(2.6.dp.toPx())) }
-        drawRoundRect(c, Offset(o.x + k / 2, o.y + k / 2), Size(b.width - k, b.height - k), CornerRadius(r.value.toPx() - k / 2), Stroke(k))
-    } }
+        for (i in 1..4) { val g = i * 2.4.dp.toPx(); drawRoundRect(hue.value.copy(alpha = .3f / i), Offset(o.x - g + k / 2, o.y - g + k / 2), Size(b.width + 2 * g - k, b.height + 2 * g - k), CornerRadius(r.value + g), Stroke(2.6.dp.toPx())) }
+        drawRoundRect(c, Offset(o.x + k / 2, o.y + k / 2), Size(b.width - k, b.height - k), CornerRadius(r.value - k / 2), Stroke(k))
+    }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) { hoop({ old }, { going.value }); hoop({ box.value }, { seen.value }) }
 }
-private val Rect.Companion.VectorConverter get() = RECT
 private val RECT = androidx.compose.animation.core.TwoWayConverter<Rect, AnimationVector4D>({ AnimationVector4D(it.left, it.top, it.right, it.bottom) }, { Rect(it.v1, it.v2, it.v3, it.v4) })
 
 // ---- Piezas ----
@@ -386,27 +405,39 @@ private val RECT = androidx.compose.animation.core.TwoWayConverter<Rect, Animati
 @Composable internal fun Toy(id: String, m: Modifier, cut: Int = 1, align: Alignment = Alignment.Center, shade: Float = .4f) {
     val ctx = LocalContext.current
     var p by remember(id, cut) { mutableStateOf(Photos.cached(id, cut)) }
-    LaunchedEffect(id, cut) { if (p == null) p = Photos.load(ctx, id, cut) }
+    val late = arriving(id to cut, p != null); LaunchedEffect(id, cut) { if (p == null) p = Photos.load(ctx, id, cut) }
     Canvas(m) {
-        val x = p ?: return@Canvas; val q = minOf(size.width / x.width, size.height / x.height); val s = IntSize((x.width * q).roundToInt(), (x.height * q).roundToInt())
+        val x = p ?: return@Canvas; val v = late?.value ?: 1f; val q = minOf(size.width / x.width, size.height / x.height); val s = IntSize((x.width * q).roundToInt(), (x.height * q).roundToInt())
         val o = align.align(s, IntSize(size.width.toInt(), size.height.toInt()), layoutDirection)
-        if (shade > 0) drawImage(x, dstOffset = IntOffset(o.x, o.y + (size.height * .03f).coerceAtLeast(1f).roundToInt()), dstSize = s, alpha = shade, colorFilter = ColorFilter.tint(Color.Black), filterQuality = FilterQuality.Low)
-        drawImage(x, dstOffset = o, dstSize = s, filterQuality = FilterQuality.Medium)
+        if (shade > 0) drawImage(x, dstOffset = IntOffset(o.x, o.y + (size.height * .03f).coerceAtLeast(1f).roundToInt()), dstSize = s, alpha = shade * v, colorFilter = ColorFilter.tint(Color.Black), filterQuality = FilterQuality.Low)
+        drawImage(x, dstOffset = o, dstSize = s, alpha = v, filterQuality = FilterQuality.Medium)
     }
 }
 
-/** El panel de color: una pieza del plástico de esa consola o marca, con sus relieves y los cantos a la luz. */
-@Composable internal fun Shell(id: String, m: Modifier = Modifier, r: Dp = 24.dp, c: () -> Color = LocalHue.current::value, under: DrawScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
-    var size by remember { mutableStateOf(IntSize.Zero) }; var relief by remember { mutableStateOf<Pair<String, ImageBitmap>?>(null) }
+/**
+ * El panel de color: una pieza del plástico de esa consola o marca, con sus relieves y los cantos a la luz.
+ * Lo que lleva dentro se funde con lo siguiente cuando cambia [k]; el plástico no, que ya cambia de color poco a poco.
+ * [next] son los que pueden venir después: sus relieves se dejan dibujados.
+ */
+@Composable internal fun Shell(id: String, m: Modifier = Modifier, r: Dp = 24.dp, k: Any = id, next: List<String> = emptyList(), move: (Density.() -> Offset)? = null, away: Density.() -> Offset = { Offset.Zero }, c: () -> Color = LocalHue.current::value, under: DrawScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
+    var size by remember { mutableStateOf(IntSize.Zero) }; val w = minOf(size.width, 900); val h = if (w > 0) size.height * w / size.width else 0
+    var relief by remember(id, w, h) { mutableStateOf(Reliefs.cached(id, w, h)) }; val late = arriving(Triple(id, w, h), relief != null)
     var rim by remember { mutableStateOf<ImageBitmap?>(null) }; val unit = LocalDensity.current; val look = LocalLook.current
-    LaunchedEffect(id, size) { if (size.width > 0) { val w = minOf(size.width, 900); relief = id to Reliefs.load(id, w, size.height * w / size.width) } }
+    LaunchedEffect(id, w, h) { if (w > 0 && relief == null) relief = Reliefs.load(id, w, h) }
+    LaunchedEffect(next, w, h) { if (w > 0) { delay(260); next.forEach { Reliefs.load(it, w, h) } } }
     LaunchedEffect(size) { if (size.width > 0) rim = with(unit) { Reliefs.rim(size.width, size.height, r.toPx(), 1.dp.toPx()) } }
     Box(m.onSizeChanged { size = it }.clip(RoundedCornerShape(r)).drawBehind {
         val x = c(); drawRect(Brush.verticalGradient(0f to edge(x, Color.White, .1f), .42f to x, 1f to edge(x, Color.Black, .48f)))
-        under(); relief?.let { (of, b) -> if (of == id) drawImage(b, dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.Low) }
-        if (look.sharp) drawRect(look.shade)
-    }.drawWithContent { drawContent(); rim?.let { drawImage(it) } }, content = content)
+    }.drawWithContent { drawContent(); rim?.let { drawImage(it) } }, propagateMinConstraints = true) {
+        Melt(k, move = move, away = away) { Box(Modifier.drawBehind {
+            under(); relief?.let { drawImage(it, dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), alpha = late?.value ?: 1f, filterQuality = FilterQuality.Low) }
+            if (look.sharp) drawRect(look.shade)
+        }, content = content) }
+    }
 }
+
+/** La carátula borrosa de un juego, para el fondo de un panel. Si se está leyendo, sale poco a poco. */
+@Composable internal fun hazy(g: Game, a: Art?, dim: Float, much: Float = 1f): DrawScope.() -> Unit { val late = arriving(g.uri, a != null); return { if (a != null) haze(a, dim, much * (late?.value ?: 1f)) } }
 
 /** Una carátula muy borrosa que llena el fondo. */
 internal fun DrawScope.haze(a: Art, dim: Float, alpha: Float = 1f) {
@@ -427,7 +458,9 @@ private val BLACK = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLA
  * [filled] es cuánto se ha descargado: la carátula va cogiendo color de abajo arriba.
  */
 @Composable internal fun Case(app: App, g: Game, h: Dp, w: Dp, m: Modifier = Modifier, cut: Int = 2, deep: Boolean = false, on: () -> Boolean = { false }, filled: (() -> Float)? = null) {
-    val c = consoleOf(g); val a = art(app, g, cut); val band = FACTS[c.id]?.band
+    val c = consoleOf(g); val a = art(app, g, cut); val band = FACTS[c.id]?.band; val late = arriving(g.uri, a != null)
+    // Si la carátula está en la consola y solo falta leerla, no da tiempo a leer el título: ponerlo sería un parpadeo.
+    val soon = a == null && app.covers.version(app.covers.key(g)) != null
     // Las de disco llevan a la izquierda la bisagra de plástico.
     val hinge = if (a != null && (c.id == "ps1" || c.id == "dc")) .06f else 0f
     val ratio = (a?.ratio?.coerceIn(.5f, 1.9f) ?: c.ratio) + hinge; val ch = minOf(h, w / ratio); val shape = if (deep) RoundedCornerShape(4.dp, 7.dp, 7.dp, 4.dp) else RoundedCornerShape(3.dp, 5.dp, 5.dp, 3.dp)
@@ -443,20 +476,21 @@ private val BLACK = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLA
         val shine = Brush.linearGradient(0f to Color(0x4DFFFFFF), .22f to Color(0x12FFFFFF), .4f to Color(0x00FFFFFF), .82f to Color(0x00000000), 1f to Color(0x33000000), start = mid - Offset(dx * n, dy * n), end = mid + Offset(dx * n, dy * n))
         val base = Brush.linearGradient(listOf(Color(c.color), Color(c.dark)))
         onDrawWithContent {
+            val much = late?.value ?: 1f; if (a == null || much < 1) { drawRect(base); if (band != null && !soon && a == null) strip(band, c.short) }
             if (a != null) {
                 if (left > 0) drawRect(Color(if (c.id == "dc") 0xFFC65A1C else 0xFF15161A), size = Size(left, s.height))
-                fun cover(f: ColorFilter?) = drawImage(a.full, dstOffset = IntOffset(left.toInt(), 0), dstSize = IntSize((s.width - left.toInt()).roundToInt() + 1, s.height.roundToInt() + 1), colorFilter = f, filterQuality = FilterQuality.Medium)
+                fun cover(f: ColorFilter?) = drawImage(a.full, dstOffset = IntOffset(left.toInt(), 0), dstSize = IntSize((s.width - left.toInt()).roundToInt() + 1, s.height.roundToInt() + 1), alpha = much, colorFilter = f, filterQuality = FilterQuality.Medium)
                 if (filled == null) cover(if (!remote) null else if (on()) NEAR else FAR) else {
                     val v = filled(); if (v < 1) cover(GREY)
                     if (v >= 1) cover(null) else if (v > 0) { val y = s.height * (1 - v); clipRect(top = y) { cover(null) }; drawRect(Color(0xFF6FE08E), Offset(0f, y - 1.5f * k), Size(s.width, 3 * k)) }
                 }
-            } else { drawRect(base); if (band != null) strip(band, c.short) }
+            }
             drawContent()
             drawRect(shine); if (left > 0) drawRect(Color(0x66000000), Offset(left - k, 0f), Size(k, s.height))
             val rim = Color(0x59FFFFFF); drawRect(rim, size = Size(s.width, k)); drawRect(rim, size = Size(k, s.height)); drawRect(Color(0x59000000), Offset(0f, s.height - k), Size(s.width, k)); drawRect(Color(0x59000000), Offset(s.width - k, 0f), Size(k, s.height))
         }
     }) {
-        if (a == null && ch > 50.dp) {
+        if (a == null && !soon && ch > 50.dp) {
             Wall(CONSOLES.indexOf(c), Modifier.fillMaxSize())
             val b = if (band == null) 0.dp else ch * band.size
             T(g.title, Modifier.align(Alignment.Center).padding(start = if (band?.side == 'l') b else 0.dp, end = if (band?.side == 'r') b else 0.dp, top = if (band?.side == 't') b else 0.dp).padding(4.dp), (ch.value * .125f).coerceIn(10f, 26f).sp, FontWeight.Black, Color.White, if (remote && ch < 120.dp) 3 else 4, TextAlign.Center)
