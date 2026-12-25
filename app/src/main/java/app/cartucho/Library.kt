@@ -129,6 +129,12 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
             val near = Near(cr, game); return sheetFiles(n, cr.openInputStream(game)!!.bufferedReader().use { it.readText() }).mapNotNull { near.find(near.start, it)?.first }
         }
 
+        /** Los discos que nombra una lista .m3u, con su nombre; ninguno si el juego no es una lista. */
+        fun listed(cr: ContentResolver, game: Uri): List<Pair<String, Uri>> {
+            val n = DC.getDocumentId(game).substringAfterLast('/'); if (!n.endsWith(".m3u", true)) return emptyList()
+            val near = Near(cr, game); return sheetFiles(n, cr.openInputStream(game)!!.bufferedReader().use { it.readText() }).mapNotNull { x -> near.find(near.start, x)?.let { baseName(x) to it.first } }
+        }
+
         /** Lo que falla en un juego de varios archivos: los que nombra y no están ([gone]), y los que están pero no llevan nada ([hollow]), también si es el que nombra a los demás. */
         class Lost(val gone: List<String>, val hollow: List<String>)
         /** Lo mira todo, también los discos de una lista. */
@@ -148,8 +154,8 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
         fun bios(cr: ContentResolver, game: Uri, want: (String) -> Boolean): List<Triple<String, Uri, Long>> {
             val dir = children(cr, game, DC.getTreeDocumentId(game)).find { it.dir && it.name.equals("BIOS", true) } ?: return emptyList()
             val all = children(cr, game, dir.id)
-            // Algunas colecciones guardan las de Arcade, Dreamcast o PS2 en una subcarpeta.
-            val more = all.filter { it.dir && it.name.lowercase() in setOf("fbneo", "dc", "naomi", "ps2", "pcsx2") }.flatMap { children(cr, game, it.id) }
+            // Algunas colecciones guardan las de Arcade, Dreamcast, PS2 o Neo Geo CD en una subcarpeta.
+            val more = all.filter { it.dir && it.name.lowercase() in setOf("fbneo", "dc", "naomi", "ps2", "pcsx2", "neocd") }.flatMap { children(cr, game, it.id) }
             return (all + more).filter { !it.dir && want(it.name) }.map { Triple(it.name, DC.buildDocumentUriUsingTree(game, it.id), it.size) }
         }
     }

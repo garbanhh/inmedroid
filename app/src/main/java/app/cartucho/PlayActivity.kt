@@ -94,6 +94,8 @@ class PlayActivity : ComponentActivity() {
     /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
     private var busy = 0
     private var waiting = false
+    /** Los discos del juego, si el emulador no sabe cambiarlos y solo se le puede dar uno. */
+    private var sides = emptyList<Pair<String, Uri>>()
     private var state: ByteArray? = null
     private var shot: Bitmap? = null
     private var sram: ByteArray? = null
@@ -119,7 +121,10 @@ class PlayActivity : ComponentActivity() {
         if (!available(core)) return fail(noEmulator(console))
         lifecycleScope.launch {
             try {
-                val g = withContext(Dispatchers.IO) { Loader(this@PlayActivity, console, core, Uri.parse(intent.getStringExtra("uri")), file, (intent.getStringArrayExtra("names").orEmpty() zip intent.getStringArrayExtra("discs").orEmpty().map(Uri::parse))) { progress = it }.load() }
+                val uri = Uri.parse(intent.getStringExtra("uri")); val all = intent.getStringArrayExtra("names").orEmpty() zip intent.getStringArrayExtra("discs").orEmpty().map(Uri::parse)
+                if (core.one) sides = all.ifEmpty { withContext(Dispatchers.IO) { Library.listed(contentResolver, uri) } }
+                if (sides.size > 1) { discs = sides.size; inserted = prefs.getInt(discKey("auto"), 0).coerceIn(sides.indices) }
+                val g = withContext(Dispatchers.IO) { (sides.getOrNull(inserted)?.let { (n, u) -> Loader(this@PlayActivity, console, core, u, n, called = sides[0].first) { progress = it } } ?: Loader(this@PlayActivity, console, core, uri, file, all) { progress = it }).load() }
                 progress = null; loaded = g; if (!testing || prepare()) start(g)
             } catch (e: Problem) { fail(e.message!!, e is NoBios) } catch (e: Exception) { android.util.Log.e("Cartucho", "carga", e); fail("No se puede leer el juego. ¿Está puesta la tarjeta?") }
         }
@@ -162,7 +167,7 @@ class PlayActivity : ComponentActivity() {
     private var peek = 0
 
     private fun tune() {
-        swap = app("swap") == "yes"; shoulders = app("shoulders") == "yes"; both = app("left") == "both"
+        swap = app("swap") == "yes"; shoulders = app("shoulders") == "yes"; both = app("left") == "both" || app("pad") == "Saturn Pad"
         turbo = TURBO[app("turbo")] ?: 0; dead = (app("dead")?.toInt() ?: 0) / 100f; force = (app("force")?.toInt() ?: 100) / 100f
         aim = app("right")?.let(Right::valueOf) ?: core.right[0]
         shakes = app("rumble") == "yes"
@@ -427,13 +432,13 @@ class PlayActivity : ComponentActivity() {
         if (!Puente.ready()) android.util.Log.w("Cartucho", "puente")
         val v = GLRetroView(this, data); game = v
         owner.reg.addObserver(v)
-        lifecycleScope.launch { v.getGLRetroErrors().collect { code -> if (game === v) { android.util.Log.e("Cartucho", "error $code"); if (core !== main) prefs.edit { remove(altKey) }; if (error.isEmpty()) fail(explain(code), code != GLRetroView.ERROR_LOAD_LIBRARY && code != GLRetroView.ERROR_GL_NOT_COMPATIBLE && (console.id == "arcade" || noDisk())) } } }
+        lifecycleScope.launch { v.getGLRetroErrors().collect { code -> if (game === v) { android.util.Log.e("Cartucho", "error $code"); if (core !== main) prefs.edit { remove(altKey) }; if (error.isEmpty()) fail(explain(code), code != GLRetroView.ERROR_LOAD_LIBRARY && code != GLRetroView.ERROR_GL_NOT_COMPATIBLE && (console.id == "arcade" || console.id == "naomi" || noDisk() || noZone())) } } }
         if (core.rumble) lifecycleScope.launch { v.getRumbleEvents().collect { if (game === v && it.port == 0) shake(maxOf(it.strengthWeak, it.strengthStrong)) } }
         lifecycleScope.launch { v.getGLRetroEvents().collect { if (game === v && it is GLRetroView.GLRetroEvents.FrameRendered) frame() } }
         root.addView(v, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER)); stretch()
         owner.reg.currentState = Lifecycle.State.CREATED
         // El núcleo ya está cargado, pero aún no ha abierto el juego: es el momento de tender el puente.
-        if (core.link && !Puente.attach(core.lib + ".so", g.links)) return fail("${console.emulator} no puede leer el juego en esta consola. Prueba a actualizarlo en Ajustes → Emuladores.")
+        if (core.link && !Puente.attach(core.lib + ".so", g.links, core.old)) return fail("${console.emulator} no puede leer el juego en esta consola. Prueba a actualizarlo en Ajustes → Emuladores.")
         run()
         if (app("sound") == "no" || testing) v.audioEnabled = false
     }
@@ -447,8 +452,10 @@ class PlayActivity : ComponentActivity() {
         console.id == "arcade" -> "A este juego le falta algún archivo. Los de Arcade tienen que ser de la versión de FinalBurn Neo, y algunos necesitan en la misma carpeta el juego original del que salen. Los de Neo Geo piden una BIOS, neogeo.zip: si es lo que falta, puedes ponerla aquí."
         console.id == "naomi" -> "Flycast no reconoce este juego. Tiene que llamarse como en MAME, y algunos necesitan en la misma carpeta el original del que salen o la BIOS de la máquina: naomi.zip o awbios.zip. Si es lo que falta, puedes ponerla aquí."
         noDisk() -> "Los juegos de disco de Famicom necesitan la BIOS de la consola: el archivo disksys.rom. Elígelo y se coloca solo en su sitio. Solo hay que hacerlo una vez."
+        noZone() -> "Cada juego de Mega-CD pide la BIOS de su zona, y puede que no tengas la de este. Falta ${lackingZones(system(this))}. Si es lo que pasa, puedes ponerla aquí."
         else -> "${console.emulator} no reconoce este archivo. Puede estar incompleto o dañado."
     }
+    private fun noZone() = console.id == "mcd" && lackingZones(system(this)).isNotEmpty()
 
     /** El juego solo corre con la pantalla delante y sin el menú abierto. */
     private fun run() {
@@ -473,9 +480,9 @@ class PlayActivity : ComponentActivity() {
         if (auto.isNotEmpty() && frames % 3 == 0) { autoOn = !autoOn; auto.forEach { (p, k) -> send(k, autoOn, p, 1) } }
         if (recipe.steps.isNotEmpty() && !testing) watch()
         if (frames == WARM) {
-            discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0)
+            if (sides.isEmpty()) { discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0) }
             if (testing) insert(prefs.getInt(discKey("auto"), inserted)).also { settled { lifecycleScope.launch { runCatching { withContext(Dispatchers.IO) { readState(File("$base.auto")) } }.onSuccess { test(it) }.onFailure { tuneBack() } } } }
-            else { if (began == 0L) { began = System.currentTimeMillis(); mark("jugando") }; resumeAuto() }
+            else { if (began == 0L) { began = System.currentTimeMillis(); mark("jugando") }; resumeAuto(); prefs.getString("nota", null)?.let { t -> prefs.edit { remove("nota") }; say(t, 6000) } }
         }
         if (testing || tune != null) return
         if (clock.tick(android.os.SystemClock.elapsedRealtime())) disk.execute(::jot)
@@ -517,7 +524,25 @@ class PlayActivity : ComponentActivity() {
 
     private fun discKey(n: String) = "disc_${console.id}/${base.name}.$n"
     private fun keepDisc(n: String) { if (discs > 1) prefs.edit(commit = true) { putInt(discKey(n), inserted) } }
-    private fun insert(i: Int) { if (discs > 1 && i != inserted && i in 0 until discs) { game?.changeDisk(i); inserted = i; if (console.id == "gc") busy = frames + SPIN } }
+    private fun insert(i: Int) { if (discs > 1 && sides.isEmpty() && i != inserted && i in 0 until discs) { game?.changeDisk(i); inserted = i; if (console.id == "gc") busy = frames + SPIN } }
+    /**
+     * Pone otro disco con los emuladores que no saben cambiarlo: abre el juego otra vez con él. Con [from] sigue en esa partida.
+     * Si no, empieza de nuevo, y es el juego quien encuentra lo que se guardó desde dentro de él; la partida de ahora se deja en un hueco.
+     */
+    private fun turn(i: Int, from: File? = null) {
+        if (leaving) return
+        val auto = File("$base.auto"); val s = state; leaving = true
+        fun done(e: Throwable?) {
+            leaving = false; if (e != null) return say(unsaved(e), 5000)
+            if (from == null) {
+                if (s != null) keepDisc("auto"); val free = if (auto.exists()) aside(auto) else null
+                prefs.edit(commit = true) { putString("nota", "Disco ${i + 1} puesto. El juego empieza de nuevo" + if (free == null) "" else ", y lo de antes está en el hueco $free") }
+            }
+            inserted = i; again = true; kept = true; finish()
+        }
+        if (from != null) disk.execute { val e = runCatching { writeState(auto, readState(from)) }.exceptionOrNull(); runOnUiThread { done(e) } }
+        else if (s != null) store(auto, s, ::done) else done(null)
+    }
     /** Dolphin mete el disco un segundo de juego después de pedírselo. Si en ese momento se carga una partida, se queda sin ninguno. */
     private fun settled(f: () -> Unit) {
         if (frames >= busy) return f()
@@ -571,6 +596,7 @@ class PlayActivity : ComponentActivity() {
     private fun loadSlot() {
         val f = slotFile(slot); if (!f.exists()) return say("El hueco $slot está vacío")
         settleDisk(); val d = prefs.getInt(discKey("$slot"), inserted)
+        if (sides.size > 1 && d != inserted && d in sides.indices) return turn(d, f)
         playing {
             insert(d); settled { say(if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) "Partida cargada" else "No se ha podido cargar esta partida") }
         }
@@ -598,7 +624,7 @@ class PlayActivity : ComponentActivity() {
         "bios" -> pickBios()
         "save" -> saveSlot()
         "load" -> loadSlot()
-        "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else { val i = disc; playing { insert(i); say("Disco ${i + 1} puesto") } }
+        "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else if (sides.size > 1) turn(disc) else { val i = disc; playing { insert(i); say("Disco ${i + 1} puesto") } }
         "reset" -> if (news().isNotEmpty()) { again = true; scratch = true; exit() } else { menu = false; run(); game?.reset(); say("Empieza desde el principio") }
         "exit" -> exit()
         "tune" -> { tune = Tune.Ask; sel = 0 }

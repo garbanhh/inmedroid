@@ -67,4 +67,11 @@ class PlaysTest {
         // Nunca se cambia el orden: lo que era más pequeño lo sigue siendo.
         var last = 0f; for (s in 8..40) grown(s.toFloat(), GROWTH_RICH).let { assertTrue(it > last); last = it }
     }
+
+    @Test fun losNombresEnFilaNoSeTocan() {
+        // Si caben, se quedan como estaban; si dos vecinos largos se tocarían, encogen todos lo mismo.
+        assertEquals(16f, fitting(16f, 75f, listOf(listOf("NES", "GB", "SNES", "Virtual Boy"))))
+        val s = fitting(16f, 75f, listOf(listOf("SG-1000", "M. System", "Mega Drive", "Game Gear"), listOf("Mega-CD", "32X"))); assertTrue(s < 16f && s > 12f)
+        assertEquals(16f, fitting(16f, 75f, listOf(listOf("Un nombre muy largo y solo")))); assertEquals(16f, fitting(16f, 75f, emptyList()))
+    }
 }

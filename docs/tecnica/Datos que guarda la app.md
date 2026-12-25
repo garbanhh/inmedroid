@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Cada archivo que crea la app, dónde y si entra en las copias de seguridad"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Datos que guarda la app
 
@@ -20,7 +20,7 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Los archivos que ha empezado a escribir en la carpeta de juegos y no ha acabado | `files/a-medias.txt` | No |
 | Lo que se está recuperando de una copia de seguridad. Se borra al acabar: [[D55 Recuperar es todo o nada]] | `files/recuperando/` | No |
 | Las pruebas de «Optimizar» que van hechas. Se borra al acabar | `files/pruebas.txt` | No |
-| Partidas guardadas, y el nombre que se puso en Satellaview (`snes/Satellaview.comun`) | `files/saves/` | Las que quepan |
+| Partidas guardadas, el nombre que se puso en Satellaview (`snes/Satellaview.comun`) y la memoria de Saturn (`sat/yabasanshiro/backup.bin`), que es una para todos sus juegos | `files/saves/` | Las que quepan |
 | Emuladores, el código para saber si se han dañado (`.crc`) y la versión anterior de cada uno (`.antes`) | `files/cores/` | No |
 | Carátulas, listas y «no encontradas» | `no_backup/caratulas/` | No |
 | Clave, grupo y temas de Telegram; y de las descargas, las que esperan, si están en pausa y por dónde iban, y las que fallaron con su causa | `no_backup/telegram/conexion.json` | No |

@@ -16,6 +16,16 @@ class TitlesTest {
         assertFalse(Marks.learn(many("PAGINA.es")))
         listOf("Uno (USA) - Pagina.es.zip", "Uno (USA)_Pagina_es.zip", "Uno - pagina.zip", "Uno (U) [!] - Pagina.es.nes.zip", "Uno_U_!_Pagina_es_nes.zip", "Uno_USA_Pagina_es.zip", "Uno (USA).3ds - Pagina.es.rar", "Uno_USA_3ds_Pagina_es.rar", "Uno (USA) - Pagina.es.0.zip", "Uno (USA) - Pagina.es - Pagina.es.zip", "Uno_USA_Pagina_es_Pagina.zip").forEach { assertEquals(it, "Uno", t(it)) }
     }
+    @Test fun losDeNeoGeoCd() {
+        Marks.learn(many("Pagina.es")); fun n(f: String) = Classifier.title(f, "ngcd")
+        assertEquals("Aviones Furiosos 2", n("aviones_furiosos_2_1994snkjp_us!alas_sonicas_2_Pagina_es.chd")); assertEquals("Aviones furiosos 2 (1994) (Japan, USA)", labelOf("Aviones_furiosos_2_1994snkjp_us!alas_2.chd", "ngcd"))
+        assertEquals("Rey de la Lucha '97, The", n("rey_de_la_lucha_'97,_the_1997snkjp!_Pagina_es.chd")); assertEquals("Espadas II", n("espadas ii (1995)(adk)(jp)[!] - Pagina.es.chd"))
+        assertEquals("Mil-1975", n("mil-1975 (1994)(snk)(jp-us)[!].chd")); assertEquals("Balones de la Calle", n("balones_de_la_calle_1995data_eastjp_us!mate_Pagina.chd"))
+        // Los que ya llevan mayúsculas, y los nombres cortos de otras consolas, se quedan como están.
+        assertEquals("Last Hope", n("Last Hope (World).chd")); assertEquals("un juego", t("un_juego (USA).sfc"))
+        assertEquals("Burbujas", Classifier.title("Burbujas (USA).lossy.CHD", "pcecd"))
+        for (f in listOf("Novia_del_Puerto_Japan_2M_Pagina_es.zip", "Novia del Puerto (Japan) (2M).zip", "Novia_del_Puerto_Japan_1M,_4M_Pagina.zip")) assertEquals(f, "Novia del Puerto", Classifier.title(f, "sat"))
+    }
     @Test fun noQuitaLoQueNoEsMarca() {
         // Sin punto no es una página, y una palabra repetida puede ser parte del título.
         assertFalse(Marks.learn(List(50) { "Juego_${it}_Version_es.zip" })); assertFalse(Marks.learn(List(50) { "Juego $it Edicion.zip" }))

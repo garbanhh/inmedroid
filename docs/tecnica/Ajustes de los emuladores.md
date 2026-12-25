@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Qué ajustes hay, cómo se describen, dónde se guardan y cuándo se notan"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Ajustes de los emuladores
 
@@ -44,7 +44,7 @@ Un punto marca lo que se ha cambiado. Debajo se explica para qué sirve lo marca
 «Optimizar», en la pestaña «Partida», prueba los que cambian la velocidad o la definición y deja los mejores en ese juego. → [[Optimizar un juego]]
 
 ## Cómo se describen (`Options.kt`)
-Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay unos 370, y 13 que aplica la propia app en todas las consolas (`common`).
+Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay unos 400, y 13 que aplica la propia app en todas las consolas (`common`).
 
 | Marca | Qué significa |
 |---|---|
@@ -78,6 +78,7 @@ LibretroDroid no le da al emulador todo lo que da RetroArch. Un ajuste que depen
 | Mover la consola en 3DS | Los sensores |
 | Micrófono de verdad en DS y 3DS | El permiso, que la app no pide. En DS lo de fábrica es «Soplar», que es para lo que más se usa |
 | Potencia en MAME 2003-Plus | Su clave lleva el nombre de cada juego |
+| Las figuras de Saturn «con la gráfica» (`gpu_tesselation`) | En las tarjetas que no pueden, la pantalla se queda vacía: [[D29 Un ajuste nunca deja un juego sin abrir]] |
 
 La prueba `nadaQueNoHagaNada` evita que vuelvan.
 

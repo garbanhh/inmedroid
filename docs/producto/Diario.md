@@ -11,6 +11,9 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 
 ## 25 de diciembre de 2026
 - El proyecto tiene un solo autor. Todos los cambios llevaban una línea de coautor, así que se ha rehecho el historial sin ella: los mismos archivos, fechas y versiones publicadas, pero cada cambio tiene otro número. Los que citan las notas ya son los nuevos.
+- Cinco consolas de disco más: Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO. Es la [[v0.26 Cinco consolas de disco]]. → [[D59 Cambiar de disco reabriendo el juego]], [[D60 La memoria de Saturn siempre con sitio]]
+- Otra vez, abrir no bastaba: Saturn se cerraba al guardar, y tres emuladores rechazaban discos que estaban bien. → [[Problemas y soluciones]]
+- Al mirar Sega con ocho consolas se pisaban los nombres, y los créditos no cabían. Arreglado para que no vuelva a pasar al añadir otra.
 
 ## 24 de diciembre de 2026
 - El proyecto pasa a su propia carpeta de trabajo.

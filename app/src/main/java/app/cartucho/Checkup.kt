@@ -139,7 +139,7 @@ class Checkup(private val ctx: Context, private val scope: CoroutineScope, priva
         if (sick.isNotEmpty()) out += Finding("sick", 2, "Está dañado el emulador de " + names(sick), "Sus juegos no se abren o se cierran solos. Tus partidas están bien", "REPARARLO") { app.mend(sick) }
         if (used.isNotEmpty() && without.isEmpty() && never.isEmpty() && sick.isEmpty() && app.updates.isEmpty()) ok("cores", "Emuladores", "Están todos los que hacen falta")
         val bios = withContext(Dispatchers.IO) { used.filter { needs(it.id, here) && !hasBios(it.id, here) } }
-        for (c in bios) out += Finding("bios:" + c.id, 2, "Falta la BIOS de ${c.name}", when (c.id) { "ps2" -> "Sin ella no se abre ningún juego"; "nes" -> "La piden tus juegos de disco, los .fds"; else -> "La piden tus juegos de Satellaview, los .bs" }, "INSTALAR") { app.showCore(c.id) }
+        for (c in bios) out += Finding("bios:" + c.id, 2, "Falta la BIOS de ${c.name}", if (BIOS[c.id]?.must == true) "Sin ella no se abre ningún juego" else when (c.id) { "nes" -> "La piden tus juegos de disco, los .fds"; else -> "La piden tus juegos de Satellaview, los .bs" }, "INSTALAR") { app.showCore(c.id) }
         if (bios.isEmpty() && used.any { needs(it.id, here) }) ok("bios", "BIOS", "Están las que hacen falta")
 
         // Los juegos: si el archivo está entero, si están todos sus trozos y todos sus discos.
@@ -177,7 +177,7 @@ class Checkup(private val ctx: Context, private val scope: CoroutineScope, priva
     private fun names(l: List<Console>) = l.map(::nick).let { if (it.size > 4) it.take(3).joinToString(", ") + " y ${it.size - 3} más" else said(it) }
 
     /** Hay juegos que no se abren sin la BIOS. */
-    private fun needs(c: String, here: List<Game>) = when (c) { "ps2" -> true; "nes" -> here.any { it.console == c && it.file.endsWith(".fds", true) }; "snes" -> here.any { it.console == c && it.file.endsWith(".bs", true) }; else -> false }
+    private fun needs(c: String, here: List<Game>) = if (BIOS[c]?.must == true) true else when (c) { "nes" -> here.any { it.console == c && it.file.endsWith(".fds", true) }; "snes" -> here.any { it.console == c && it.file.endsWith(".bs", true) }; else -> false }
     /** Está puesta, o en la carpeta BIOS de los juegos, de donde se coge sola. */
     private fun hasBios(c: String, here: List<Game>) = biosFiles(PlayActivity.system(ctx), c).isNotEmpty() ||
         runCatching { Library.bios(cr, Uri.parse(here.first { it.console == c }.uri)) { biosFor(c, it) != null }.isNotEmpty() }.getOrDefault(true)

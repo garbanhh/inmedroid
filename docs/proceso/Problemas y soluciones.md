@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Fallos que ya han pasado, su causa de verdad y cómo se arreglaron"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Problemas y soluciones
 
@@ -35,6 +35,12 @@ Antes de investigar algo raro, mira si está aquí.
 | El juego se cerraba de golpe al salir con el botón de inicio | El mismo fallo, en el momento en que Android está parando la pantalla | Se escribe por detrás y el launcher espera |
 | Dos juegos llamados `disc.gdi` compartían partida | Se guarda por el nombre del archivo | El segundo añade su carpeta |
 | Al acabar de optimizar no había ningún botón marcado | La palanca movía el menú de detrás | [[Mandos]] |
+| Saturn se cerraba al guardar la partida | Su emulador usa un archivo temporal, Android no deja crearlo, y no lo comprueba | El [[Puente]] le da otro sitio |
+| Un juego de Saturn decía que no había sitio para guardar, con la memoria vacía | El emulador dice que quedan 131.070 bloques, y el juego apunta ese número donde no cabe | [[D60 La memoria de Saturn siempre con sitio]] |
+| Neo Geo CD, PC Engine CD y 3DO: «no puede leer el juego» con discos que están bien | Son `.chd` de la versión 3 o 4, y el lector nuevo de Libretro (`rchd`) no sabe cuánto miden sus sectores | El [[Puente]] se lo dice: [[Emuladores]] |
+| PC Engine CD no abría ningún `.m3u` | Un fallo de su emulador: nunca llega a decir que ha ido bien. Arreglado por ellos el 25-12-2026 | Se le da un solo disco: [[D59 Cambiar de disco reabriendo el juego]] |
+| Un juego de Neo Geo CD empezaba con la memoria de otro | El emulador guarda además una tarjeta para todos (`neocd.srm`), y un juego sin la suya empieza con esa | Se borra al abrir. La de cada juego ya se guarda aparte |
+| Saturn con la pantalla vacía al cambiar «Dibujos de las figuras» | Una de las opciones necesita algo que muchas gráficas de móvil no tienen | Quitada |
 | Un juego de dos discos se cerraba | Se cambió el disco en pleno arranque | No es un fallo: cambiar cuando lo pide |
 
 ## Menús
@@ -53,7 +59,8 @@ Antes de investigar algo raro, mira si está aquí.
 | GameCube no dejaba cambiar de disco | Dolphin lo ofrece de una forma moderna que LibretroDroid no conoce | El [[Puente]] la traduce a la antigua |
 | Al volver a un juego de GameCube guardado con el disco 2, no había ningún disco puesto, aunque el menú decía «2 de 2» | Dolphin tarda un segundo de juego en meter el disco, y cargar la partida en ese momento lo cancela | Se espera a que entre antes de cargar (`settled`, en `PlayActivity.kt`). El menú no se abre durante ese segundo |
 | Al leer ese `.zip`: «Stream closed» | Quien leía un archivo de dentro cerraba el `.zip` entero | Cada archivo se da con un cierre que no hace nada |
-| Los nombres de las consolas de Sega se pisaban en el Clásico | Con seis consolas salen tres columnas, y «Master System» no cabe | Se acorta. Al añadir una consola hay que mirar su marca en 640×480 |
+| Los nombres de las consolas de Sega se pisaban en el Clásico | Con seis consolas salen tres columnas, y «Master System» no cabe | Se acorta. Volvió a pasar con ocho, en la 0.26, y ahora la letra encoge lo justo para que dos nombres vecinos no se toquen (`fitting`, en `Sight.kt`) |
+| Los créditos se cortaban por arriba y no se podía subir | Con la letra grande, o al añadir texto, no cabían, y con los botones solo se podía marcar «Volver» | Si no caben, se pasa de un párrafo a otro (`longCredits`) |
 | Al arreglar el teclado en una pantalla cuadrada se cortó en la de 640×480 | El límite de ancho contaba sin los márgenes | Mirar siempre los tres tamaños después de tocar uno: [[Pruebas]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |
 | Se cerraba al abrir, muy de vez en cuando, hasta la 0.15 | Si la lista de juegos y la de carátulas acababan de leerse antes de tiempo, el arranque seguía con `App` a medio crear | Un `yield()` obliga a esperar a que esté entera. Se comprobó parando el arranque a propósito: sin él se cierra siempre, con él nunca |
@@ -111,6 +118,7 @@ Antes de investigar algo raro, mira si está aquí.
 | La versión final salió sin firma, y la de pruebas no | `"clave" in secret`: en un `Properties` de Java, `in` busca entre los valores y no entre los nombres. Y a la de pruebas Android le pone una por su cuenta |
 | Archivos a cero después de apagar la consola virtual | Se cortó antes de que se escribieran. Primero `sync` |
 | La consola virtual está conectada y no abre ninguna página | Su traductor de direcciones se queda colgado tras muchas horas. Reiniciarla por dentro no basta: hay que cerrarla y abrirla |
+| «Inmedroid no responde» al cerrar un juego de golpe y abrir otra pantalla | La tarjeta gráfica simulada se queda parada unos segundos. Se ve en `/data/anr`: el hilo que dibuja espera dentro de `libOpenglSystemCommon`. En una consola de verdad ese paso no existe |
 | La consola virtual se cuelga | Cambiar el tamaño de la pantalla con la app abierta, o Vulkan. Se reinicia |
 | La consola virtual se cierra | Añadirle una tarjeta SD falsa |
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |

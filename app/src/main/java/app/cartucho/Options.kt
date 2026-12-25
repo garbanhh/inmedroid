@@ -110,7 +110,7 @@ fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean, gone: Set<Dat
     BIOS[c.id]?.let { system { pick(BIOS_KEY, "Instalar BIOS", it.about, "", "=") } }
     when (k.lib) {
         "nestopia" -> nes(); "gambatte" -> gameBoy(c.id == "gbc"); "mgba" -> advance(); "snes9x" -> superNintendo(); "genesis_plus_gx" -> sega(c.id); "picodrive" -> mega32()
-        "mednafen_pce" -> pcEngine(); "mednafen_ngp" -> neoGeoPocket(); "mednafen_wswan" -> wonderSwan(); "stella" -> atari2600(); "a5200" -> atari5200(); "prosystem" -> atari7800(); "handy" -> lynx()
+        "mednafen_pce" -> pcEngine(c.id == "pcecd"); "neocd" -> neoGeoCd(); "yabasanshiro" -> saturn(); "opera" -> threeDo(); "mednafen_ngp" -> neoGeoPocket(); "mednafen_wswan" -> wonderSwan(); "stella" -> atari2600(); "a5200" -> atari5200(); "prosystem" -> atari7800(); "handy" -> lynx()
         "fbneo" -> fbneo(); "mame2003_plus" -> mame(); "mednafen_vb" -> virtualBoy(); "mupen64plus_next_gles3" -> nintendo64(); "pcsx_rearmed" -> playStation()
         "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
     }
@@ -126,7 +126,7 @@ internal const val BIOS_KEY = "app_bios"
 internal val PREFIXES = mapOf("nestopia" to "nestopia_", "gambatte" to "gambatte_", "mgba" to "mgba_", "snes9x" to "snes9x_", "genesis_plus_gx" to "genesis_plus_gx_", "fbneo" to "fbneo-",
     "mame2003_plus" to "mame2003-plus_", "mednafen_vb" to "vb_", "mupen64plus_next_gles3" to "mupen64plus-", "pcsx_rearmed" to "pcsx_rearmed_", "ppsspp" to "ppsspp_", "flycast" to "reicast_",
     "dolphin" to "dolphin_", "armsx2" to "armsx2_", "azahar" to "citra_", "citra" to "citra_", "melondsds" to "melonds_", "picodrive" to "picodrive_", "mednafen_pce" to "pce_", "mednafen_ngp" to "ngp_", "mednafen_wswan" to "wswan_",
-    "stella" to "stella_", "a5200" to "a5200_", "prosystem" to "prosystem_", "handy" to "handy_")
+    "stella" to "stella_", "a5200" to "a5200_", "prosystem" to "prosystem_", "handy" to "handy_", "neocd" to "neocd_", "yabasanshiro" to "yabasanshiro_", "opera" to "opera_")
 
 // ---- Consolas clásicas ----
 
@@ -225,6 +225,7 @@ private fun Sheet.superNintendo() {
 }
 
 private fun Sheet.sega(id: String) {
+    val cd = id == "mcd"; val mega = cd || id == "md"
     picture {
         if (id == "gg") {
             flag("lcd_filter", "Estela de la pantalla", "Imita la pantalla lenta de la Game Gear. Quita parpadeos.", false)
@@ -232,17 +233,22 @@ private fun Sheet.sega(id: String) {
         } else pick("blargg_ntsc_filter", "Cable de la tele", "Imita cómo se veía según el cable." + if (id == "md") " En Sonic hace transparentes las cascadas." else "", "disabled", "disabled=Ninguno", "composite=Compuesto", "svideo=S-Video", "rgb=RGB", "monochrome=Blanco y negro")
         if (id != "sg") flag("no_sprite_limit", "Quitar parpadeos", "La consola solo podía dibujar unas pocas figuras por línea. Así se ven todas.", false)
         if (id == "sms") pick("left_border", "Quitar borde lateral", "Muchos juegos de Master System dejan una franja a la izquierda.", "disabled", "disabled=No", "left border=El izquierdo", "left & right borders=Los dos")
-        if (id == "md") pick("render", "Partidas a dobles", "Cómo se ve el modo de dos jugadores de Sonic 2.", "single field", "single field=Sin parpadeo", "double field=Más definida")
+        if (mega) pick("render", "Partidas a dobles", "Cómo se ve el modo de dos jugadores de juegos como Sonic 2.", "single field", "single field=Sin parpadeo", "double field=Más definida")
         if (id != "gg") pick("overscan", "Bordes", "Enseña el marco de color que la tele tapaba.", "disabled", "disabled=Sin bordes", "top/bottom=Arriba y abajo", "left/right=A los lados", "full=Todos")
         pick("aspect_ratio", "Forma de la imagen", "En estas consolas los píxeles no eran cuadrados.", "auto", "auto=Automática", "NTSC PAR=TV americana", "PAL PAR=TV europea", "4:3=4:3", "Uncorrected=Píxeles cuadrados")
     }
+    if (cd) speed { pick("cd_latency", "Tiempos de carga", "Los de la consola son los más seguros: algún vídeo se corta con los cortos.", "enabled", "enabled=Los de la consola", "disabled=Más cortos") }
     sound {
-        if (id == "md") {
+        if (cd) {
+            pick("cdda_volume", "Volumen del disco", "Sube o baja la música que va grabada en el CD.", "100", steps(0..100 step 10, " %", "Nada"))
+            pick("pcm_volume", "Volumen de las voces", "Sube o baja los sonidos del chip que llevaba el Mega-CD: voces, explosiones…", "100", steps(0..100 step 10, " %", "Nada"))
+        }
+        if (mega) {
             pick("ym2612", "Chip de sonido", "Cada Mega Drive sonaba distinta. Los «exactos» gastan más.", "mame (ym2612)", "mame (ym2612)=Primera Mega Drive", "mame (asic ym3438)=Mega Drive 2", "mame (enhanced ym3438)=Mejorado", "nuked (ym2612)=Primera, exacto", "nuked (ym3438)=Segunda, exacto")
             pick("fm_preamp", "Volumen de la música", "Sube o baja la música respecto a los efectos.", "100", steps(0..200 step 20, " %", "Nada"))
         }
         if (id == "sms") pick("ym2413", "Música mejorada", "El sonido FM de la Master System japonesa. Mucho mejor en los juegos que lo usan.", "auto", "auto=Automática", "enabled=Siempre", "disabled=Nunca", reopen = true)
-        pick("psg_preamp", if (id == "md") "Volumen de los efectos" else "Volumen del chip", "Sube o baja los sonidos agudos.", "150", steps(0..200 step 25, " %", "Nada"))
+        pick("psg_preamp", if (mega) "Volumen de los efectos" else "Volumen del chip", "Sube o baja los sonidos agudos.", "150", steps(0..200 step 25, " %", "Nada"))
         pick("audio_filter", "Tono", "«Suave» suena como la consola en la tele. Con «A medida» eliges graves y agudos.", "disabled", "disabled=Original", "low-pass=Suave", "EQ=A medida")
         pick("lowpass_range", "Cuánto suavizar", "Con más, suena más apagado.", "60", steps(20..90 step 10, " %"), needs = "audio_filter" to listOf("low-pass"))
         pick("audio_eq_low", "Graves", "Cuánto suenan los graves.", "100", steps(0..100 step 10, " %", "Nada"), needs = "audio_filter" to listOf("EQ"))
@@ -254,7 +260,7 @@ private fun Sheet.sega(id: String) {
         pick("region_detect", REGIONS, "Cámbiala si el juego dice que no es de tu zona. A veces también cambia el idioma.", "auto", "auto=Automática", "ntsc-u=América", "pal=Europa", "ntsc-j=Japón", fresh = true)
         pick("vdp_mode", "Velocidad de la tele", "Los juegos europeos iban más lentos. Con 60 Hz van como en América.", "auto", "auto=Automática", "60hz=60 Hz", "50hz=50 Hz", reopen = true)
         if (id == "sg") pick("system_hw", "Qué consola imitar", "Algún juego de Taiwán necesita la que tiene más memoria.", "auto", "auto=Automática", "sg-1000=SG-1000", "sg-1000 II=SG-1000 II", "sg-1000 II + ram ext.=Con más memoria", fresh = true)
-        else flag("bios", "Logo al encender", "Enseña el arranque de la consola, si has instalado su BIOS.", false, fresh = true)
+        else if (!cd) flag("bios", "Logo al encender", "Enseña el arranque de la consola, si has instalado su BIOS.", false, fresh = true)
         if (id == "md") pick("lock_on", "Cartucho encima", "Pone otro cartucho debajo del juego. Hace falta su archivo.", "disabled", "disabled=Ninguno", "sonic & knuckles=Sonic & Knuckles", "game genie=Game Genie", "action replay (pro)=Action Replay", fresh = true)
     }
 }
@@ -278,7 +284,7 @@ private fun Sheet.mega32() {
     system { pick("region", REGIONS, "Cámbiala si el juego dice que no es de tu zona.", "Auto", "Auto=Automática", "US=América", "Europe=Europa", "Japan NTSC=Japón", fresh = true) }
 }
 
-private fun Sheet.pcEngine() {
+private fun Sheet.pcEngine(cd: Boolean) {
     picture {
         pick("palette", "Colores", "«De tele» los deja como salían por el cable, y en algún juego se ve más detalle.", "RGB", "RGB=Vivos", "Composite=De tele")
         flag("nospritelimit", "Quitar parpadeos", "La consola solo podía dibujar unas pocas figuras por línea. Así se ven todas.", false)
@@ -289,8 +295,16 @@ private fun Sheet.pcEngine() {
         pick("initial_scanline", "Recortar por arriba", "Quita líneas del borde de arriba, donde algunos juegos enseñan basura.", "3", (0..18 step 3).map { "$it=" + if (it == 0) "Nada" else "$it líneas" })
         pick("last_scanline", "Recortar por abajo", "Quita líneas del borde de abajo.", "242", (242 downTo 222 step 4).map { "$it=" + if (it == 242) "Nada" else "${242 - it} líneas" })
     }
-    speed { pick("ocmultiplier", "Potencia", "Con más, se frena menos con muchos enemigos. Alguno puede fallar.", "1", "1=Normal", "2=El doble", "3=El triple", "4=Cuatro veces", "6=Seis veces", "8=Ocho veces") }
+    speed {
+        pick("ocmultiplier", "Potencia", "Con más, se frena menos con muchos enemigos. Alguno puede fallar.", "1", "1=Normal", "2=El doble", "3=El triple", "4=Cuatro veces", "6=Seis veces", "8=Ocho veces")
+        if (cd) pick("cdspeed", "Lector de discos", "Con más, las cargas son más cortas. En algún juego, los vídeos pueden ir mal.", "1", "1=Normal", "2=El doble", "4=Cuatro veces", "8=Ocho veces")
+    }
     sound {
+        if (cd) {
+            pick("cddavolume", "Volumen del disco", "Sube o baja la música que va grabada en el CD.", "100", steps(0..200 step 20, " %", "Nada"))
+            pick("adpcmvolume", "Volumen de las voces", "Sube o baja las voces y los sonidos grabados.", "100", steps(0..200 step 20, " %", "Nada"))
+            pick("cdpsgvolume", "Volumen del chip", "Sube o baja los sonidos que hace la propia consola.", "100", steps(0..200 step 20, " %", "Nada"))
+        }
         pick("psgrevision", "Chip de sonido", "La PC Engine y la SuperGrafx no sonaban igual del todo.", "HuC6280A", "HuC6280=PC Engine", "HuC6280A=SuperGrafx", "auto=Según el juego", reopen = true)
         pick("resamp_quality", "Calidad del sonido", "Con más, suena más limpio y gasta algo más.", "0", "0=Normal", "2=Buena", "4=Alta", "6=Máxima")
     }
@@ -323,6 +337,19 @@ private fun Sheet.wonderSwan() {
         pick("birth_month", "Mes de tu cumpleaños", "La consola lo guardaba, y algún juego te felicita.", "6", MONTHS, fresh = true)
         pick("birth_day", "Día de tu cumpleaños", "Con el mes, para los juegos que lo miran.", "23", steps(1..31), fresh = true)
     }
+}
+
+private fun Sheet.neoGeoCd() {
+    picture {
+        pick("aspect_ratio", "Forma de la imagen", "En esta consola los píxeles no eran cuadrados del todo.", "4:3 DAR", "4:3 DAR=4:3", "45:44 PAR=La de la consola", "1:1 PAR=Píxeles cuadrados", ours = true)
+        pick("overscan_h", "Recortar a los lados", "Quita los bordes laterales, donde algunos juegos enseñan basura.", "8", steps(0..16 step 4, " puntos", "Nada"))
+    }
+    speed {
+        pick("loadskip", "Saltar las cargas", "Las pasa a toda velocidad. En la consola de verdad podían durar un minuto.", "On", "On=Sí", "Off=No")
+        pick("cpu_overclock", "Potencia", "Con más, se frena menos con muchos enemigos. Alguno puede fallar.", "100%", "100%=Normal", "110%", "125%", "150%", "200%")
+        pick("cdspeedhack", "Cargas más ligeras", "La consola descansa mientras lee el disco. Gasta menos batería.", "On", "On=Sí", "Off=No", fresh = true)
+    }
+    system { pick("region", REGIONS, "La de la consola. En muchos juegos cambia el idioma, y en alguno, la sangre.", "Europe", "Europe=Europa", "USA=América", "Japan=Japón", fresh = true, ours = true) }
 }
 
 private fun Sheet.atari2600() {
@@ -660,6 +687,40 @@ private fun Sheet.playStation2() {
     }
     pad { pick("multitap", "Más de 2 jugadores", "El adaptador para conectar más mandos.", "disabled", "disabled=No", "port1=En el puerto 1", "port2=En el puerto 2", "both=En los dos", reopen = true) }
     system { flag("fast_boot", "Saltar el logo", "Entra directo al juego, sin el arranque de la consola.", true, fresh = true) }
+}
+
+private fun Sheet.saturn() {
+    picture {
+        pick("resolution_mode", "Definición", "Con más, las figuras en 3D se ven más limpias. $COST.", "original", "original=La de la consola", "2x=Doble", "4x=Cuádruple", reopen = true)
+        pick("polygon_mode", "Dibujos de las figuras", "La Saturn las hacía con cuatro lados. Si salen torcidos, prueba los fieles, que gastan más.", "perspective_correction", "perspective_correction=Rápidos", "cpu_tesselation=Fieles", reopen = true)
+        pick("rbg_resolution_mode", "Definición de los suelos", "Los suelos que giran, como el ring de los juegos de lucha.", "original", "original=La de la consola", "2x=Doble", "Fit_to_emulation=Como las figuras")
+    }
+    speed {
+        pick("frameskip", "Saltar imágenes", "Si la consola no llega, dibuja menos imágenes para que el juego no vaya lento.", "enabled", "enabled=Cuando haga falta", "disabled=Nunca")
+        flag("rbg_use_compute_shader", "Suelos con la gráfica", "Los que giran los calcula la tarjeta gráfica. Con algunas va más rápido y con otras, peor.", false, reopen = true)
+    }
+    pad {
+        pick("app_pad", "Tipo de mando", "El de joystick solo lo entienden algunos juegos, como NiGHTS. Con los demás puede no responder.", "Saturn Pad", "Saturn Pad=Normal", "3D Pad=Con joystick", own = true)
+        flag("multitap_port1", "Más de 2 jugadores", "El adaptador para seis mandos. Actívalo solo en los juegos que lo usan.", false)
+    }
+    system {
+        pick("system_language", "Idioma", "El de la consola. Algunos juegos europeos lo usan para elegir el suyo.", "english", "spanish=Español", "english=Inglés", "french=Francés", "deutsch=Alemán", "italian=Italiano", "japanese=Japonés", fresh = true)
+        pick("addon_cart", "Cartucho de memoria", "Lo piden algunos juegos de lucha. Casi todos quieren el de 4 MB.", "4M_extended_ram", "4M_extended_ram=De 4 MB", "1M_extended_ram=De 1 MB", fresh = true)
+    }
+}
+
+private fun Sheet.threeDo() {
+    picture {
+        flag("high_resolution", "Doble definición", "Las figuras se ven más limpias. $COST, y en algún juego deja rayas.", false)
+        flag("vdlp_bypass_clut", "Colores sencillos", "Va más ligero, pero en algunos juegos los colores salen mal.", false)
+    }
+    speed {
+        pick("cpu_overclock", "Potencia", "Con más, muchos juegos van más fluidos que en la consola. Alguno puede ir demasiado deprisa.", "1.0x (12.50Mhz)", "1.0x (12.50Mhz)=Normal", "1.2x (15.00Mhz)=Un poco más", "1.5x (18.75Mhz)=La mitad más", "2.0x (25.00Mhz)=El doble", "3.0x (37.50Mhz)=El triple", "4.0x (50.00Mhz)=Cuatro veces", fresh = true)
+        pick("cel_speed", "Potencia al dibujar", "Lo mismo, pero solo para dibujar las figuras.", "1x", "1x=Normal", "1.5x=La mitad más", "2x=El doble", "4x=Cuatro veces", "unlimited=Sin límite")
+        pick("cd_speed", "Lector de discos", "Con más, las cargas son más cortas. En algún juego, los vídeos pueden ir mal.", "2x", "2x=Normal", "4x=El doble", "8x=Cuatro veces", "16x=Ocho veces")
+        flag("dsp_threaded", "Repartir el trabajo", "Hace el sonido en otra parte del procesador. Va más ligero, pero alguno puede fallar.", false)
+    }
+    system { pick("region", "Tele", "Las europeas enseñaban más líneas, a 50 imágenes por segundo. Casi todos los juegos son para las americanas.", "ntsc", "ntsc=Americana y japonesa", "pal1=Europea", "pal2=Europea ancha", fresh = true) }
 }
 
 // ---- Dos pantallas ----

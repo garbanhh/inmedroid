@@ -64,6 +64,11 @@ internal val FACTS = mapOf(
     "naomi" to Facts(1998, "A monedas"),
     "ngp" to Facts(1998, "16 bits", Band('l', .125f, true, W, 0f to 0xFF4C80B4, 1f to 0xFF28496E)),
     "ws" to Facts(1999, "16 bits", Band('t', .09f, false, W, 0f to 0xFF1F7FB2, .5f to 0xFF2FA6CE, 1f to 0xFF1F7FB2)),
+    "pcecd" to Facts(1988, "8 bits", Band('l', .125f, true, W, 0f to 0xFFB23A55, 1f to 0xFF7A2238)),
+    "mcd" to Facts(1991, "16 bits", Band('t', .09f, true, W, 0f to 0xFF0E0E12, .88f to 0xFF0E0E12, .9f to 0xFF3A6FD0, 1f to 0xFF3A6FD0)),
+    "3do" to Facts(1993, "32 bits", Band('t', .09f, false, W, 0f to 0xFF121216, .7f to 0xFF121216, .701f to 0xFFD2322B, .8f to 0xFFD2322B, .801f to 0xFF2A3FB0, .9f to 0xFF2A3FB0, .901f to 0xFFE8C22A, 1f to 0xFFE8C22A)),
+    "sat" to Facts(1994, "32 bits", Band('l', .125f, true, W, 0f to 0xFF3A3F48, 1f to 0xFF14161B)),
+    "ngcd" to Facts(1994, "16 bits", Band('l', .125f, true, 0xFFE9C75A, 0f to 0xFF1D1A12, 1f to 0xFF0E0C08)),
 )
 
 /** Mezcla dos colores como los mezclan los programas de dibujo: [t] es cuánto hay del segundo. */
@@ -137,6 +142,17 @@ private val RELIEFS = mapOf<String, Relief.() -> Unit>(
     "lynx" to { line("M120 14Q180 -4 236 14T350 14", 4); line("M120 104Q180 122 236 104T350 104", 4); for (y in 0..4) for (x in 0..11) dot(170 + x * 15, 30 + y * 14, 3.2); line("M-10 292Q90 274 170 290T350 290", 4) },
     // La marquesina y la barra de luces.
     "naomi" to { line("M160 60L176 4H340L356 60Z", 4); for (i in 0..13) box(154 + i * 15, 74, 9, 12, 2); line("M150 100H360", 3); for (i in 0..13) dot(14 + i * 24, 292, 5) },
+    // La tapa del disco y, delante, los dos botones largos.
+    "sat" to { line("M148 -10Q150 88 256 90T364 -10", 5); ring(256, 22, 44, 4); ring(256, 22, 26, 3); box(176, 104, 46, 10, 5); box(290, 104, 46, 10, 5); line("M-10 278H120Q140 278 150 292H350", 4) },
+    // La tapa redonda, al lado de las rejillas de la Mega Drive.
+    "mcd" to { ring(292, 46, 60, 5); ring(292, 46, 42, 3); dot(292, 46, 9); for (i in 0..6) box(150, 6 + i * 14, 62, 6, 1); line("M-10 276H150L168 294H350", 4) },
+    // Las dos tapas: la de los discos y la de las tarjetas.
+    "pcecd" to { line("M254 -10V108", 4); ring(202, 44, 36, 4); ring(202, 44, 14, 3); line("M270 20H346M270 66H346", 4); box(276, 38, 62, 9, 3); line("M140 108H350", 4); for (i in 0..2) box(-10, 272 + i * 12, 360, 3, 1) },
+    // La tapa en punta y las costillas de los lados.
+    "ngcd" to { line("M138 -10L176 84H336L374 -10", 5); line("M172 -10L198 62H314L340 -10", 3); dot(256, 106, 8); for (i in 0..11) box(i * 29, 284, 12, 60, 2) },
+    // La bandeja, entre las dos columnas de las esquinas.
+    "3do" to { ring(166, 60, 24, 5); ring(346, 60, 24, 5); line("M190 26H322M190 94H322", 5); box(204, 52, 104, 7, 2); box(290, 72, 18, 6, 3); line("M-10 284H350M-10 298H350", 4) },
+    "3DO" to { for (y in 0..5) for (x in 0..6) when ((x + y) % 3) { 0 -> shape("M0 -14L14 0L0 14L-14 0Z", 22 + x * 50, 28 + y * 56); 1 -> box(10 + x * 50, 18 + y * 56, 24, 20, 6); else -> dot(22 + x * 50, 28 + y * 56, 12) } },
     "Atari" to { for (i in 0..6) { line("M${170 - i * 24} -10Q${166 - i * 24} 190 ${50 - i * 40} 340", 4); line("M${190 + i * 24} -10Q${194 + i * 24} 190 ${310 + i * 40} 340", 4) } },
     "NEC" to { for (i in 0..11) box(-20, 10 + i * 27, 60 + i * 47 % 190, 8, 1); for (i in 0..11) box(120 + i * 61 % 150, 22 + i * 27, 260, 4, 1) },
     "SNK" to { for (i in 0..8) for (j in 0..7) if ((i + j) % 3 != 0) shape("M0 0H24L14 16H-10Z", i * 40, 12 + j * 40) },
@@ -212,6 +228,7 @@ internal class Sign(val color: Long, val logo: Int, val ratio: Float)
 internal val SIGNS = mapOf(
     "Nintendo" to Sign(0xFFE4000F, R.drawable.marca_nintendo, 4.06f), "Sega" to Sign(0xFF0060A8, R.drawable.marca_sega, 3f), "Sony" to Sign(0xFF141418, R.drawable.marca_sony, 5.68f),
     "Atari" to Sign(0xFFD4141E, R.drawable.marca_atari, 4.04f), "NEC" to Sign(0xFF1414A0, R.drawable.marca_nec, 3.68f), "SNK" to Sign(0xFF0086CC, R.drawable.marca_snk, 4.33f),
+    "3DO" to Sign(0xFF101014, R.drawable.marca_3do, 3.43f),
 )
 
 private val DOTS = listOf(listOf(0 to 0), listOf(-1 to -1, 1 to 1), listOf(-1 to -1, 0 to 0, 1 to 1), listOf(-1 to -1, 1 to -1, -1 to 1, 1 to 1), listOf(-1 to -1, 1 to -1, 0 to 0, -1 to 1, 1 to 1), listOf(-1 to -1, -1 to 0, -1 to 1, 1 to -1, 1 to 0, 1 to 1))

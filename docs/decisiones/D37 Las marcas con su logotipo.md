@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, diseño]
 resumen: "En «Con detalle», cada marca sale con su logotipo de verdad en vez de con un dibujo inventado"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 estado: vigente
 ---
 # D37 · Las marcas con su logotipo
@@ -20,7 +20,7 @@ Se pidió al ver el tema en la consola: los dibujos propios (una cruz, un círcu
 
 **Arcade no es una marca**: lleva la foto de la máquina y su nombre. Es lo que sale también con cualquier marca que no tenga logotipo puesto, como Bandai, así que añadir una nueva no obliga a buscarlo.
 
-Desde la [[v0.22 Diez consolas más]] también lo llevan Atari, NEC y SNK.
+Desde la [[v0.22 Diez consolas más]] también lo llevan Atari, NEC y SNK, y desde la [[v0.26 Cinco consolas de disco]], 3DO. Del suyo solo se usan las letras: las figuras de colores de encima no se leían a ese tamaño.
 
 ## De dónde salen
 De Wikimedia Commons, como las fotos de las consolas ([[D06 Fotos libres de las consolas]]). Allí constan como de **dominio público**: son solo letras y formas sencillas, y no llegan a tener derechos de autor.

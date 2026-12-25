@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, rendimiento]
 resumen: "Todo lo que se ha hecho para que vaya rápido, con las medidas y cómo repetirlas"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Rendimiento
 
@@ -151,6 +151,16 @@ Cuatro arranques de cada una en la consola virtual recién encendida, con el tem
 | Los otros tres | 356, 361 y 480 ms | 342, 326 y 325 ms |
 
 No hay diferencia que se note. Repartir el código en más archivos no cambia nada: Android lo recibe todo junto.
+
+## Con cinco consolas de disco (v0.26)
+Las dos versiones finales, una detrás de otra, en la consola virtual tras muchas horas encendida. Por eso todo sale más lento que en las tablas de arriba, y lo que cuenta es la diferencia:
+
+| | 0.25 | 0.26 |
+|---|---|---|
+| Hasta que sale la pantalla | 971 · 898 · 1.029 ms | 1.094 · 1.017 · 993 ms |
+| Juegos de la consola a la vista | 0,99 · 1,02 · 1,15 s | 1,14 · 1,02 · 0,99 s |
+
+No hay diferencia. De la nube salen 62.623 archivos en vez de 60.898.
 
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime

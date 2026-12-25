@@ -102,12 +102,14 @@ internal suspend fun warmBrand(app: App, b: Int, ctx: android.content.Context) =
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
         // Las columnas con las que las fotos salen más grandes.
         val n = (1..l.size).filter { it == 1 || maxWidth / it >= 50.dp }.maxByOrNull { q -> val r = (l.size + q - 1) / q; minOf(maxWidth / q, (maxHeight / r - 20.dp) * 1.35f) } ?: 1
-        val cell = maxWidth / n; val label = if (cell < 66.dp) 10.sp else if (cell < 80.dp) 12.sp else 13.sp
+        val cell = maxWidth / n; val size = if (cell < 66.dp) 10f else if (cell < 80.dp) 12f else 13f
+        // El único nombre que no cabe en tres columnas es el de Master System.
+        fun label(i: Int) = CONSOLES[i].run { if (short.length < 5) short else folder }.let { if (cell < 96.dp) it.replace("Master ", "M. ") else it }
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale; val letter = fitting(grown(size, LocalGrowth.current) * scale, cell.value, l.chunked(n).map { it.map(::label) }) / scale
         Column(Modifier.fillMaxSize()) { l.chunked(n).forEach { row -> Row(Modifier.weight(1f)) {
             row.forEach { i -> Column(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { app.activate("c:$i") }, horizontalAlignment = Alignment.CenterHorizontally) {
                 ConsolePhoto(CONSOLES[i].id, Modifier.weight(1f).fillMaxWidth(), cut = brandCut(l))
-                // El único nombre que no cabe en tres columnas es el de Master System.
-                T(CONSOLES[i].run { if (short.length < 5) short else folder }.let { if (cell < 96.dp) it.replace("Master ", "M. ") else it }, Modifier.wrapContentWidth(unbounded = true), label, FontWeight.Bold, Color.White, shade = true)
+                Steady { T(label(i), Modifier.wrapContentWidth(unbounded = true), letter.sp, FontWeight.Bold, Color.White, shade = true) }
             } }
             repeat(n - row.size) { Box(Modifier.weight(1f)) }
         } } }

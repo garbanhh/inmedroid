@@ -7,7 +7,11 @@
 //    darles una pantalla fija donde dibujar imágenes de cualquier tamaño, seguir los cambios de 60 a 50 imágenes por segundo y cambiar de disco en todos.
 // 4. Mide a qué velocidad va el juego, y hasta dónde llegaría sin el tope de la pantalla. Con eso se eligen sus ajustes: ver Tuner.kt.
 //
+// 5. El de Saturn guarda la partida pasando por un archivo temporal, y Android no deja a las apps usar la carpeta donde se crean. Se le da otra.
+// 6. Los de Neo Geo CD, PC Engine CD y 3DO rechazan los discos .chd antiguos: les falta un dato que los nuevos sí llevan. Se les enseña el disco con él puesto.
+//
 // Para todo ello se sustituyen unas pocas funciones en la tabla de enlaces (GOT) de cada biblioteca.
+#define _GNU_SOURCE // Por funopen64.
 #include <android/log.h>
 #include <dlfcn.h>
 #include <elf.h>
@@ -37,8 +41,8 @@ static JavaVM *vm; static jclass cls; static jmethodID ask;
 static struct hollow { dev_t dev; ino_t ino; } *fake; static int fakes;
 
 // Si lo que se acaba de abrir es uno de los archivos huecos, pone el juego en su lugar.
-static void swap(int fd) {
-    struct stat s; int e = errno;
+static bool swap(int fd) {
+    struct stat s; int e = errno; bool done = false;
     if (fd >= 0 && fakes && !fstat(fd, &s)) for (int i = 0; i < fakes; i++) if (fake[i].ino == s.st_ino && fake[i].dev == s.st_dev) {
         JNIEnv *env = NULL; int mine = (*vm)->GetEnv(vm, (void **) &env, JNI_VERSION_1_6) == JNI_EDETACHED;
         if (mine && (*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK) break;
@@ -46,10 +50,49 @@ static void swap(int fd) {
         int real = (*env)->CallStaticIntMethod(env, cls, ask, i);
         if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); real = -1; }
         if (mine) (*vm)->DetachCurrentThread(vm);
-        if (real >= 0) { dup3(real, fd, O_CLOEXEC); close(real); } else LOG("no se pudo abrir el juego %d", i);
+        if (real >= 0) { done = dup3(real, fd, O_CLOEXEC) >= 0; close(real); } else LOG("no se pudo abrir el juego %d", i);
         break;
     }
-    errno = e;
+    errno = e; return done;
+}
+
+// Un disco .chd de los antiguos (versiones 3 y 4), con una nota de más: lo que mide cada sector. El lector que usan estos emuladores (rchd) no lo calcula bien
+// sin ella y da el disco por malo. La nota va detrás del final del archivo y el principio apunta a ella; el archivo del juego no se toca.
+#define SECTOR 2448
+typedef struct { FILE *from; int fd; off64_t at, size; uint8_t meta[8], note[25]; } Disc;
+static uint32_t be32(const uint8_t *p) { return (uint32_t) p[0] << 24 | (uint32_t) p[1] << 16 | (uint32_t) p[2] << 8 | p[3]; }
+
+// Copia a lo leído ([at], [n]) la parte que le toque de un trozo que está en otro sitio.
+static void lay(char *to, off64_t at, off64_t n, const uint8_t *with, off64_t where, off64_t len) {
+    for (off64_t i = where > at ? where : at; i < where + len && i < at + n; i++) to[i - at] = (char) with[i - where];
+}
+static int disc_read(void *c, char *to, int n) {
+    Disc *d = c; const off64_t left = d->size + (off64_t) sizeof d->note - d->at; if (n > left) n = left > 0 ? (int) left : 0;
+    if (!n) return 0;
+    if (d->at < d->size) { const ssize_t got = pread64(d->fd, to, d->size - d->at < n ? (size_t) (d->size - d->at) : (size_t) n, d->at); if (got <= 0) return (int) got; n = (int) got; }
+    lay(to, d->at, n, d->meta, 36, sizeof d->meta); lay(to, d->at, n, d->note, d->size, sizeof d->note);
+    d->at += n; return n;
+}
+static fpos64_t disc_seek(void *c, fpos64_t to, int from) {
+    Disc *d = c; const off64_t at = to + (from == SEEK_CUR ? d->at : from == SEEK_END ? d->size + (off64_t) sizeof d->note : 0);
+    if (at < 0) { errno = EINVAL; return -1; }
+    return d->at = at;
+}
+static int disc_close(void *c) { Disc *d = c; const int r = fclose(d->from); free(d); return r; }
+
+static bool older; // Este emulador los rechaza.
+static FILE *disc(FILE *f) {
+    uint8_t h[80]; struct stat s; const int fd = fileno(f);
+    if (pread(fd, h, sizeof h, 0) != sizeof h || memcmp(h, "MComprHD", 8) || fstat(fd, &s)) return f;
+    const uint32_t version = be32(h + 12), piece = version == 3 ? be32(h + 76) : version == 4 ? be32(h + 44) : 0;
+    if (!piece || piece % SECTOR) return f; // Los nuevos ya llevan el dato, y los que no van por sectores de CD no son discos.
+    Disc *d = calloc(1, sizeof *d); if (!d) return f;
+    d->from = f; d->fd = fd; d->size = s.st_size;
+    for (int i = 0; i < 8; i++) d->meta[i] = (uint8_t) ((uint64_t) d->size >> (56 - 8 * i));
+    // Cuatro letras, lo que mide, dónde está la siguiente (la que antes era la primera) y el texto.
+    memcpy(d->note, "INMD\0\0\0\011", 8); memcpy(d->note + 8, h + 36, 8); memcpy(d->note + 16, "BPS:2448", 9);
+    FILE *seen = funopen64(d, disc_read, NULL, disc_seek, disc_close); if (!seen) { free(d); return f; }
+    LOG("disco .chd de la versión %u", version); return seen;
 }
 
 #define MODE(last) int mode = 0; if (flags & (O_CREAT | O_TMPFILE)) { va_list a; va_start(a, last); mode = va_arg(a, int); va_end(a); }
@@ -57,7 +100,16 @@ static int my_open(const char *p, int flags, ...) { MODE(flags) int fd = open(p,
 static int my_open2(const char *p, int flags) { int fd = open(p, flags, 0); swap(fd); return fd; }
 static int my_openat(int d, const char *p, int flags, ...) { MODE(flags) int fd = openat(d, p, flags, mode); swap(fd); return fd; }
 static int my_openat2(int d, const char *p, int flags) { int fd = openat(d, p, flags, 0); swap(fd); return fd; }
-static FILE *my_fopen(const char *p, const char *m) { FILE *f = fopen(p, m); if (f) swap(fileno(f)); return f; }
+static FILE *my_fopen(const char *p, const char *m) { FILE *f = fopen(p, m); return f && swap(fileno(f)) && older ? disc(f) : f; }
+
+// Un archivo de paso, que desaparece al cerrarlo. El de Android los crea en una carpeta que las apps no pueden usar, y hay emuladores que ni lo comprueban.
+static char passing[512];
+static FILE *my_tmpfile(void) {
+    char p[sizeof passing + 16]; snprintf(p, sizeof p, "%s/paso.XXXXXX", passing);
+    const int fd = mkstemp(p); if (fd < 0) { LOG("sin archivo de paso: %s", strerror(errno)); return NULL; }
+    unlink(p); FILE *f = fdopen(fd, "w+b"); if (!f) close(fd);
+    return f;
+}
 
 // LibretroDroid llama a esta función una vez por imagen, justo antes de pintarla.
 // LibretroDroid pinta con los vértices en su propia memoria, y eso solo vale con el objeto de vértices 0, que comparte con el emulador.
@@ -297,6 +349,7 @@ typedef struct { const char *name; void *to; } Swap;
 static const Swap FILES[] = {
     {"open", my_open}, {"open64", my_open}, {"__open_2", my_open2}, {"openat", my_openat}, {"openat64", my_openat}, {"__openat_2", my_openat2}, {"fopen", my_fopen}, {"fopen64", my_fopen}, {0}
 };
+static const Swap PASSING[] = { {"tmpfile", my_tmpfile}, {"tmpfile64", my_tmpfile}, {0} };
 static const Swap SCREEN[] = { {"glClearColor", my_clear}, {"glVertexAttribPointer", my_vertices}, {"dlsym", my_dlsym}, {0} };
 
 #ifdef __LP64__
@@ -388,7 +441,7 @@ static void watch_faults(void) {
 JNIEXPORT jint JNICALL Java_app_cartucho_Puente_prepare(JNIEnv *env, jclass c) { (void) env; (void) c; watch_faults(); return replace("liblibretrodroid.so", SCREEN); }
 
 // core: nombre de la biblioteca del emulador, ya cargada. paths: los archivos huecos. Devuelve cuántas funciones se han cambiado.
-JNIEXPORT jint JNICALL Java_app_cartucho_Puente_attach(JNIEnv *env, jclass c, jstring core, jobjectArray paths) {
+JNIEXPORT jint JNICALL Java_app_cartucho_Puente_attach(JNIEnv *env, jclass c, jstring core, jobjectArray paths, jstring tmp, jboolean old) {
     if (!cls) { cls = (*env)->NewGlobalRef(env, c); ask = (*env)->GetStaticMethodID(env, c, "open", "(I)I"); }
     fakes = 0; const int count = (*env)->GetArrayLength(env, paths);
     free(fake); fake = calloc(count ? count : 1, sizeof *fake); if (!fake) return 0;
@@ -399,6 +452,8 @@ JNIEXPORT jint JNICALL Java_app_cartucho_Puente_attach(JNIEnv *env, jclass c, js
     }
     const char *lib = (*env)->GetStringUTFChars(env, core, NULL);
     const int files = count ? replace(lib, FILES) : 0;
+    const char *t = (*env)->GetStringUTFChars(env, tmp, NULL); snprintf(passing, sizeof passing, "%s", t); (*env)->ReleaseStringUTFChars(env, tmp, t);
+    replace(lib, PASSING); older = old;
     (*env)->ReleaseStringUTFChars(env, core, lib);
     LOG("archivos %d de %d", files, count);
     return count ? files : 1;

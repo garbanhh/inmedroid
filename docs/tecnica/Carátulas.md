@@ -3,13 +3,13 @@ tipo: tecnica
 tags: [tecnica, caratulas]
 resumen: "De dónde salen, en qué orden se bajan, cómo se guardan y qué pasa cuando fallan"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Carátulas
 
 Salen del [archivo de Libretro](https://github.com/libretro-thumbnails), que no pide cuenta. Las listas de nombres van dentro de la app y se renuevan una vez al mes. → [[D11 Las listas de carátulas van dentro]]
 
-Una consola puede tener varios estantes (`SHELVES`): Neo Geo Pocket mira primero el de la de color, y PC Engine, además, el de SuperGrafx. Los juegos de Satellaview (`.bs`) miran antes el suyo que el de Super Nintendo.
+Una consola puede tener varios estantes (`SHELVES`): Neo Geo Pocket mira primero el de la de color, y PC Engine, además, el de SuperGrafx. Las de disco tienen el suyo, aparte de la versión de cartucho. Los juegos de Satellaview (`.bs`) miran antes el suyo que el de Super Nintendo.
 
 ## En qué orden
 - **Lo que está en pantalla** tiene seis descargas propias. La pantalla avisa con `want` y `leave`.

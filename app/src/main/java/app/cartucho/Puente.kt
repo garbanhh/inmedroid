@@ -9,10 +9,10 @@ object Puente {
     /** Hay que llamarlo antes de cargar el emulador. */
     fun ready(): Boolean { System.loadLibrary("libretrodroid"); return prepare() == 3 }
 
-    /** [files]: archivos huecos que verá el emulador y cómo abrir los de verdad. Hay que llamarlo con el emulador ya cargado. */
-    fun attach(core: String, files: Map<String, () -> ParcelFileDescriptor?>): Boolean {
+    /** [files]: archivos huecos que verá el emulador y cómo abrir los de verdad. [old]: hay que arreglarle los .chd antiguos. Hay que llamarlo con el emulador ya cargado. */
+    fun attach(core: String, files: Map<String, () -> ParcelFileDescriptor?>, old: Boolean): Boolean {
         open = files.values.toList()
-        return attach(core, files.keys.toTypedArray()) > 0
+        return attach(core, files.keys.toTypedArray(), System.getProperty("java.io.tmpdir") ?: "", old) > 0
     }
 
     /** Para el juego en la imagen que tiene, o deja que siga. */
@@ -30,7 +30,7 @@ object Puente {
     /** Devuelve a Android la memoria que ya no se usa. Sin esto se la queda la app por si la vuelve a necesitar. */
     @JvmStatic external fun trim()
     @JvmStatic private external fun prepare(): Int
-    @JvmStatic private external fun attach(core: String, paths: Array<String>): Int
+    @JvmStatic private external fun attach(core: String, paths: Array<String>, tmp: String, old: Boolean): Int
     /** Lo llama puente.c cada vez que el emulador abre uno de los archivos. */
     @JvmStatic @Suppress("unused") private fun open(i: Int): Int = runCatching { open[i]()?.detachFd() }.getOrNull() ?: -1
 

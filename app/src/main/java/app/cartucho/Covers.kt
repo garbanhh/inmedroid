@@ -48,6 +48,7 @@ private val SHELVES = mapOf(
     "ngp" to listOf("SNK_-_Neo_Geo_Pocket_Color", "SNK_-_Neo_Geo_Pocket"), "ws" to listOf("Bandai_-_WonderSwan_Color", "Bandai_-_WonderSwan"),
     "a26" to listOf("Atari_-_2600"), "a52" to listOf("Atari_-_5200"), "a78" to listOf("Atari_-_7800"), "lynx" to listOf("Atari_-_Lynx"),
     "naomi" to listOf("Sega_-_Naomi", "Atomiswave", "Sega_-_Naomi_2"),
+    "sat" to listOf("Sega_-_Saturn"), "mcd" to listOf("Sega_-_Mega-CD_-_Sega_CD"), "pcecd" to listOf("NEC_-_PC_Engine_CD_-_TurboGrafx-CD"), "ngcd" to listOf("SNK_-_Neo_Geo_CD"), "3do" to listOf("The_3DO_Company_-_3DO"),
 )
 
 /** Una imagen del archivo: la caja del juego o, si no la hay, su pantalla de título. */

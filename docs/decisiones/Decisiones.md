@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice, decision]
 resumen: "Todas las decisiones importantes, con enlace a su porqué"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Decisiones
 
@@ -39,6 +39,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D44 Volver al emulador anterior]]
 - [[D46 Qué va en la misma consola]]
 - [[D47 Satellaview con su BIOS y un solo nombre]]
+- [[D59 Cambiar de disco reabriendo el juego]]
+- [[D60 La memoria de Saturn siempre con sitio]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]

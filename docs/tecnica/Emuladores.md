@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Cómo se descargan, dónde quedan y qué ajustes se les pone"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Emuladores
 
@@ -36,6 +36,15 @@ Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrar
 | Beetle PCE (SuperGrafx) | El juego se le da como `.sgx` si lleva «(SGX)» | Solo reconoce los cinco oficiales |
 | Beetle Cygne (WonderSwan) | `wswan_rotate_display` de pie, según el juego | La imagen sale tumbada |
 | Azahar y Citra | Mismos ajustes, valores con distinto nombre | Se cierra al abrir |
+| Genesis Plus GX (Mega-CD) | `system_bram` y `cart_bram` en `per game` | Todos los juegos comparten 8 KB, y se llenan |
+| NeoCD | `neocd_per_content_saves`, y se borra `neocd.srm` al abrir | Un juego nuevo empieza con la memoria de otro |
+| Beetle PCE (PC Engine CD), YabaSanshiro y Opera | Un solo disco cada vez (`one`) | Se quedan en el primero, o no abren: [[D59 Cambiar de disco reabriendo el juego]] |
+| YabaSanshiro | Un relleno en su memoria | Algún juego cree que está llena: [[D60 La memoria de Saturn siempre con sitio]] |
+
+## Los discos `.chd` antiguos
+NeoCD, Beetle PCE y Opera los leen con una pieza nueva de Libretro (`rchd`). Con los de las versiones 3 y 4, que son muchos de los que hay, no sabe cuánto mide cada sector y los da por malos. El [[Puente]] les enseña el disco con ese dato puesto. Lo marca `old` en `CORES`. Genesis Plus GX y YabaSanshiro usan el lector de siempre (`libchdr`), que no tiene ese problema.
+
+Si `rchd` se arregla, `old` sobra: con el dato repetido no pasa nada.
 
 ## El de respaldo
 - Arcade: si FinalBurn Neo no abre un juego, se prueba solo con MAME 2003-Plus. FinalBurn no falla: dibuja un aviso, y la app lo reconoce mirando la imagen.

@@ -11,11 +11,16 @@ import java.util.zip.ZipInputStream
 /**
  * El programa de arranque de una consola de verdad. No viene con la app ni se busca en internet: lo pone quien la usa.
  * Aquí solo están las consolas en las que ponerlo cambia algo. [must]: sin él no se abre ningún juego. [turn]: el ajuste que hay que activar para que se note.
+ * [file]: cómo es el archivo, para pedirlo al abrir un juego.
  */
-class Bios(val must: Boolean, val about: String, val turn: Pair<String, String>? = null)
+class Bios(val must: Boolean, val about: String, val turn: Pair<String, String>? = null, val file: String = "")
 
 internal val BIOS = mapOf(
-    "ps2" to Bios(true, "Sin ella no se abre ningún juego. El archivo de tu consola suele llamarse «scph» y cinco números."),
+    "ps2" to Bios(true, "Sin ella no se abre ningún juego. El archivo de tu consola suele llamarse «scph» y cinco números.", file = "un archivo que suele llamarse «scph» y cinco números"),
+    "sat" to Bios(true, "Sin ella no se abre ningún juego. El archivo suele llamarse «saturn_bios.bin» o «sega_101.bin».", file = "un archivo que suele llamarse «saturn_bios.bin», «sega_101.bin» o «mpr-17933.bin»"),
+    "mcd" to Bios(true, "Sin ella no se abre ningún juego. Cada zona tiene la suya: «bios_CD_E.bin», «bios_CD_U.bin» y «bios_CD_J.bin».", file = "el archivo «bios_CD_E.bin» para los juegos europeos, «bios_CD_U.bin» para los americanos y «bios_CD_J.bin» para los japoneses. Puedes elegir los tres a la vez"),
+    "pcecd" to Bios(true, "Sin ella no se abre ningún juego. El archivo se llama «syscard3.pce».", file = "el archivo «syscard3.pce»"),
+    "ngcd" to Bios(true, "Sin ella no se abre casi ningún juego. El archivo suele llamarse «neocd.zip» o «neocd.bin».", file = "un archivo que suele llamarse «neocd.zip», «neocd.bin» o «neocd_z.rom»"),
     "nes" to Bios(false, "Solo la piden los juegos de disco de Famicom, los .fds. El archivo se llama «disksys.rom»."),
     "snes" to Bios(false, "Solo la piden los juegos de Satellaview, los .bs. El archivo se llama «BS-X.bin»."),
     "arcade" to Bios(false, "La piden los juegos de Neo Geo y de alguna placa más. Es un .zip, como «neogeo.zip»."),
@@ -39,7 +44,7 @@ internal fun biosTurn(console: String, l: List<Opt>): Pair<Opt, String>? = BIOS[
 class NoBios(message: String) : Problem(message)
 
 /** Carpeta donde cada núcleo busca las suyas, dentro de la de archivos del sistema. */
-private fun folderOf(console: String) = when (console) { "ps2" -> "pcsx2/bios"; "dc" -> "dc"; "arcade" -> "fbneo"; "naomi" -> "dc"; else -> "." }
+private fun folderOf(console: String) = when (console) { "ps2" -> "pcsx2/bios"; "dc" -> "dc"; "arcade" -> "fbneo"; "naomi" -> "dc"; "ngcd" -> "neocd"; else -> "." }
 
 private const val MB = 1 shl 20
 /** Ninguna BIOS suelta ocupa más. */
@@ -49,11 +54,15 @@ private fun most(console: String) = if (console == "naomi") 64 * MB else MOST
 /** Lo más que se copia de lo que elija el usuario: puede ser un archivo comprimido con varias. */
 private const val LIMIT = 200L * MB
 
+/** Las de Mega-CD que faltan: cada juego pide la de su zona, y sin ella el emulador no lo abre. */
+internal fun lackingZones(system: File): String { val have = biosFiles(system, "mcd").map { it.name }
+    return listOf("bios_CD_E.bin" to "europea", "bios_CD_U.bin" to "americana", "bios_CD_J.bin" to "japonesa").filter { it.first !in have }.joinToString(" y ") { "la ${it.second}, «${it.first}»" } }
+
 /** Las que ya están puestas. Las de PS2 llevan al lado archivos pequeños, que solos no sirven. */
 internal fun biosFiles(system: File, console: String): List<File> =
     File(system, folderOf(console)).listFiles().orEmpty().filter { it.isFile && biosFor(console, it.name) != null && (console != "ps2" || it.length() >= 4 * MB) }
 
-private fun ByteArray.starts(vararg x: Int) = size >= x.size && x.indices.all { this[it].toInt() and 255 == x[it] }
+private fun ByteArray.starts(vararg x: Int, at: Int = 0) = size >= at + x.size && x.indices.all { this[at + it].toInt() and 255 == x[it] }
 /** Si [t] aparece en los primeros [until] bytes, en una posición múltiplo de [step]. */
 private fun ByteArray.has(t: String, until: Int = size, step: Int = 1): Boolean {
     val x = t.toByteArray(Charsets.ISO_8859_1); var i = 0; val end = minOf(until, size) - x.size
@@ -65,6 +74,15 @@ private val ByteArray.packed get() = when { starts(0x50, 0x4B, 3, 4) -> "zip"; s
 /** Una BIOS de PS2 lleva dentro un índice que empieza por RESET y nombra su versión. Es lo mismo que comprueba el emulador. */
 private fun ps2(b: ByteArray) = b.size in 4 * MB..8 * MB && b.has("RESET\u0000", MB / 2, 16) && b.has("ROMVER\u0000", MB / 2, 16)
 private fun ps1(b: ByteArray) = b.size == MB / 2 && (b.has("Sony Computer Entertainment") || b.has("Realtime Kernel"))
+
+private fun saturn(b: ByteArray) = b.size == MB / 2 && b.has("SEGA SEGASATURN")
+/** La de Mega-CD dice de qué zona es, al final de su cabecera. */
+private fun megaCd(b: ByteArray) = if (b.size == MB / 8 && b.starts(0x53, 0x45, 0x47, 0x41, at = 0x100) && b.has("BOOT", 0x200)) "EUJ".find { it == b[0x1F0].toInt().toChar() } else null
+/** Las de Neo Geo CD empiezan igual que sus juegos, y pueden venir con los bytes cambiados de dos en dos. */
+private fun neoCd(b: ByteArray) = b.size == MB / 2 && (b.starts(0x00, 0x10, 0xF3, 0x00) || b.starts(0x10, 0x00, 0x00, 0xF3))
+/** Las tarjetas de sistema de la PC Engine en su versión 3, la japonesa y la americana. No dicen lo que son: se conocen por la suma de todo lo que llevan. Delante pueden traer 512 bytes de más. */
+private val CARDS = setOf(0x6D9A73EFL, 0x2B5B75FEL)
+private fun card3(b: ByteArray) = b.size and 0x3FF.inv() == MB / 4 && java.util.zip.CRC32().apply { update(b, b.size - MB / 4, MB / 4) }.value in CARDS
 
 /** Un nombre corto y sin nada raro, para los archivos que no se llaman como de costumbre. */
 private fun plainName(n: String) = n.substringBeforeLast('.').filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(20)
@@ -86,6 +104,10 @@ internal fun biosFrom(console: String, file: String, b: ByteArray): List<String>
         "ps1" -> if (!ps1(b)) null else biosFor(console, n) ?: "scph${plainName(n)}.bin"
         "dc" -> if (b.size == 2 * MB) "dc/dc_boot.bin" else if (b.size == MB / 8) "dc/dc_flash.bin" else null
         "ps2" -> if (ps2(b)) biosFor(console, n) ?: "pcsx2/bios/ps2-${plainName(n)}.bin" else biosFor(console, n)?.takeIf { b.size < 4 * MB && n.substringAfterLast('.') !in setOf("bin", "rom") }
+        "sat" -> if (saturn(b)) biosFor(console, n) ?: "saturn_bios.bin" else null
+        "mcd" -> megaCd(b)?.let { "bios_CD_$it.bin" }
+        "pcecd" -> "syscard3.pce".takeIf { card3(b) }
+        "ngcd" -> if (neoCd(b)) biosFor(console, n)?.takeIf { !it.endsWith(".zip") } ?: "neocd/neocd-${plainName(n)}.rom" else null
         "arcade" -> if (b.packed != "zip") null else {
             // El navegador le pone un número si ya se había descargado antes: «neogeo (1).zip».
             val own = n.removeSuffix(".zip").replace(Regex("\\s*\\(\\d+\\)$"), "").takeIf { it in BOARDS }

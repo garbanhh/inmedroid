@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice, version]
 resumen: "Cómo ha crecido la app, versión a versión"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Historia
 
@@ -43,5 +43,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.23 Panel de datos]] | 24-12-2026 | Un panel encima del juego con cómo va la consola, que se pone y se quita jugando |
 | [[v0.24 Tus partidas a salvo]] | 24-12-2026 | Copia de seguridad, pantalla de descargas, espacio, «Comprobar mi consola», listas propias y un buscador que encuentra |
 | [[v0.25 Todo o nada]] | 24-12-2026 | Recuperar una copia ya no se queda a medias, tiempo de juego, letra grande, mucho contraste, y avisa de emuladores dañados y juegos repetidos |
+| [[v0.26 Cinco consolas de disco]] | 25-12-2026 | De 28 consolas a 33: Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

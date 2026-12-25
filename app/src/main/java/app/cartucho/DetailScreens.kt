@@ -298,12 +298,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(l: Look, hue: 
     Entering(b.name, 14.dp, Modifier.align(Alignment.BottomCenter).padding(top = 85.dp, bottom = 11.dp).fillMaxSize()) { BoxWithConstraints(Modifier.fillMaxSize()) {
         // Las columnas con las que las fotos salen más grandes.
         val inner = width - 24.dp; val n = (1..l.size.coerceAtLeast(1)).maxByOrNull { q -> val r = (l.size + q - 1) / q; minOf(inner / q, (maxHeight / r - 28.dp) * 1.33f) } ?: 1
+        fun label(c: Console) = if (n > 3 && c.short.length > 10) c.name.replace("Master ", "M. ").let { if (it.length > 11) c.folder else it } else if (c.short.length < 5) c.short else c.folder
+        val letter = fitting(grown(16f, LocalGrowth.current), (inner / n).value, l.chunked(n).map { r -> r.map { label(CONSOLES[it]) } })
         Column(Modifier.fillMaxSize()) { l.chunked(n).forEach { row ->
             Row(Modifier.weight(1f).fillMaxWidth().drawBehind { shelf(size.height - 27.dp.toPx(), 27.dp.toPx()) }.padding(horizontal = 12.dp)) {
                 row.forEach { i -> val c = CONSOLES[i]
                     Column(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { app.activate("c:$i") }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Toy(c.id, Modifier.weight(1f).fillMaxWidth().drawBehind { drawOval(Brush.radialGradient(listOf(Color(0x80000000), Color.Transparent), Offset(size.width / 2, size.height - 1.dp.toPx()), size.width * .36f), Offset(size.width * .14f, size.height - 5.dp.toPx()), Size(size.width * .72f, 8.dp.toPx())) }, brandCut(l), Alignment.BottomCenter, .3f)
-                        T(if (n > 3 && c.short.length > 10) c.name.replace("Master ", "M. ").let { if (it.length > 11) c.folder else it } else if (c.short.length < 5) c.short else c.folder, Modifier.height(24.dp).padding(top = 3.dp).wrapContentWidth(unbounded = true), 16.sp, FontWeight.Bold, Color.White, shade = true)
+                        Steady { T(label(c), Modifier.height(24.dp).padding(top = 3.dp).wrapContentWidth(unbounded = true), letter.sp, FontWeight.Bold, Color.White, shade = true) }
                     }
                 }
                 repeat(n - row.size) { Spacer(Modifier.weight(1f)) }

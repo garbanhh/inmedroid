@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "La pieza propia en C que arregla lo que LibretroDroid no hace con los emuladores grandes"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Puente
 
@@ -20,6 +20,8 @@ actualizada: 2026-12-24
 | Sonido a tirones y juegos a cámara lenta si la pantalla no llega a tiempo | Hace algún paso de más sin pintarlo, y sigue los cambios de 60 a 50 imágenes por segundo |
 | Nintendo 64 se cierra al guardar o cargar si dibuja aparte: pide algo que LibretroDroid no contesta, y no lo comprueba | Le contesta con algo que no hace nada |
 | En Nintendo 64 se perdían imágenes ya dibujadas: si la vuelta siguiente no trae nada nuevo, el emulador no lo dice | Enseña la que estaba esperando |
+| Saturn se cierra al guardar: el emulador pide un archivo temporal (`tmpfile`), Android no deja crearlos donde los pone, y no lo comprueba | Se lo da en la carpeta de paso de la app |
+| Los `.chd` antiguos se dan por malos en Neo Geo CD, PC Engine CD y 3DO | Al leerlos, les añade detrás una nota de 25 bytes con lo que mide cada sector, y hace que el principio apunte a ella. El archivo no se toca |
 | Cuando un emulador falla, Android a veces cierra también Inmedroid | El proceso del juego termina él solo |
 
 ## Medir la velocidad

@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Cómo se prueba sin tener la consola delante, y qué no se puede probar así"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Pruebas
 
@@ -142,6 +142,12 @@ También se deja un archivo ajeno acabado en `.descargando`: no tiene que salir,
 
 ## Lo que se mueve
 Un fallo de movimiento no sale en una foto. Se graba con `screenrecord` y se miran las imágenes una a una. Hay que pasar por todas las pantallas con lista, no solo por la que se ha tocado.
+
+## Una consola nueva
+Abrir un juego no basta. En cada una: jugar con un mando, guardar y salir, volver a abrir, y mirar su marca y su ficha en los dos temas y los tres tamaños. Si es de disco, además:
+- un `.chd` de la versión 4 y otro de la 5 (lo dice el byte 16 del archivo);
+- una lista de dos discos, que pueden ser de dos juegos distintos: basta ver que el segundo arranca y que en `files/saves` no aparece otra memoria;
+- sin la BIOS, y con la de otra zona.
 
 ## Dos mandos
 Para reproducir el fallo de la 0.11 se crean dos mandos virtuales con `uinput`; el primero se queda quieto y ocupa el número 1. Ver [[Mandos]].

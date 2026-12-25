@@ -41,11 +41,12 @@ private val PHOTOS = mapOf(
     "ps2" to R.drawable.photo_ps2, "nds" to R.drawable.photo_nds, "3ds" to R.drawable.photo_3ds,
     "sg" to R.drawable.photo_sg, "s32x" to R.drawable.photo_s32x, "pce" to R.drawable.photo_pce, "ngp" to R.drawable.photo_ngp, "ws" to R.drawable.photo_ws,
     "a26" to R.drawable.photo_a26, "a52" to R.drawable.photo_a52, "a78" to R.drawable.photo_a78, "lynx" to R.drawable.photo_lynx, "naomi" to R.drawable.photo_naomi,
+    "sat" to R.drawable.photo_sat, "mcd" to R.drawable.photo_mcd, "ngcd" to R.drawable.photo_ngcd, "pcecd" to R.drawable.photo_pcecd, "3do" to R.drawable.photo_3do,
 )
 
-const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set), Dreamcast (Dreamcast-Console-Set), SG-1000 (Sega-SG-1000-Console-Set) y Atari 7800 (Atari-7800-Console-Set), " +
-    "con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel; a las de NES, 3DS y 32X les hemos quitado el fondo.\n\nFoto de NAOMI: Coentor, en Wikimedia Commons (Del Tilt al Byte - 13), con licencia CC BY-SA 3.0. La hemos recortado.\n\n" +
-    "Dibujo de Arcade: publicdomainq, licencia CC0, también sin su fondo.\n\nLogotipos de Nintendo, Sega, Sony, Atari, NEC y SNK: Wikimedia Commons, dominio público. Son marcas de sus dueños, sin relación con Inmedroid.\n\nCarátulas: Libretro (github.com/libretro-thumbnails), de los dueños de cada juego. Nombres de los juegos: FinalBurn Neo, MAME 2003-Plus y Flycast.\n\nTelegram: TDLib (Boost 1.0) con OpenSSL (Apache 2.0). Código QR: ZXing (Apache 2.0). Archivos .rar: libarchive, de Tim Kientzle (BSD). No es una app oficial de Telegram."
+const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo SNES-Mod1, Dreamcast, Sega-SG-1000, Atari-7800, TurboDuo y 3DO-FZ1 (…-Console-Set), con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. " +
+    "Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel; a las de NES, 3DS y 32X les hemos quitado el fondo.\n\nFoto de NAOMI: Coentor, en Wikimedia Commons (Del Tilt al Byte - 13), CC BY-SA 3.0, recortada. Dibujo de Arcade: publicdomainq, CC0, sin su fondo.\n\n" +
+    "Logotipos de Nintendo, Sega, Sony, Atari, NEC, SNK y 3DO: Wikimedia Commons, dominio público. Son marcas de sus dueños, sin relación con Inmedroid.\n\nCarátulas: Libretro (github.com/libretro-thumbnails), de los dueños de cada juego. Nombres de los juegos: FinalBurn Neo, MAME 2003-Plus y Flycast.\n\nTelegram: TDLib (Boost 1.0), OpenSSL y ZXing (Apache 2.0). No es una app oficial de Telegram. Archivos .rar: libarchive, de Tim Kientzle (BSD)."
 
 /** Las fotos ya preparadas para la tarjeta gráfica. Leerlas mientras se dibuja daba un tirón cada vez que se cambiaba de pantalla. */
 internal object Photos {

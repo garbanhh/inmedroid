@@ -86,13 +86,14 @@ import kotlinx.coroutines.delay
     }
 }
 
-/** Los créditos, más juntos en las pantallas bajas para que se lean enteros sin desplazar. */
+/** Los créditos, más juntos en las pantallas bajas para que se lean enteros sin desplazar. Si ni así caben, se pasa de un párrafo a otro. */
 @Composable internal fun Credits(app: App) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val low = maxHeight < 340.dp; val narrow = maxWidth < 400.dp
     val st = rememberScrollState(); var over by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { snapshotFlow { st.maxValue }.collect { if (it in 1 until Int.MAX_VALUE) over = true } }
+    LaunchedEffect(Unit) { snapshotFlow { st.maxValue }.collect { if (it in 1 until Int.MAX_VALUE) { if (over && !app.longCredits) { app.longCredits = true; app.select("cr:0") }; over = true } } }
+    DisposableEffect(Unit) { onDispose { app.longCredits = false } }
     Column(Modifier.fillMaxHeight().widthIn(max = 640.dp).verticalScroll(st), Arrangement.Center) {
-        CREDITS.split("\n\n").forEach { T(it, Modifier.padding(horizontal = 6.dp).padding(bottom = if (low || over) 3.dp else 9.dp), if (narrow && low) (if (over) 10.sp else 10.5.sp) else if (over) 11.sp else if (low) 12.sp else 14.sp, lines = 9) }
+        CREDITS.split("\n\n").forEachIndexed { i, it -> T(it, (if (app.longCredits) Modifier.item(app, "cr:$i") else Modifier).padding(horizontal = 6.dp).padding(bottom = if (low || over) 3.dp else 9.dp), if (narrow && low) (if (over) 10.sp else 10.5.sp) else if (over) 11.sp else if (low) 12.sp else 14.sp, lines = 9) }
         Row { Pill(app, "back", "Volver") }
     }
 }

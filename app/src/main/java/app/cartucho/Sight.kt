@@ -24,6 +24,10 @@ internal const val GROWTH_RICH = 30f
 internal fun grown(size: Float, upTo: Float) = if (size >= upTo) size else size + (upTo - size) * .3f
 internal fun grown(size: TextUnit, upTo: Float) = if (upTo == 0f || !size.isSp) size else grown(size.value, upTo).sp
 
+/** La letra para los nombres que van en fila, uno en cada hueco de [cell] de ancho: la de siempre o, si dos vecinos se tocarían, la que haga falta. */
+internal fun fitting(size: Float, cell: Float, rows: List<List<String>>) =
+    minOf(size, rows.flatMap { r -> r.zipWithNext { a, b -> (a.length + b.length) / 2f } }.maxOrNull()?.let { cell / (it * .57f) } ?: size)
+
 /** Cuánto duran las animaciones: nada si se han quitado, y si no, lo que diga Android. Compose lo pregunta al empezar cada una. */
 internal class Motion(ctx: Context, private val off: () -> Boolean) : MotionDurationScale {
     private val system = runCatching { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }.getOrDefault(1f)

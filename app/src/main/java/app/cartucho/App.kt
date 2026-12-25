@@ -54,6 +54,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
 
     var screen by mutableStateOf(Screen.HOME); private set
     var sel by mutableStateOf(""); private set
+    /** Los créditos no caben enteros, con la letra grande: entonces se recorren párrafo a párrafo. */
+    var longCredits by mutableStateOf(false)
     var ci by mutableIntStateOf(CONSOLES.indexOfFirst { it.id == prefs.getString("cid", "gba") }.coerceAtLeast(0)); private set
     var game by mutableStateOf<Game?>(null); private set
     /** Todos los juegos, los de la consola y los que solo están en la nube, ya repartidos. */
@@ -881,7 +883,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
                 if (work?.console == console.id) listOf(listOf("back")) else { val old = on && spareOf(console) != null
                     listOf(listOfNotNull("options".takeIf { on }, "bios".takeIf { bios }, "install", "back".takeIf { !bios && !old }), if (old) listOfNotNull("oldcore", "back".takeIf { !bios }) else emptyList()) } }
             Screen.OPTIONS -> listOf(listOf("board"))
-            Screen.CREDITS -> listOf(listOf("back"))
+            Screen.CREDITS -> (if (longCredits) CREDITS.split("\n\n").indices.map { listOf("cr:$it") } else emptyList()) + listOf(listOf("back"))
             Screen.COPY -> rescue.rows()
             Screen.LOADS -> loadRows()
             Screen.ROOM -> room.rows()
@@ -1138,7 +1140,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
         when {
             id.startsWith("t:") -> { if (id == "t:CONSOLES") list(false) else go(Screen.valueOf(id.drop(2))); if (rich) select(id) }
             id.startsWith("b:") -> enter(id)
-            id.startsWith("f:") -> select(id)
+            id.startsWith("f:") || id.startsWith("cr:") -> select(id)
             id.startsWith("n:") -> { select(id); select(SECTIONS[section].second[0]) }
             id.startsWith("a:") -> appOf(id)?.let(::openApp)
             id.startsWith("p:") -> type(id.drop(2))

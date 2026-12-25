@@ -81,6 +81,17 @@ private fun versionAt(s: String, end: Int): Int {
     var j = i - 1; while (j > 0 && digit(s[j - 1])) j--
     return if (j < i - 1 && j > 2 && s[j - 1] in "vV" && s[j - 2] in " _") j - 2 else -1
 }
+private val SMALL = setOf("of", "the", "to", "no", "in", "on", "and", "vs", "de", "del", "la", "el", "y", "a", "for", "with", "at", "ni")
+private val FIGURE = setOf("ii", "iii", "iv", "vi", "vii", "viii", "ix", "xi", "xii")
+/** Un nombre escrito todo en minúsculas, con sus mayúsculas: «king of fighters '94, the» → «King of Fighters '94, The». Si ya lleva alguna, se queda como está. */
+internal fun raised(s: String): String {
+    if (s.any { it.isUpperCase() }) return s
+    val w = s.split(' '); val last = w.lastIndex
+    return w.mapIndexed { i, x ->
+        if (x in FIGURE) x.uppercase() else if (x in SMALL && i > 0 && i < last) x
+        else x.split('-').joinToString("-") { p -> p.replaceFirstChar { it.uppercaseChar() } }
+    }.joinToString(" ")
+}
 /** «!», «b1», «h1C»: el estado de la copia. */
 private fun dump(s: String): Boolean {
     if (s.all { it == '!' }) return true
@@ -93,6 +104,8 @@ private fun dump(s: String): Boolean {
     val n = i; while (i < s.length && s[i].isLetter()) i++
     return i - n <= 2 && (i until s.length).all { s[it] == '!' }
 }
+/** «2M»: de qué tirada de fábrica es un disco de Saturn. */
+private fun pressed(s: String) = s.trimEnd(',').let { it.length in 2..3 && it.last() == 'M' && it.dropLast(1).all(::digit) }
 private fun tag(s: String) = s in TAGS || s.startsWith("Beta") && s.drop(4).all(::digit) || s.startsWith("Proto") && s.all { it.isLetterOrDigit() } || s.length in 2..3 && s[0] == 'M' && s.drop(1).all(::digit)
 /** «En,Fr,Es» a partir de [i]. */
 private fun tongues(s: String, i: Int): Boolean {
@@ -123,7 +136,7 @@ private fun landed(w: List<String>, marked: Boolean, bs: Boolean): Pair<String, 
         val x = w[r].trimEnd(','); val two = r > 1 && "${w[r - 1]} $x" in TWO
         val g = if (two || LANDS.any { it.equals(x, true) }) null else glued(x) ?: continue
         val next = w.getOrNull(r + 1); var from = if (two) r - 1 else r
-        val sure = next != null && (next in AFTER || dump(next) || tag(next) || version(next) || tongues(next.trimEnd(','), 0) || ',' in next && next.length > 4 && next[2] == ',' || year(next) && next.length == 4 && x != "World")
+        val sure = next != null && (next in AFTER || dump(next) || tag(next) || version(next) || pressed(next) || tongues(next.trimEnd(','), 0) || ',' in next && next.length > 4 && next[2] == ',' || year(next) && next.length == 4 && x != "World")
         if (g == null && !two && !sure) {
             // «Tour_de_France», «World_Cup_USA_94», «Super_Mario_World».
             if (x.equals("World", true) || bs || titled(w, r) || next != null && (digit(next[0]) && next.length < 4 || w.drop(r + 1).any { it in LETTERS }) || !marked && next != null) continue
@@ -161,6 +174,12 @@ internal fun tidy(base: String): String {
         // «Juego v1.001 (1999)(Casa)»: la versión no es del título.
         val p = b.indexOf(" ("); val v = if (p <= 0) -1 else if (year(b, p + 2)) versionAt(b, p) else b.lastIndexOf(' ', p - 1).let { if (it > 0 && numbered(b.substring(it + 1, p))) it else -1 }
         return if (v < 0) b else b.substring(0, v) + " (${b.substring(v + 1, p)})" + b.substring(p)
+    }
+    // «Aero_fighters_2_1994snkjp_us!sonic_wings_2» era «Aero fighters 2 (1994)(SNK)(JP-US)[!]» y, detrás, su otro nombre. Así van los de Neo Geo CD.
+    val bang = b.indexOf('!')
+    for (i in 1 until bang - 5) if (b[i] == '_' && year(b, i + 1) && b[i + 5] in 'a'..'z') {
+        val who = b.substring(i + 5, bang); val land = if (who.endsWith("jp_us")) "Japan, USA" else if (who.endsWith("jp")) "Japan" else continue
+        return b.substring(0, i).replace('_', ' ') + " (${b.substring(i + 1, i + 5)}) ($land)"
     }
     // «Juego_v1_001_1990OceanDisk_1_of_2» era «Juego v1.001 (1990)(Ocean)(Disk 1 of 2)».
     for (i in 1 until b.length - 5) if (b[i] == '_' && year(b, i + 1) && b[i + 5] in 'A'..'Z') {

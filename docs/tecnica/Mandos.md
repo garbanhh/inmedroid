@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Cómo llegan los botones y las palancas a los menús y a los juegos, consola por consola"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Mandos
 
@@ -20,7 +20,7 @@ Al optimizar hay una pantalla encima del menú, y la palanca y la cruceta tienen
 - Los teclados y botones sueltos son siempre del jugador 1.
 - Una palanca que tiembla sin que nadie la toque no cuenta como pulsar.
 - En consolas sin palanca, la palanca hace de cruceta.
-- Dolphin y el emulador de PC Engine no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`.
+- Dolphin y el emulador de PC Engine y PC Engine CD no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`.
 
 ## Si se desconecta el mando
 Si se estaba jugando con él, el juego se para, se abre el menú y se dice por qué. Se sigue con ese mando, con otro o con los botones de la consola.
@@ -57,6 +57,10 @@ Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la 
 | Atomiswave | SELECT echa una moneda, y START empieza |
 
 En NAOMI y Atomiswave los botones van como en Arcade.
+
+Las cinco de disco van como sus emuladores los ponen, sin cambiar ninguno. Mega-CD es igual que Mega Drive, y PC Engine CD, que PC Engine.
+- **Saturn:** el mando es el normal, y la palanca hace de cruceta. En «Mando» se puede poner el de joystick, que entienden pocos juegos.
+- **Neo Geo CD, PC Engine CD y 3DO** empiezan con START, aunque en pantalla lo llamen RUN o P.
 
 ## Lo que se puede cambiar
 En la pestaña «Mando» de los [[Ajustes de los emuladores]]:

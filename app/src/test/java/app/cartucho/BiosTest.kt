@@ -52,6 +52,25 @@ class BiosTest {
         assertEquals("lynxboot.img", biosFrom("lynx", "boot.bin", ByteArray(512))); assertEquals("5200.rom", biosFrom("a52", "atari.bin", ByteArray(2048))); assertNull(biosFrom("a52", "juego.a52", ByteArray(16384)))
     }
 
+    @Test fun lasDeDisco() {
+        val sat = made(mb / 2, 0 to "SEGA SEGASATURN "); assertEquals("saturn_bios.bin", biosFrom("sat", "mi saturno.bin", sat)); assertEquals("sega_101.bin", biosFrom("sat", "SEGA_101.BIN", sat))
+        assertNull(biosFrom("sat", "saturn_bios.bin", ByteArray(mb / 2))); assertNull(biosFrom("sat", "saturn_bios.bin", ByteArray(100)))
+        for ((z, n) in listOf("E" to "bios_CD_E.bin", "U" to "bios_CD_U.bin", "J" to "bios_CD_J.bin")) {
+            assertEquals(n, biosFrom("mcd", "arranque.bin", made(mb / 8, 0x100 to "SEGA MEGA DRIVE ", 0x120 to "MEGA-CD BOOT ROM", 0x1F0 to z))); assertEquals(n, biosFor("mcd", n.lowercase()))
+        }
+        assertNull(biosFrom("mcd", "bios_CD_E.bin", ByteArray(mb / 8)))
+        assertEquals("neocd/neocd-fronti.rom", biosFrom("ngcd", "Front i.bin", bytes(mb / 2, 0x00, 0x10, 0xF3, 0x00))); assertEquals("neocd/neocd.bin", biosFrom("ngcd", "neocd.bin", bytes(mb / 2, 0x10, 0x00, 0x00, 0xF3)))
+        assertEquals("neocd/neocd.zip", biosFor("ngcd", "neocd.zip")); assertNull(biosFrom("ngcd", "neocd.bin", ByteArray(mb / 2)))
+        // La de PC Engine CD se reconoce por su contenido exacto: las tarjetas 1 y 2 no sirven para todos los juegos.
+        assertNull(biosFrom("pcecd", "syscard3.pce", ByteArray(262144))); assertEquals("syscard3.pce", biosFor("pcecd", "syscard3.pce")); assertNull(biosFor("pcecd", "syscard1.pce"))
+    }
+
+    @Test fun zonasDeMegaCd() {
+        val d = kotlin.io.path.createTempDirectory().toFile(); assertEquals("la europea, «bios_CD_E.bin» y la americana, «bios_CD_U.bin» y la japonesa, «bios_CD_J.bin»", lackingZones(d))
+        File(d, "bios_CD_E.bin").writeBytes(ByteArray(1)); File(d, "bios_CD_J.bin").writeBytes(ByteArray(1)); assertEquals("la americana, «bios_CD_U.bin»", lackingZones(d))
+        File(d, "bios_CD_U.bin").writeBytes(ByteArray(1)); assertEquals("", lackingZones(d)); d.deleteRecursively()
+    }
+
     @Test fun lasQueYaEstan() {
         val d = kotlin.io.path.createTempDirectory().toFile(); val p = File(d, "pcsx2/bios").apply { mkdirs() }
         File(p, "scph-70004.nvm").writeBytes(ByteArray(1024)); File(d, "scph5501.bin").writeBytes(one)

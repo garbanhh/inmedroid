@@ -42,8 +42,8 @@ object Pocket : ShortNames() {
         return bare(e.name) + (e.name.substringAfter('(', "").substringBefore(')').split(", ").filter { it != "Prototype" }.joinToString(", ").let { if (it.isEmpty()) "" else " ($it)" }) + " (Proto ${base.drop(n.length).trimStart('0')})"
     }
 }
-/** El nombre de un archivo con sus señas entre paréntesis, sea cual sea la forma en que venga escrito. */
-internal fun labelOf(file: String, console: String): String = file.substringBeforeLast('.').let { b -> Pocket.full(Marks.strip(b), console) ?: tidy(b) }
+/** El nombre de un archivo con sus señas entre paréntesis, sea cual sea la forma en que venga escrito. «.lossy» solo dice que el disco se comprimió perdiendo algo de sonido. */
+internal fun labelOf(file: String, console: String): String = file.substringBeforeLast('.').let { if (it.endsWith(".lossy", true)) it.dropLast(6) else it }.let { b -> Pocket.full(Marks.strip(b), console) ?: tidy(b) }
 
 private val TAGS = Regex("""\s*[(\[][^)\]]*[)\]]""")
 private val DROP = Regex("""['’.]""")

@@ -71,6 +71,10 @@ class Core(val lib: String, val ratio: Float, val options: Map<String, String> =
     val gl: Int = 0,
     /** Solo existe para procesadores ARM de 64 bits. */
     val arm64: Boolean = false,
+    /** No sabe cambiar de disco con el juego abierto: para poner otro, hay que abrirlo otra vez con ese. */
+    val one: Boolean = false,
+    /** Da por malos los discos .chd de las versiones antiguas, y hay que ponerles el dato que echa en falta. Ver puente.c. */
+    val old: Boolean = false,
     /** Lo que puede hacer la palanca derecha; lo primero, si no se cambia en los ajustes. */
     val right: List<Right> = listOf(Right.NONE))
 
@@ -119,6 +123,12 @@ val CORES: Map<String, Core> = run {
         "a52" to Core("a5200", 4 / 3f, analog = true, right = OWN), "a78" to Core("prosystem", 4 / 3f, right = OWN),
         // Los botones van como en Arcade: B es el primero de la máquina y A, el segundo.
         "naomi" to Core("flycast", 4 / 3f, mapOf("reicast_vblank_pacing" to "enabled"), analog = true, link = true, right = listOf(Right.NONE, Right.BUTTONS, Right.CROSS), rumble = true),
+        // La memoria de estas consolas era una para todos los juegos y se llenaba enseguida: aquí cada juego tiene la suya.
+        "mcd" to Core("genesis_plus_gx", 4 / 3f, mapOf("genesis_plus_gx_system_bram" to "per game", "genesis_plus_gx_cart_bram" to "per game"), link = true),
+        "ngcd" to Core("neocd", 4 / 3f, mapOf("neocd_per_content_saves" to "On"), link = true, old = true),
+        "pcecd" to Core("mednafen_pce", 4 / 3f, link = true, plug = true, one = true, old = true), "3do" to Core("opera", 4 / 3f, link = true, one = true, old = true),
+        // La de Saturn se queda compartida: hay juegos que miran las partidas de otros. De que siempre parezca tener sitio se ocupa [SaturnMemory].
+        "sat" to Core("yabasanshiro", 4 / 3f, analog = true, link = true, one = true, gl = 0x30000),
         // Azahar es el heredero de Citra, pero su núcleo solo existe para procesadores ARM.
         "3ds" to if (arm) azahar else citra,
         // La memoria rápida de melonDS falla en Android y deja la pantalla en negro.

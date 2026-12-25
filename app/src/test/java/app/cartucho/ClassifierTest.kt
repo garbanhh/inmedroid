@@ -25,6 +25,13 @@ class ClassifierTest {
         assertTrue(wanted(c("ps2"), "x/Juego (Track 1).bin")); assertFalse(wanted(c("ps2"), "x/Juego (Track 2).bin")); assertTrue(wanted(c("ps1"), "x/Juego (Track 2).bin"))
         assertEquals("psp", Classifier.file("algo.iso", c("psp"))?.id)
     }
+    @Test fun lasDeDisco() {
+        for ((f, id) in listOf("Sega Saturn" to "sat", "segacd" to "mcd", "Mega CD" to "mcd", "Neo Geo CD" to "ngcd", "neogeocd" to "ngcd", "pcenginecd" to "pcecd", "TurboGrafx-CD" to "pcecd", "3DO" to "3do", "neogeo" to "arcade", "pcengine" to "pce", "megadrive" to "md"))
+            assertEquals(f, id, Classifier.folder(f)?.id)
+        for (id in listOf("sat", "mcd", "pcecd", "ngcd", "3do")) { assertEquals(id, Classifier.file("Juego.chd", c(id))?.id); assertEquals(id, Classifier.file("Juego.cue", c(id))?.id); assertNull(Classifier.file("Juego (Track 1).bin", c(id))) }
+        // Las que no saben cambiar de disco con el juego abierto.
+        assertEquals(setOf("sat", "3do", "pcecd"), CORES.filterValues { it.one }.keys); assertEquals(setOf("ngcd", "pcecd", "3do"), CORES.filterValues { it.old }.keys)
+    }
     @Test fun lasNuevas() {
         for ((n, id) in listOf("a.pce" to "pce", "a.sgx" to "pce", "a.ngc" to "ngp", "a.ws" to "ws", "a.wsc" to "ws", "a.32x" to "s32x", "a.sg" to "sg", "a.lnx" to "lynx", "a.a26" to "a26", "a.a52" to "a52", "a.a78" to "a78", "a.bs" to "snes")) assertEquals(n, id, Classifier.file(n, null)?.id)
         assertEquals("sg", Classifier.file("flicky.bin", c("sg"))?.id); assertNull(Classifier.file("naomi.zip", c("naomi"))); assertEquals("naomi", Classifier.file("crzytaxi.zip", c("naomi"))?.id)

@@ -3,12 +3,12 @@ tipo: producto
 tags: [producto]
 resumen: "Lo que falta, lo que no se ha podido probar y lo que se decidió no hacer"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Límites y pendientes
 
 ## Lo siguiente
-- **Más consolas, por tandas.** La que toca es la de los discos, con Saturn: [[Consolas por añadir]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
+- **Más consolas, por tandas.** La que toca es la de las rarezas: [[Consolas por añadir]]. La de los discos está en la [[v0.26 Cinco consolas de disco]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
 
 ## Sin probar en una consola de verdad
 En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede con todo:
@@ -26,6 +26,8 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Guardar y salir desde la [[v0.21 Nada se pierde sin avisar]] | En PlayStation 2, GameCube, Wii y 3DS, cuyas partidas son las más grandes. En las demás se ha visto en la virtual |
 | La velocidad de 32X, NAOMI y Atomiswave, de la [[v0.22 Diez consolas más]] | En la virtual van sobradas. En la real, los de NAOMI se juegan, pero falta saber a qué velocidad; el emulador de 32X no tiene su parte rápida para este procesador, y los juegos de NAOMI 2 piden más que los de Dreamcast |
 | Los botones de las consolas de la [[v0.22 Diez consolas más]] | Se ha jugado con todas en la virtual, con un mando simulado. Falta repasarlos en la real, y el joystick derecho en Atari 5200 y 7800 |
+| La velocidad de Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO, de la [[v0.26 Cinco consolas de disco]] | En la virtual, Saturn va lenta y las demás bien. En la real no se sabe, y Saturn y 3DO son las que más piden |
+| Los botones de esas cinco consolas | Se ha jugado con todas en la virtual, con un mando simulado |
 | La temperatura del procesador y el uso de la parte gráfica en el [[Panel de datos]] | La consola virtual no tiene esos sensores. En la real puede que Android no los deje leer: entonces no salen en la lista, y la temperatura es la de la batería |
 | «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
 | Llevar la copia de seguridad a otra consola de verdad | Se ha recuperado en la virtual con la app como recién instalada: vuelve todo. Falta hacerlo entre dos consolas, con la tarjeta de una a otra: [[D49 La copia de seguridad en la tarjeta]] |
@@ -40,6 +42,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 ## Las BIOS
 - Probado con archivos inventados, que tienen el tamaño y las marcas de los de verdad. En la consola virtual se ha visto entera la de los discos de Famicom; de la de PlayStation 2, hasta que queda en su sitio. Falta abrir un juego de PlayStation 2 en la consola real.
 - Las de Atari Lynx, Atari 5200, NAOMI y Atomiswave son opcionales y se reconocen, pero no se ha abierto ningún juego con ellas puestas.
+- Las de Saturn, Mega-CD, PC Engine CD y Neo Geo CD se han probado con archivos de verdad y jugando.
 - La de Master System se pone para las tres zonas si su nombre no dice de cuál es.
 
 ## Lo que no ve «Comprobar mi consola»
@@ -72,6 +75,13 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - **Satellaview** pide un nombre en japonés la primera vez. Hay copias malas que dan un error del propio aparato («Error 09»). → [[D47 Satellaview con su BIOS y un solo nombre]]
 - **Muchos juegos de Atari 2600 y Neo Geo Pocket no tienen carátula:** son programas de aficionados, y nadie la ha hecho.
 - En WonderSwan y Lynx no se ha puesto un ajuste para cambiar las imágenes por segundo: de eso ya se encarga la app, que las reparte con la pantalla.
+
+## Lo que no hacen las consolas de disco
+- **No abren `.ccd` ni `.mds`.** Hay que pasarlos a `.chd` o a `.cue`.
+- **En Saturn, PC Engine CD y 3DO, cambiar de disco empieza el juego de nuevo** con lo que se guardó desde dentro de él: [[D59 Cambiar de disco reabriendo el juego]].
+- **Los juegos de Mega-CD que además pedían el 32X** («Fahrenheit», «Supreme Warrior») no se abren: el emulador de Mega-CD no imita el 32X.
+- Los `.chd` antiguos se han probado en Neo Geo CD y PC Engine CD. En 3DO no había ninguno para probar.
+- Un disco de Saturn del grupo de prueba está cortado. La app dice que está dañado y sigue con los demás.
 
 ## El filtro de español
 - Se fía del nombre del archivo. Los que ponen «(Europe)» no salen, aunque muchos lleven español: [[D54 Solo en español]].

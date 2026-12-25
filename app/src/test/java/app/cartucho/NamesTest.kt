@@ -61,7 +61,7 @@ class NamesTest {
     }
     @Test fun todasLasListasEstanDentro() {
         val names = File("src/main/java/app/cartucho/Covers.kt").readText().substringAfter("val SHELVES").substringBefore("\n)").let { Regex("\"([A-Za-z0-9_-]+_-_[^\"]+|MAME|Atomiswave)\"").findAll(it).map { m -> m.groupValues[1] }.toSet() }
-        assertEquals(39, names.size); for (n in names) for (k in listOf("", ".titulos")) assertTrue("$n$k", File("src/main/assets/listas/$n$k.txt").length() > 0)
+        assertEquals(44, names.size); for (n in names) for (k in listOf("", ".titulos")) assertTrue("$n$k", File("src/main/assets/listas/$n$k.txt").length() > 0)
     }
 
     /** Pasó de verdad: al abrir la app, unos juegos de Arcade se quedaban con el nombre del archivo, porque otro estaba leyendo la lista en ese momento. */

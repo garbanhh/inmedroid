@@ -12,7 +12,17 @@ const PREFIX = {
   mame2003_plus: 'mame2003-plus_', mednafen_vb: 'vb_', mupen64plus_next_gles3: 'mupen64plus-', pcsx_rearmed: 'pcsx_rearmed_', ppsspp: 'ppsspp_',
   flycast: 'reicast_', dolphin: 'dolphin_', armsx2: 'armsx2_', azahar: 'citra_', melondsds: 'melonds_', picodrive: 'picodrive_',
   mednafen_pce: 'pce_', mednafen_ngp: 'ngp_', mednafen_wswan: 'wswan_', stella: 'stella_', a5200: 'a5200_', prosystem: 'prosystem_', handy: 'handy_',
+  yabasanshiro: 'yabasanshiro_', opera: 'opera_',
 }
+
+// El de Neo Geo CD hace su lista al arrancar, y en el archivo no está. Copiada de lo que dice él mismo con el juego abierto.
+const NEOCD = `neocd_aspect_ratio	1:1 PAR	1:1 PAR|45:44 PAR|4:3 DAR
+neocd_cdspeedhack	On	On|Off
+neocd_cpu_overclock	100%	100%|110%|125%|150%|200%
+neocd_loadskip	On	On|Off
+neocd_overscan_h	8	8|4|0|12|16
+neocd_per_content_saves	Off	Off|On
+neocd_region	Japan	Japan|USA|Europe`
 
 /** El primer .so de un .zip. */
 function unzip(b) {
@@ -81,7 +91,7 @@ function options(file, prefix) {
 
 const [dir, to] = process.argv.slice(2), lines = []
 for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.so.zip')).sort()) {
-  const core = f.split('_libretro')[0]; if (!PREFIX[core]) continue
+  const core = f.split('_libretro')[0]; if (core === 'neocd') lines.push(...NEOCD.split('\n').map(l => 'neocd\t' + l)); if (!PREFIX[core]) continue
   const l = options(path.join(dir, f), PREFIX[core]); console.log(core, l.size)
   for (const [k, o] of [...l].sort((a, b) => a[0] < b[0] ? -1 : 1)) lines.push([core, k, o.def, o.values.join('|')].join('\t'))
 }

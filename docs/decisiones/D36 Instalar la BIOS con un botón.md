@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, emuladores]
 resumen: "La BIOS se elige con el selector de archivos y la app la reconoce por dentro y la coloca"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 estado: vigente
 ---
 # D36 · Instalar la BIOS con un botón
@@ -26,7 +26,8 @@ Solo las consolas en las que ponerla cambia algo:
 
 | Consola | Para qué |
 |---|---|
-| PlayStation 2 | Obligatoria |
+| PlayStation 2, Saturn, Mega-CD y PC Engine CD | Obligatoria |
+| Neo Geo CD | Se pide siempre. Alguno arranca sin ella, pero casi todos se quedan en negro |
 | NES | Los juegos de disco de Famicom (`.fds`) |
 | Arcade | Neo Geo y alguna placa más |
 | Super Nintendo | Solo los juegos de Satellaview: [[D47 Satellaview con su BIOS y un solo nombre]] |
@@ -35,7 +36,7 @@ Solo las consolas en las que ponerla cambia algo:
 | PlayStation y Dreamcast | Opcional: algún juego va mejor |
 | Game Boy, Game Boy Color, Game Boy Advance, Mega Drive, Master System, Game Gear y Atari Lynx | Opcional: el logo al encender. En las de Sega se activa solo su ajuste |
 
-Nintendo DS no sale: su emulador lleva lo que necesita y no usaría los archivos. Las demás no la piden.
+Nintendo DS no sale: su emulador lleva lo que necesita y no usaría los archivos. Las demás no la piden, y 3DO tampoco sale: su emulador arranca los juegos sin ella.
 
 ## Cómo se reconoce (`Bios.kt`)
 **Por lo que lleva dentro, no por el nombre**, que puede ser cualquiera.
@@ -44,6 +45,10 @@ Nintendo DS no sale: su emulador lleva lo que necesita y no usaría los archivos
 |---|---|
 | PlayStation 2 | De 4 a 8 MB, con el índice que empieza por `RESET` y lleva `ROMVER`. Es lo mismo que mira el emulador |
 | PlayStation | 512 KB y la firma de Sony |
+| Saturn | 512 KB y las palabras `SEGA SEGASATURN` |
+| Mega-CD | 128 KB, la cabecera de Sega y la palabra `BOOT`. La última letra de la cabecera dice la zona, y con ella se le da el nombre |
+| Neo Geo CD | 512 KB y el principio que llevan todos sus programas, también con los bytes cambiados de dos en dos |
+| PC Engine CD | La suma (CRC) de las dos versiones que valen, la japonesa y la americana de la tarjeta 3. Pueden traer 512 bytes de más delante |
 | Game Boy, Color y Advance | Tamaño exacto y primeros bytes |
 | Mega Drive | 2 KB y la palabra `SEGA` |
 | Satellaview | 1 MB y las palabras «Satellaview BS-X» en su sitio |
@@ -54,6 +59,9 @@ Nintendo DS no sale: su emulador lleva lo que necesita y no usaría los archivos
 - Se pueden elegir varios archivos a la vez.
 - Se guarda con el nombre que espera el emulador, y con otro nombre hasta que está entera.
 - Si no vale, se dice por qué. Si es de la primera PlayStation y hace falta la de la 2, también.
+
+## Mega-CD tiene tres
+Cada juego pide la de su zona: Europa, América o Japón. Se pueden elegir las tres a la vez. Si un juego no se abre y falta alguna, el aviso dice cuál («la americana, «bios_CD_U.bin»») y deja ponerla ahí (`lackingZones`).
 
 ## Qué se descartó
 - **Descargarla.** Tiene derechos de autor. → [[Qué es Inmedroid]]

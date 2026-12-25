@@ -49,6 +49,8 @@ internal fun unbracket(s: String): String {
 
 private val ZIP = setOf("zip", "7z")
 
+/** En lo que puede venir un juego de CD. */
+private val DISC = setOf("cue", "chd", "m3u")
 val CONSOLES = listOf(
     Console("nes", "Nintendo NES", "NES", "NES", 0xFFB23A3A, 0xFF641B1B, .72f, "Nestopia",
         "Muy fiel al original, y también abre los juegos de Famicom Disk System.",
@@ -135,6 +137,21 @@ val CONSOLES = listOf(
     Console("naomi", "NAOMI y Atomiswave", "NAOMI", "NAOMI", 0xFF3F5FB5, 0xFF1F3166, .72f, "Flycast",
         "El mismo que Dreamcast: estas recreativas eran casi iguales por dentro.",
         emptySet(), ZIP, setOf("naomi", "seganaomi", "naomi2", "seganaomi2", "atomiswave", "sammyatomiswave", "naomiatomiswave")),
+    Console("mcd", "Mega-CD", "MEGA-CD", "Mega-CD", 0xFF7A4BA6, 0xFF3D2358, .72f, "Genesis Plus GX",
+        "El mismo que Mega Drive: muy preciso. Necesita la BIOS de tu consola.",
+        emptySet(), DISC + "iso", setOf("megacd", "segacd", "mcd", "segamegacd", "megadrivecd", "genesiscd")),
+    Console("sat", "Saturn", "SATURN", "Saturn", 0xFF4F6A92, 0xFF25354E, 1f, "YabaSanshiro",
+        "El más rápido en consolas portátiles. Necesita la BIOS de tu consola.",
+        emptySet(), DISC + "iso", setOf("saturn", "segasaturn", "sat")),
+    Console("pcecd", "PC Engine CD", "PC ENGINE CD", "PC Engine CD", 0xFFA8405F, 0xFF571E30, 1f, "Beetle PCE",
+        "El mismo que PC Engine: muy preciso. Necesita la BIOS de tu consola.",
+        emptySet(), DISC, setOf("pcenginecd", "pcecd", "turbografxcd", "turbografx16cd", "tgcd", "tg16cd", "turboduo", "pcengineduo", "pcenginecdrom", "pcenginecdrom2", "necpcenginecd")),
+    Console("ngcd", "Neo Geo CD", "NEO GEO CD", "Neo Geo CD", 0xFFB98B24, 0xFF604609, 1f, "NeoCD",
+        "El único que se dedica a esta consola, y sigue activo.",
+        emptySet(), DISC - "m3u", setOf("neogeocd", "ngcd", "neocd", "neogeocdz", "snkneogeocd")),
+    Console("3do", "3DO", "3DO", "3DO", 0xFFB2472F, 0xFF5E2112, .6f, "Opera",
+        "El heredero de FreeDO y el único que sigue en desarrollo.",
+        emptySet(), DISC + "iso", setOf("3do", "3dointeractivemultiplayer", "panasonic3do", "goldstar3do")),
 )
 
 /** Consolas en las que el .zip es el propio juego: ni se abre ni se le cambia el nombre, que además es una clave corta como «sf2». */
@@ -147,11 +164,12 @@ class Brand(val name: String, val color: Long, val dark: Long, vararg ids: Strin
 
 val BRANDS = listOf(
     Brand("Nintendo", 0xFFD92A32, 0xFF6B1418, "nes", "gb", "snes", "vb", "n64", "gbc", "gba", "gc", "nds", "3ds"),
-    Brand("Sega", 0xFF1B6FD0, 0xFF0D3768, "sg", "sms", "md", "gg", "s32x", "dc"),
+    Brand("Sega", 0xFF1B6FD0, 0xFF0D3768, "sg", "sms", "md", "gg", "mcd", "s32x", "sat", "dc"),
     Brand("Sony", 0xFF666B7A, 0xFF2F323A, "ps1", "ps2", "psp"),
     Brand("Atari", 0xFFC8362E, 0xFF651813, "a26", "a52", "a78", "lynx"),
-    Brand("NEC", 0xFF3438B8, 0xFF191B5E, "pce"),
-    Brand("SNK", 0xFF1492CC, 0xFF0A4A68, "ngp"),
+    Brand("NEC", 0xFF3438B8, 0xFF191B5E, "pce", "pcecd"),
+    Brand("SNK", 0xFF1492CC, 0xFF0A4A68, "ngcd", "ngp"),
+    Brand("3DO", 0xFFB2472F, 0xFF5E2112, "3do"),
     Brand("Bandai", 0xFFD0552A, 0xFF6B2911, "ws"),
     Brand("Arcade", 0xFFD08A12, 0xFF75490A, "arcade", "naomi"),
 )
@@ -184,7 +202,8 @@ object Classifier {
         if (console in WHOLE) Arcade.title(file)?.let { return it }
         val base = file.substringBeforeLast('.')
         val clean = unbracket(labelOf(file, console)).replace(" _ ", " & ").replace('_', ' ').trim()
-        return clean.ifEmpty { base }
+        // Casi todos los de esa consola vienen en minúsculas. En las demás, si alguien ha escrito así un nombre, es que lo quiere así.
+        return (if (console == "ngcd") raised(clean) else clean).ifEmpty { base }
     }
 }
 

@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Qué pasa desde que se pulsa Jugar hasta que se sale"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Partida
 
@@ -13,7 +13,7 @@ actualizada: 2026-12-24
 - `.zip` y `.7z` se descomprimen a la memoria de la app.
 - Los discos **no se copian**: se leen donde están, con los archivos huecos del [[Puente]].
 - `.cue`, `.gdi` y `.m3u`: se buscan los archivos que nombran, aunque estén en otra carpeta. Si falta uno, se dice cuál.
-- **Un juego en varios discos sin `.m3u`:** `Loader` hace la lista en la memoria de la app y abre todos los discos a la vez, para cambiarlos en el menú de la partida. Cada partida guardada recuerda qué disco estaba puesto. En GameCube se espera un segundo a que entre antes de cargarla. → [[D34 Un juego, todas sus versiones]]
+- **Un juego en varios discos sin `.m3u`:** `Loader` hace la lista en la memoria de la app y abre todos los discos a la vez, para cambiarlos en el menú de la partida. Cada partida guardada recuerda qué disco estaba puesto. En GameCube se espera un segundo a que entre antes de cargarla. En Saturn, PC Engine CD y 3DO solo se abre uno, y para poner otro se abre el juego de nuevo: [[D59 Cambiar de disco reabriendo el juego]]. → [[D34 Un juego, todas sus versiones]]
 - En Arcade se añaden la BIOS de la placa y el juego original del que deriva. En NAOMI y Atomiswave, también el disco si lo llevaba. → [[Emuladores]]
 - **A algunos juegos se les cambia la terminación** (SG-1000, SuperGrafx), y otros piden un ajuste propio, como girar la pantalla (`Loaded.options`). Lo que elija quien juega manda más.
 - Un juego de 3DS cifrado se avisa antes de intentarlo.

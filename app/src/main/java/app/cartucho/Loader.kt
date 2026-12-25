@@ -43,6 +43,9 @@ internal val BOARDS = setOf("neogeo", "neocdz", "pgm", "skns", "decocass", "isgs
 /** Lo mismo en las placas de Sega y de Sammy que abre Flycast. */
 internal val SEGA_BOARDS = setOf("naomi", "naomi2", "naomigd", "awbios", "segasp", "hod2bios", "f355bios", "f355dlx", "airlbios")
 
+/** Las BIOS de Neo Geo CD, con los nombres que les da MAME. Las demás empiezan por «neocd». */
+private val NEO_CD = setOf("neocd.zip", "neocdz.zip", "neocd.bin", "front-sp1.bin", "top-sp1.bin", "uni-bioscd.rom")
+
 /** WonderSwan: el juego se jugaba con la consola de pie. Lo dice él mismo, casi al final. */
 internal fun standing(rom: ByteArray) = rom.size >= 65536 && rom[rom.size - 4].toInt() and 1 == 1
 
@@ -98,17 +101,24 @@ internal fun biosFor(console: String, file: String): String? {
         "naomi" -> n.takeIf { it.removeSuffix(".zip") in SEGA_BOARDS && it.endsWith(".zip") }?.let { "dc/$it" }
         "lynx" -> n.takeIf { it == "lynxboot.img" }
         "snes" -> "BS-X.bin".takeIf { it.equals(n, true) }
+        "sat" -> n.takeIf { it == "saturn_bios.bin" || it == "sega_101.bin" || it == "mpr-17933.bin" }
+        "mcd" -> listOf("bios_CD_E.bin", "bios_CD_U.bin", "bios_CD_J.bin").find { it.equals(n, true) }
+        "pcecd" -> n.takeIf { it == "syscard3.pce" }
+        "ngcd" -> n.takeIf { it in NEO_CD || it.startsWith("neocd") && it.endsWith(".rom") }?.let { "neocd/$it" }
         "a52" -> n.takeIf { it == "5200.rom" }
         else -> null
     }
 }
 
-class Loader(private val ctx: Context, private val console: Console, private val core: Core, private val uri: Uri, private val name: String, private val discs: List<Pair<String, Uri>> = emptyList(), private val progress: (Float) -> Unit) {
+class Loader(private val ctx: Context, private val console: Console, private val core: Core, private val uri: Uri, private val name: String, private val discs: List<Pair<String, Uri>> = emptyList(),
+    /** El nombre con el que lo ve el núcleo. Algunos guardan la partida con él, y todos los discos de un juego tienen que dar con la misma. */
+    private val called: String = name, private val progress: (Float) -> Unit) {
     private val cr = ctx.contentResolver
     private val dir = File(ctx.cacheDir, "juego").apply { deleteRecursively(); mkdirs() }
 
     fun load(): Loaded {
         bios()
+        if (console.id == "sat") runCatching { SaturnMemory.ready(File(ctx.filesDir, "saves/sat/yabasanshiro/backup.bin")) }.onFailure { android.util.Log.w("Cartucho", "memoria de Saturn", it) }
         val ext = name.substringAfterLast('.').lowercase()
         if (console.id == "arcade") {
             val near = Library.siblings(cr, uri); val f = copy(uri, name)
@@ -119,7 +129,7 @@ class Loader(private val ctx: Context, private val console: Console, private val
         if (ext == "zip") return ready(unzip())
         if (ext == "7z") return ready(un7z())
         if (BIOS[console.id]?.must == true && biosFiles(PlayActivity.system(ctx), console.id).isEmpty())
-            throw NoBios("${console.name} necesita la BIOS de tu consola: un archivo que suele llamarse «scph» y cinco números. Elígelo y se coloca solo en su sitio. Solo hay que hacerlo una vez.")
+            throw NoBios("${console.name} necesita la BIOS de tu consola: ${BIOS.getValue(console.id).file}. Se coloca sola en su sitio, y solo hay que hacerlo una vez.")
         if (console.id == "3ds" && open(uri).use { sealed(it.head()) })
             throw Problem("Este juego está cifrado: conserva la protección original de Nintendo, y ${console.emulator} solo abre los que no la llevan. No tiene que ver con que viniera comprimido.")
         if (!core.stream && !core.link) return ready(copy(uri, name))
@@ -139,6 +149,7 @@ class Loader(private val ctx: Context, private val console: Console, private val
         val whole = if (discs.size > 1) name.substringBeforeLast('.') + ".m3u" else name
         if (discs.size > 1) File(dir, whole).let { t -> t.writeText(discs.joinToString("\n") { it.first }); out[whole] = { ParcelFileDescriptor.open(t, ParcelFileDescriptor.MODE_READ_ONLY) } }
         for ((n, u) in if (discs.size > 1) discs else listOf(name to uri)) add(n, u, Library.Near(cr, u))
+        if (called != name && discs.size < 2) { val same = called.substringBeforeLast('.') + "." + ext; out[same] = out.remove(whole)!!; return link(out, same) }
         if (core.link) return link(out, whole)
         return Loaded(files = out.map { (n, f) -> VirtualFile("/juego/$n", f() ?: throw Problem("No se puede abrir «$n»")) })
     }
@@ -215,6 +226,8 @@ class Loader(private val ctx: Context, private val console: Console, private val
     /** Si en la carpeta de juegos hay una llamada BIOS, sus archivos se ponen donde los buscan los núcleos. */
     private fun bios() = runCatching {
         val sys = PlayActivity.system(ctx)
+        // NeoCD guarda aquí una tarjeta de memoria para todos, y un juego nuevo empezaría con la de otro. La de cada uno ya la guarda la app.
+        if (console.id == "ngcd") File(sys, "neocd/neocd.srm").delete()
         for ((n, u, bytes) in Library.bios(cr, uri) { biosFor(console.id, it) != null }) {
             val to = File(sys, biosFor(console.id, n)!!)
             if (to.length() != bytes) { to.parentFile!!.mkdirs(); open(u).use { i -> to.outputStream().use { i.copyTo(it) } } }

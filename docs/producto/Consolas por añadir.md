@@ -1,15 +1,15 @@
 ---
 tipo: producto
 tags: [producto, emuladores, nube]
-resumen: "La primera tanda ya está. Qué consolas de la nube faltan, con qué emulador se abrirían y en qué orden conviene añadirlas"
+resumen: "Las dos primeras tandas ya están. Qué consolas de la nube faltan, con qué emulador se abrirían y en qué orden conviene añadirlas"
 creada: 2026-12-24
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Consolas por añadir
 
 Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 temas. Entonces, 62.496 eran de consolas que ya estaban ([[Consolas y marcas]]), y los otros 77.377, en 51 temas, no salían en la app.
 
-Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. **Faltan 70.855, en 37 temas.**
+Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. Con la [[v0.26 Cinco consolas de disco]], otros 1.736, de 5 temas. **Faltan 69.119, en 32 temas.**
 
 ## Cómo se ha mirado
 - La lista del grupo, por temas: cuántos archivos, cuánto ocupan y en qué formato.
@@ -17,7 +17,7 @@ Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. **Faltan
 - La lista de emuladores del servidor de Libretro para el procesador de la [[Consola de referencia]], y la ficha de cada uno: qué abre y si pide BIOS.
 - Cuántas carátulas hay en libretro-thumbnails.
 
-**De las tandas 2, 3 y 4 no se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien: en la primera hubo que resolver algo en casi todas.
+**De las tandas 3 y 4 no se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien: en las dos primeras hubo que resolver algo en casi todas.
 
 ## Tanda 1: fáciles, sin BIOS (3.694 archivos) · hecha
 En la [[v0.22 Diez consolas más]], junto con las tres Atari de la tanda 3 que no piden BIOS. Así se había mirado:
@@ -34,10 +34,12 @@ En la [[v0.22 Diez consolas más]], junto con las tres Atari de la tanda 3 que n
 | 32X | 60 | PicoDrive | 209 | |
 | Atari Lynx | 86 | Handy | 434 | Algunos juegos van en vertical |
 
-## Tanda 2: de disco, con BIOS (1.736 archivos)
+## Tanda 2: de disco, con BIOS (1.736 archivos) · hecha
+En la [[v0.26 Cinco consolas de disco]]. Así se había mirado:
+
 | Consola | Archivos | Emulador | Carátulas | Notas |
 |---|---|---|---|---|
-| Saturn | 1.472 (499 GB) | YabaSanshiro | 2.540 | La más pesada. Hay que medirla en la consola real |
+| Saturn | 1.472 (499 GB) | YabaSanshiro | 2.540 | La más pesada. Falta medirla en la consola real |
 | Neo Geo CD | 97 | NeoCD | 216 | |
 | Sega CD | 82 | Genesis Plus GX, ya está | 609 | |
 | PC Engine CD | 70 | Beetle PCE | 946 | |
@@ -89,7 +91,8 @@ Los pasos están en [[Consolas y marcas]], en «Cómo se añade una consola». A
 
 ## Cómo está
 - **Tanda 1:** hecha el 24-12-2026, con las Atari 2600, 5200 y 7800.
-- **Las demás:** sin empezar. La siguiente es la 2, la de los discos.
+- **Tanda 2:** hecha el 25-12-2026.
+- **Las demás:** sin empezar. La siguiente es la 3, la de las rarezas.
 
 ## Para retomarlo
 Todos los emuladores de las tandas que faltan están también para la consola virtual, así que se pueden probar en el ordenador antes de pasarlos a la consola real.
@@ -97,8 +100,6 @@ Todos los emuladores de las tandas que faltan están también para la consola vi
 ### Qué llevan dentro los archivos
 | Tema | Formato |
 |---|---|
-| Saturn | `.bin` por pistas con su `.cue`, dentro de un `.zip` |
-| Neo Geo CD, Sega CD, PC Engine CD y 3DO | `.chd` |
 | Atari Jaguar | `.jag` y `.j64` |
 | Vectrex · Supervision · Pokémon Mini · Game & Watch | `.vec` · `.sv` · `.min` · `.mgw` |
 | Intellivision · Odyssey 2 · Channel F | `.int` y `.bin` · `.bin` · `.bin` |
@@ -114,11 +115,6 @@ Son los nombres que da la ficha de cada emulador. Las pone quien usa la app.
 
 | Consola | Archivos |
 |---|---|
-| Saturn | `saturn_bios.bin` |
-| Sega CD | `bios_CD_E.bin`, `bios_CD_U.bin` y `bios_CD_J.bin`, según la región |
-| PC Engine CD | `syscard3.pce` |
-| Neo Geo CD | en la carpeta `neocd`: `neocd_z.rom`, `front-sp1.bin`, `top-sp1.bin` o parecidos, según el modelo |
-| 3DO | `panafz10.bin` o `panafz1.bin` |
 | Intellivision | `exec.bin` y `grom.bin` |
 | Odyssey 2 | `o2rom.bin` |
 | ColecoVision y Channel F | con FinalBurn Neo, `coleco.zip` y `channelf.zip`: los dos aparecen en sus temas. Falta comprobar que le valen |
@@ -128,6 +124,6 @@ Son los nombres que da la ficha de cada emulador. Las pone quien usa la app.
 | MSX | los de `blueMSX.zip`, 4 MB, en el servidor de Libretro |
 
 ### Dudas que solo se quitan probando
-- Si Saturn y Jaguar van a buena velocidad en la [[Consola de referencia]].
+- Si Jaguar va a buena velocidad en la [[Consola de referencia]].
 - Si Vectrex dibuja bien: su ficha pide un OpenGL de ordenador que la app no usa. Hay que ver si puede dibujar sin él.
 - Atari 800, CD32, Apple II y Uzebox no tienen carátulas en la fuente de la app.

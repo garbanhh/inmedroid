@@ -1,9 +1,9 @@
 ---
 tipo: producto
 tags: [producto, emuladores]
-resumen: "Las 28 consolas, su emulador, por qué ese y qué archivos abre"
+resumen: "Las 33 consolas, su emulador, por qué ese y qué archivos abre"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Consolas y marcas
 
@@ -22,7 +22,9 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Nintendo | 3DS | Azahar | Heredero de Citra. Necesita OpenGL ES 3.2 |
 | Sega | Master System, Mega Drive, Game Gear | Genesis Plus GX | Uno para las tres, muy preciso |
 | Sega | SG-1000 | Genesis Plus GX | El mismo que las de arriba |
+| Sega | Mega-CD | Genesis Plus GX | El mismo que Mega Drive. Pide la BIOS |
 | Sega | 32X | PicoDrive | El único que abre sus juegos y va ligero |
+| Sega | Saturn | YabaSanshiro | El más rápido en consolas portátiles. Pide la BIOS |
 | Sega | Dreamcast | Flycast | Activo, abierto y muy compatible |
 | Sony | PlayStation | PCSX ReARMed | Rápido, y no obliga a buscar la BIOS |
 | Sony | PlayStation 2 | ARMSX2 | El que sigue en desarrollo. Solo ARM de 64 bits, y pide la BIOS |
@@ -32,7 +34,10 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Atari | 7800 | ProSystem | Sencillo, y abre casi todo su catálogo |
 | Atari | Lynx | Handy | Muy ligero, y gira solo los juegos de pie |
 | NEC | PC Engine y SuperGrafx | Beetle PCE | Muy preciso, y abre las dos |
+| NEC | PC Engine CD | Beetle PCE | El mismo. Pide la BIOS |
+| SNK | Neo Geo CD | NeoCD | El único que se dedica a ella, y sigue activo. Pide la BIOS |
 | SNK | Neo Geo Pocket | Beetle NeoPop | Abre la de color y la de blanco y negro |
+| 3DO | 3DO | Opera | Heredero de FreeDO, y el único que sigue en desarrollo |
 | Bandai | WonderSwan | Beetle Cygne | Muy ligero, y gira solo los juegos de pie |
 | Arcade | Arcade y Neo Geo | FinalBurn Neo, y MAME 2003-Plus si no abre | Entre los dos cubren casi todo |
 | Arcade | NAOMI y Atomiswave | Flycast | Eran casi una Dreamcast por dentro |
@@ -53,14 +58,19 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 9. Si usa BIOS, en `Bios.kt`. Si puede ir justa, su receta en [[Optimizar un juego]].
 10. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
 
-**Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón.
+**Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón. Y en la [[v0.26 Cinco consolas de disco]], Saturn se jugaba bien y se cerraba al guardar. Así que en cada una: jugar, guardar, salir y volver a abrir.
 
-El menú está pensado para unas 30 consolas sin cambiar de diseño. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
+El menú se pensó para unas 30 consolas y con 33 sigue igual, porque van por marcas. La que más tiene es Nintendo, con 10. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
 
 ## Extensiones propias y compartidas
 `own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.
 
 En SG-1000 y las Atari de sobremesa muchos juegos vienen como `.bin`. El emulador de SG-1000 los tomaría por juegos de Mega Drive, así que `Loader` se los da como `.sg`; y los de SuperGrafx, como `.sgx`, si llevan la señal «(SGX)» (`extensionFor`).
+
+## Los juegos en CD
+Saturn, Mega-CD, PC Engine CD, Neo Geo CD y 3DO abren `.chd` y `.cue` con sus `.bin`. Saturn, Mega-CD y 3DO, también `.iso`. Todas menos Neo Geo CD, listas `.m3u`. No valen `.ccd` ni `.mds`.
+
+Cómo se cambia de disco: [[D59 Cambiar de disco reabriendo el juego]].
 
 ## Arcade y NAOMI
 Son las únicas en las que el `.zip` es el propio juego (`WHOLE`). No se abre ni se le cambia el nombre, que es una clave corta como «sf2». El título sale de las listas `arcade.tsv` y `naomi.tsv`: [[Nombres de los juegos]].

@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores, rendimiento]
 resumen: "Cómo se miden los ajustes de un juego, en qué orden se prueban y qué pasa si se cierra"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Optimizar un juego
 
@@ -56,6 +56,8 @@ Como mucho son 14 carreras y 5 pruebas a velocidad normal. Con consolas simulada
 | 3DS | Definición, precisión de efectos, potencia |
 | PlayStation | Definición, sonido aparte, eco, saltar imágenes |
 | Arcade | Calidad del sonido, potencia, saltar imágenes |
+| Saturn | Definición, la de los suelos que giran, y si los calcula la gráfica. De fábrica ya va con lo más ligero y salta imágenes |
+| 3DO | Definición, potencia al dibujar, sonido aparte y colores sencillos |
 | Game Boy Advance | Saltar imágenes |
 | 32X | Calidad del sonido y fidelidad del dibujo. Sin probar donde de verdad falte fuerza: en la virtual va sobrado |
 

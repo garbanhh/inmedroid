@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, emuladores, diseño]
 resumen: "Los aparatos que eran una ampliación de otro, o casi iguales por dentro, comparten sitio en el menú"
 creada: 2026-12-24
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 estado: vigente
 ---
 # D46 · Qué va en la misma consola
@@ -20,11 +20,17 @@ estado: vigente
 
 El 32X también era una ampliación, de Mega Drive, pero **va aparte**: usa otro emulador, con otros ajustes, y sus juegos se vendían como de otra consola.
 
+## Las de disco van aparte
+Mega-CD, PC Engine CD y Neo Geo CD, desde la [[v0.26 Cinco consolas de disco]].
+- Mega-CD y PC Engine CD eran ampliaciones, y usan el mismo emulador que la de cartucho. Pero piden **BIOS**, y las de cartucho no: juntas, el botón y los avisos saldrían a quien no los necesita. También cambian los ajustes (el volumen del disco, las cargas) y dónde se guarda.
+- Neo Geo CD tiene juegos que también están en Arcade, pero en otro formato, con otro emulador y otra BIOS.
+- En la nube cada una tiene su tema.
+
 ## NAOMI no va dentro de Arcade
 Son recreativas, y salen en la marca Arcade. Pero en una consola propia, porque el emulador de Arcade no las abre y los botones, los ajustes y la BIOS son otros.
 
 ## Las marcas nuevas
-Atari, NEC, SNK y Bandai, cada una con la suya aunque solo tenga una consola. La lista de la izquierda se pensó para eso: [[D21 Menú por marcas]].
+Atari, NEC, SNK, Bandai y 3DO, cada una con la suya aunque solo tenga una consola. La lista de la izquierda se pensó para eso: [[D21 Menú por marcas]].
 
 ## Qué se descartó
 - **Una consola por cada tema de la nube.** Saldrían entradas con cinco juegos, y dos sitios donde buscar el mismo.
@@ -36,4 +42,4 @@ Con los nombres de carpeta y de tema de cada `Console`, en `Model.kt`. Lo que ca
 
 `WHOLE` son las consolas en las que el `.zip` es el propio juego: Arcade y NAOMI. Ahí ni se abre ni se le cambia el nombre.
 
-Relacionado: [[Consolas y marcas]], [[Consolas por añadir]], [[v0.22 Diez consolas más]].
+Relacionado: [[Consolas y marcas]], [[Consolas por añadir]], [[v0.22 Diez consolas más]], [[v0.26 Cinco consolas de disco]].
