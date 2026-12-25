@@ -14,6 +14,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Cinco consolas de disco más: Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO. Es la [[v0.26 Cinco consolas de disco]]. → [[D59 Cambiar de disco reabriendo el juego]], [[D60 La memoria de Saturn siempre con sitio]]
 - Otra vez, abrir no bastaba: Saturn se cerraba al guardar, y tres emuladores rechazaban discos que estaban bien. → [[Problemas y soluciones]]
 - Al mirar Sega con ocho consolas se pisaban los nombres, y los créditos no cabían. Arreglado para que no vuelva a pasar al añadir otra.
+- Publicada la 0.26 y comprobada la actualización desde la 0.25.
 
 ## 24 de diciembre de 2026
 - El proyecto pasa a su propia carpeta de trabajo.

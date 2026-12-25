@@ -156,6 +156,9 @@ Para el joystick derecho, el mando virtual mueve también los ejes RX y RY.
 
 Para la pausa al desconectarse, se cierra el programa que lo crea: para Android es lo mismo que apagarlo.
 
+## Volver a la versión anterior para probar la actualización
+Si la nueva trae consolas, la anterior se cierra al abrirla: encuentra en la lista guardada juegos de una consola que no conoce. Solo pasa al volver atrás, y Android no lo deja hacer fuera de las pruebas. Antes de abrirla se apartan `files/biblioteca.tsv` y `no_backup/telegram/preparada.tsv`, que se rehacen solas.
+
 ## Ensayar una actualización sin publicar
 1. Compilar dos versiones con `PAGE` (en `Update.kt`) apuntando al propio ordenador, `http://10.0.2.2:8099/`, y `usesCleartextTraffic` en el manifiesto. La segunda, con un `versionCode` mayor.
 2. Servir desde ahí lo que deja `publicar.sh`.
