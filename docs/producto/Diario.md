@@ -3,11 +3,14 @@ tipo: indice
 tags: [indice, proceso]
 resumen: "Lo que se hizo cada día, por orden"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Diario
 
 Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlazadas.
+
+## 25 de diciembre de 2026
+- El proyecto tiene un solo autor. Todos los cambios llevaban una línea de coautor, así que se ha rehecho el historial sin ella: los mismos archivos, fechas y versiones publicadas, pero cada cambio tiene otro número. Los que citan las notas ya son los nuevos.
 
 ## 24 de diciembre de 2026
 - El proyecto pasa a su propia carpeta de trabajo.

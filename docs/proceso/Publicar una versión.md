@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Los pasos exactos para sacar una versión y las cosas que no pueden fallar"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Publicar una versión
 
@@ -18,7 +18,7 @@ actualizada: 2026-12-24
 5. `sh herramientas/publicar.sh <apk> novedades.txt salida`, que deja el `.apk` y el `.dm` con su nombre, y `version.txt`. El `.apk` se coge de la carpeta donde lo deja la compilación, porque el `.dm` está a su lado.
 6. Buscar datos personales en el código nuevo y dentro de la app.
 7. Apuntarlo aquí: una nota en `versiones`, su línea en [[Historia]] y lo que haya cambiado en las demás. `node herramientas/notas.js`.
-8. Guardar el código y subirlo.
+8. Guardar el código y subirlo, **sin ninguna línea de coautor**.
 9. `gh release create vX.Y salida/Inmedroid-X.Y.apk salida/Inmedroid-X.Y.dm salida/version.txt`.
 10. Desde la versión anterior, pulsar «Actualizar» y ver que conserva todo.
 
