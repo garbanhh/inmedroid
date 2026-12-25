@@ -88,7 +88,7 @@ class PlayActivity : ComponentActivity() {
     /** El juego no se abre porque le falta la BIOS de la consola, o puede ser por eso. */
     var lacks by mutableStateOf(false); private set
     private val files = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(), ::biosChosen)
-    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save", "load", "disc".takeIf { discs > 1 }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "panel", "reset", "exit")
+    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save".takeIf { core.keeps }, "load".takeIf { core.keeps }, "disc".takeIf { discs > 1 }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "panel", "reset", "exit")
 
     private var frames = 0
     /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
@@ -480,7 +480,7 @@ class PlayActivity : ComponentActivity() {
         if (auto.isNotEmpty() && frames % 3 == 0) { autoOn = !autoOn; auto.forEach { (p, k) -> send(k, autoOn, p, 1) } }
         if (recipe.steps.isNotEmpty() && !testing) watch()
         if (frames == WARM) {
-            if (sides.isEmpty()) { discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0) }
+            if (sides.isEmpty() && console.discs) { discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0) }
             if (testing) insert(prefs.getInt(discKey("auto"), inserted)).also { settled { lifecycleScope.launch { runCatching { withContext(Dispatchers.IO) { readState(File("$base.auto")) } }.onSuccess { test(it) }.onFailure { tuneBack() } } } }
             else { if (began == 0L) { began = System.currentTimeMillis(); mark("jugando") }; resumeAuto(); prefs.getString("nota", null)?.let { t -> prefs.edit { remove("nota") }; say(t, 6000) } }
         }

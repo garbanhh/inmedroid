@@ -151,7 +151,7 @@ También se deja un archivo ajeno acabado en `.descargando`: no tiene que salir,
 Un fallo de movimiento no sale en una foto. Se graba con `screenrecord` y se miran las imágenes una a una. Hay que pasar por todas las pantallas con lista, no solo por la que se ha tocado.
 
 ## Una consola nueva
-Abrir un juego no basta. En cada una: jugar con un mando, guardar y salir, volver a abrir, y mirar su marca y su ficha en los dos temas y los tres tamaños. Si es de disco, además:
+Abrir un juego no basta. En cada una: jugar con un mando, guardar y salir, volver a abrir, y mirar su marca y su ficha en los dos temas y los tres tamaños, también con la letra grande. Si pide una BIOS que no se tiene, se puede ver que el emulador arranca y la lee con un archivo vacío del mismo tamaño, que después se quita. Eso no cuenta como haberla probado. Si es de disco, además:
 - un `.chd` de la versión 4 y otro de la 5 (lo dice el byte 16 del archivo);
 - una lista de dos discos, que pueden ser de dos juegos distintos: basta ver que el segundo arranca y que en `files/saves` no aparece otra memoria;
 - sin la BIOS, y con la de otra zona.

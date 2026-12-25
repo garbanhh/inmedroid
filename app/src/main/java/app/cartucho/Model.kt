@@ -9,7 +9,10 @@ class Console(
     /** Extensiones compartidas con otras consolas: solo valen dentro de la carpeta de la consola. */
     val shared: Set<String>,
     val aliases: Set<String>,
-)
+) {
+    /** Si sus juegos pueden venir en varios discos. A las demás no se les pregunta: el emulador de ColecoVision se cierra al contestar. */
+    val discs get() = "m3u" in shared || "fds" in own
+}
 
 /** [key] es el título en mayúsculas y sin acentos: sirve para ordenar y buscar rápido entre miles de juegos. */
 data class Game(val console: String, val title: String, val uri: String, val file: String, val key: String = plain(title),
@@ -152,6 +155,36 @@ val CONSOLES = listOf(
     Console("3do", "3DO", "3DO", "3DO", 0xFFB2472F, 0xFF5E2112, .6f, "Opera",
         "El heredero de FreeDO y el único que sigue en desarrollo.",
         emptySet(), DISC + "iso", setOf("3do", "3dointeractivemultiplayer", "panasonic3do", "goldstar3do")),
+    Console("jag", "Atari Jaguar", "JAGUAR", "Atari Jaguar", 0xFFB02A2A, 0xFF4E0F0F, .73f, "Virtual Jaguar",
+        "El único para esta consola, y ha vuelto a mejorar mucho. Pide una consola potente.",
+        setOf("jag", "j64"), ZIP + setOf("rom", "abs", "cof"), setOf("jaguar", "atarijaguar", "jag")),
+    Console("gw", "Game & Watch", "GAME & WATCH", "Game & Watch", 0xFFB08A2E, 0xFF5A430F, .73f, "GW",
+        "Cada maquinita está dibujada entera, con su pantalla y su carcasa.",
+        setOf("mgw"), ZIP, setOf("gw", "gameandwatch", "gamewatch", "nintendogameandwatch", "nintendogamewatch", "handheldelectronicgame")),
+    Console("mini", "Pokémon Mini", "POKÉMON MINI", "Pokémon Mini", 0xFF4C9A8A, 0xFF215048, .73f, "PokeMini",
+        "El de siempre para esta consola: ligero, y también vibra.",
+        setOf("min"), ZIP, setOf("pokemini", "pokemonmini", "pokémonmini", "nintendopokemonmini", "nintendopokémonmini")),
+    Console("chf", "Channel F", "CHANNEL F", "Channel F", 0xFF9A7B3A, 0xFF4D3B16, .73f, "FreeChaF",
+        "El único que hay para la primera consola con cartuchos.",
+        setOf("chf"), ZIP + setOf("bin", "rom"), setOf("channelf", "fairchildchannelf", "fairchild", "chf")),
+    Console("o2", "Odyssey 2", "ODYSSEY 2", "Odyssey 2", 0xFF2F7F9A, 0xFF153F4E, .73f, "O2EM",
+        "Abre los juegos de Odyssey 2 y los de su versión europea, la Videopac.",
+        setOf("o2"), ZIP + "bin", setOf("odyssey2", "odyssey", "o2em", "o2", "magnavoxodyssey2", "videopac", "philipsvideopac", "videopacplus")),
+    Console("intv", "Intellivision", "INTELLIVISION", "Intellivision", 0xFF8A5A2A, 0xFF452A0F, .73f, "FreeIntv",
+        "Ligero, y enseña en pantalla los números de su mando.",
+        setOf("int"), ZIP + setOf("bin", "rom"), setOf("intellivision", "mattelintellivision", "intv")),
+    Console("cv", "ColecoVision", "COLECOVISION", "ColecoVision", 0xFF3E6FB0, 0xFF1C3860, .73f, "Gearcoleco",
+        "Muy preciso y al día, también con los juegos caseros más grandes.",
+        setOf("col"), ZIP + setOf("rom", "bin", "cv"), setOf("colecovision", "coleco", "cbscolecovision")),
+    Console("vec", "Vectrex", "VECTREX", "Vectrex", 0xFF4A5A78, 0xFF1E2738, .8f, "vecx",
+        "Dibuja las líneas de luz como las hacía su propia pantalla.",
+        setOf("vec"), ZIP + "bin", setOf("vectrex", "gcevectrex", "mbvectrex")),
+    Console("sv", "Supervision", "SUPERVISION", "Supervision", 0xFF7A8438, 0xFF3B4116, 1f, "Potator",
+        "El único que se dedica a esta portátil.",
+        setOf("sv"), ZIP, setOf("supervision", "watarasupervision", "watara")),
+    Console("uze", "Uzebox", "UZEBOX", "Uzebox", 0xFF6A4FA8, 0xFF332453, .73f, "Uzem",
+        "El de los propios creadores de esta consola casera y libre.",
+        setOf("uze"), ZIP, setOf("uzebox", "belogicuzebox")),
 )
 
 /** Consolas en las que el .zip es el propio juego: ni se abre ni se le cambia el nombre, que además es una clave corta como «sf2». */
@@ -163,15 +196,17 @@ class Brand(val name: String, val color: Long, val dark: Long, vararg ids: Strin
 }
 
 val BRANDS = listOf(
-    Brand("Nintendo", 0xFFD92A32, 0xFF6B1418, "nes", "gb", "snes", "vb", "n64", "gbc", "gba", "gc", "nds", "3ds"),
+    Brand("Nintendo", 0xFFD92A32, 0xFF6B1418, "gw", "nes", "gb", "snes", "vb", "n64", "gbc", "gba", "gc", "mini", "nds", "3ds"),
     Brand("Sega", 0xFF1B6FD0, 0xFF0D3768, "sg", "sms", "md", "gg", "mcd", "s32x", "sat", "dc"),
     Brand("Sony", 0xFF666B7A, 0xFF2F323A, "ps1", "ps2", "psp"),
-    Brand("Atari", 0xFFC8362E, 0xFF651813, "a26", "a52", "a78", "lynx"),
+    Brand("Atari", 0xFFC8362E, 0xFF651813, "a26", "a52", "a78", "lynx", "jag"),
     Brand("NEC", 0xFF3438B8, 0xFF191B5E, "pce", "pcecd"),
     Brand("SNK", 0xFF1492CC, 0xFF0A4A68, "ngcd", "ngp"),
     Brand("3DO", 0xFFB2472F, 0xFF5E2112, "3do"),
     Brand("Bandai", 0xFFD0552A, 0xFF6B2911, "ws"),
     Brand("Arcade", 0xFFD08A12, 0xFF75490A, "arcade", "naomi"),
+    // Fabricantes que solo hicieron una consola: juntos, la lista de marcas no se alarga con siete de un solo elemento.
+    Brand("Otras", 0xFF5F6B7A, 0xFF2A313B, "chf", "o2", "intv", "cv", "vec", "sv", "uze"),
 )
 
 object Classifier {
@@ -191,6 +226,8 @@ object Classifier {
         val ext = name.substringAfterLast('.', "").lowercase()
         // Las BIOS de las placas de Arcade van entre los juegos, pero no se juegan.
         if (inside != null && inside.id in WHOLE && name.substringBeforeLast('.').lowercase().let { it in BOARDS || it in SEGA_BOARDS }) return null
+        // Lo mismo con las que venían con los juegos de ColecoVision y Channel F.
+        if (inside != null && KITS[inside.id]?.equals(name, true) == true) return null
         // El emulador de PS2 abre el disco directamente. Las pistas de música van aparte y no son juegos, y la BIOS también acaba en «.bin».
         if (inside?.id == "ps2" && ext == "bin" && (TRACK.containsMatchIn(name) || biosFor("ps2", name.lowercase()) != null)) return null
         if (inside != null && (ext in inside.own || ext in inside.shared)) return inside
@@ -201,7 +238,8 @@ object Classifier {
     fun title(file: String, console: String = ""): String {
         if (console in WHOLE) Arcade.title(file)?.let { return it }
         val base = file.substringBeforeLast('.')
-        val clean = unbracket(labelOf(file, console)).replace(" _ ", " & ").replace('_', ' ').trim()
+        // En las maquinitas, lo que va entre paréntesis es quién la hizo y de qué tipo era: hay varios «Donkey Kong», y son máquinas distintas.
+        val clean = labelOf(file, console).let { if (console == "gw") it else unbracket(it) }.replace(" _ ", " & ").replace('_', ' ').trim()
         // Casi todos los de esa consola vienen en minúsculas. En las demás, si alguien ha escrito así un nombre, es que lo quiere así.
         return (if (console == "ngcd") raised(clean) else clean).ifEmpty { base }
     }

@@ -18,6 +18,10 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - El tema «Con detalle» se notaba tosco sin ir lento. Mirado a cámara lenta salió por qué, y se han rehecho todos sus movimientos con dos reglas. Es la [[v0.27 Todo se mueve seguido]]. → [[D61 Nada salta ni desaparece de golpe]]
 - Al medirlo salió también trabajo que no servía para nada: imágenes que ya no cambiaban, textos medidos una y otra vez e iconos trazados línea a línea. → [[Rendimiento]]
 - Publicada la 0.27 y comprobada la actualización desde la 0.26.
+- Diez consolas más, la tanda de las rarezas: [[v0.28 Diez rarezas]]. En el grupo estaban las BIOS de ColecoVision y Channel F, y ahora se ponen solas. Las de Intellivision y Odyssey 2 no están, así que a esas dos no se ha podido jugar.
+- Siete de ellas van en una marca nueva, «Otras». Es lo contrario de lo que se decidió con Bandai: entonces eran dos. → [[D62 Las que solo tienen una, juntas en Otras]]
+- ColecoVision se cerraba al abrir porque la app le preguntaba por los discos. → [[Problemas y soluciones]]
+- Un tropiezo: la consola virtual se congeló y perdió los archivos de la app, y después se estropeó a mano su archivo de opciones. Se recuperó todo de una copia hecha antes. → [[Problemas y soluciones]]
 
 ## 24 de diciembre de 2026
 - El proyecto pasa a su propia carpeta de trabajo.

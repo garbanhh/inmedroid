@@ -52,6 +52,17 @@ class BiosTest {
         assertEquals("lynxboot.img", biosFrom("lynx", "boot.bin", ByteArray(512))); assertEquals("5200.rom", biosFrom("a52", "atari.bin", ByteArray(2048))); assertNull(biosFrom("a52", "juego.a52", ByteArray(16384)))
     }
 
+    @Test fun lasDeLasRarezas() {
+        // Si no es la de siempre, vale con que se llame como debe y mida lo mismo.
+        assertEquals("colecovision.rom", biosFrom("cv", "coleco.rom", ByteArray(8192))); assertNull(biosFrom("cv", "colecoa.rom", ByteArray(8192))); assertNull(biosFrom("cv", "coleco.rom", ByteArray(100))); assertNull(biosFrom("cv", "zenji.rom", ByteArray(8192)))
+        assertEquals("exec.bin", biosFrom("intv", "EXEC.BIN", ByteArray(8192))); assertEquals("grom.bin", biosFrom("intv", "grom.bin", ByteArray(2048))); assertNull(biosFrom("intv", "grom.bin", ByteArray(8192)))
+        assertEquals("o2rom.bin", biosFrom("o2", "o2rom.bin", ByteArray(1024))); assertNull(biosFrom("o2", "o2rom.bin", ByteArray(2048))); assertEquals("sl31254.bin", biosFrom("chf", "sl31254.bin", ByteArray(1024)))
+        val d = java.nio.file.Files.createTempDirectory("bios").toFile()
+        // De Intellivision hacen falta los dos archivos; de las demás, uno.
+        assertTrue(lacksBios(d, "intv")); File(d, "exec.bin").writeBytes(ByteArray(8192)); assertTrue(lacksBios(d, "intv")); File(d, "grom.bin").writeBytes(ByteArray(2048)); assertFalse(lacksBios(d, "intv"))
+        assertTrue(lacksBios(d, "cv")); File(d, "colecovision.rom").writeBytes(ByteArray(8192)); assertFalse(lacksBios(d, "cv")); assertFalse(lacksBios(d, "chf")); assertFalse(lacksBios(d, "nes")); d.deleteRecursively()
+    }
+
     @Test fun lasDeDisco() {
         val sat = made(mb / 2, 0 to "SEGA SEGASATURN "); assertEquals("saturn_bios.bin", biosFrom("sat", "mi saturno.bin", sat)); assertEquals("sega_101.bin", biosFrom("sat", "SEGA_101.BIN", sat))
         assertNull(biosFrom("sat", "saturn_bios.bin", ByteArray(mb / 2))); assertNull(biosFrom("sat", "saturn_bios.bin", ByteArray(100)))

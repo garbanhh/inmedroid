@@ -58,6 +58,7 @@ Como mucho son 14 carreras y 5 pruebas a velocidad normal. Con consolas simulada
 | Arcade | Calidad del sonido, potencia, saltar imágenes |
 | Saturn | Definición, la de los suelos que giran, y si los calcula la gráfica. De fábrica ya va con lo más ligero y salta imágenes |
 | 3DO | Definición, potencia al dibujar, sonido aparte y colores sencillos |
+| Atari Jaguar | Un dibujo más rápido, que en algún juego estropea la imagen. En el juego probado no ganó nada: es lo único que tiene |
 | Game Boy Advance | Saltar imágenes |
 | 32X | Calidad del sonido y fidelidad del dibujo. Sin probar donde de verdad falte fuerza: en la virtual va sobrado |
 

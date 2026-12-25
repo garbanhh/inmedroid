@@ -15,7 +15,7 @@ Al optimizar hay una pantalla encima del menú, y la palanca y la cruceta tienen
 ## En los juegos
 **El primer mando que pulsa algo es el jugador 1**, el siguiente el 2, y así hasta cuatro (`Pads.kt`). → [[D20 El primero que pulsa es el jugador 1]]
 
-- En las portátiles de un solo jugador (Game Boy, DS, PSP, Neo Geo Pocket, WonderSwan, Lynx…), cualquier mando vale.
+- En las portátiles de un solo jugador (Game Boy, DS, PSP, Neo Geo Pocket, WonderSwan, Lynx, Supervision, Game & Watch…), cualquier mando vale.
 - Los botones que forman parte de la consola son un solo mando, aunque Android los reparta en varios.
 - Los teclados y botones sueltos son siempre del jugador 1.
 - Una palanca que tiembla sin que nadie la toque no cuenta como pulsar.
@@ -34,12 +34,12 @@ Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la 
 
 | Consolas | Qué hace |
 |---|---|
-| PlayStation, PlayStation 2, Nintendo 64, GameCube y Wii, Nintendo 3DS, DS, Virtual Boy, Arcade, Atari 5200 y 7800 | El suyo de verdad (`OWN`): cada emulador sabe qué hacer con él |
+| PlayStation, PlayStation 2, Nintendo 64, GameCube y Wii, Nintendo 3DS, DS, Virtual Boy, Arcade, Atari 5200 y 7800, Intellivision y ColecoVision | El suyo de verdad (`OWN`): cada emulador sabe qué hacer con él |
 | PSP | Hace de △ ✕ □ ○ (`BUTTONS`). En la pestaña «Mando» se puede cambiar a la cruceta o a nada |
 | Dreamcast, NAOMI y Atomiswave | Nada. En la pestaña «Mando» se puede poner como A B X Y o como la cruceta |
 | Las demás | Nada, y sin opción: nunca aprieta un botón |
 
-- **Qué es «el suyo»:** en Nintendo 64, los botones C; en GameCube, la palanca C; en 3DS, la palanca C y el puntero; en DS, el puntero de la pantalla táctil; en Virtual Boy, la segunda cruceta que tenía el mando (`vb_right_analog_to_digital`); en Atari 5200, los números de su mando; en Atari 7800, disparar hacia los lados, si se activa «Dos joysticks».
+- **Qué es «el suyo»:** en Nintendo 64, los botones C; en GameCube, la palanca C; en 3DS, la palanca C y el puntero; en DS, el puntero de la pantalla táctil; en Virtual Boy, la segunda cruceta que tenía el mando (`vb_right_analog_to_digital`); en Atari 5200, los números de su mando; en Atari 7800, disparar hacia los lados, si se activa «Dos joysticks»; en Intellivision, los números de su mando; en ColecoVision, los dos botones de más del mando grande.
 - **PSP no tenía joystick derecho.** Sus juegos mueven la cámara con △ ✕ □ ○, y por eso el joystick aprieta esos botones: arriba △, abajo ✕, izquierda □ y derecha ○. Cambiar A por B en el menú no le afecta.
 - **Aprieta pasado medio recorrido y suelta por debajo de un tercio** (`Stick`), para que no tiemble en el límite.
 - Si el botón de verdad y el joystick aprietan lo mismo, no se suelta hasta que se sueltan los dos (`Presses`).
@@ -57,6 +57,21 @@ Cada consola dice en `Core.right` qué se puede hacer con él. El primero de la 
 | Atomiswave | SELECT echa una moneda, y START empieza |
 
 En NAOMI y Atomiswave los botones van como en Arcade.
+
+### Las rarezas
+Casi todas tenían mandos que no se parecen a ninguno. Donde solo había un botón de disparo, está en A.
+
+| Consola | Cómo van |
+|---|---|
+| Game & Watch | Cada maquinita tenía los suyos: **START dice en pantalla qué hace cada uno**. L1 empieza el juego A, y R1, el B. SELECT acerca la pantallita. L2 es la hora, y R2, el botón de reinicio |
+| Pokémon Mini | A y B. R es el tercero, el C. L la agita, y SELECT la apaga |
+| Atari Jaguar | A, B y Y son A, B y C. SELECT hace la pausa y START es «Option». El mando tenía números: X es el 0, y L1, R1, L2, R2, L3 y R3, del 1 al 6 |
+| ColecoVision | A y B disparan. Los números, para elegir el nivel al empezar: Y es el 1, X el 2, L1 el 3, R1 el 4, L2 el 5, R2 el 6, L3 el 7 y R3 el 8. START es el asterisco, y SELECT, la almohadilla |
+| Odyssey 2 | A es su único botón. SELECT enseña su teclado, y Y lo cambia de sitio. Los números, para elegir el juego: X es el 0, y L1, R1, L2, R2, L3 y R3, del 1 al 6 |
+| Intellivision | A, B y Y son sus tres botones. L1 y R1 enseñan los números, que se eligen con la cruceta. X repite el último, L2 borra y R2 acepta. START para, y SELECT cambia de mando |
+| Channel F | Su mando era un puño que se empujaba, se levantaba y se giraba. B empuja, X levanta, A gira a la derecha y Y a la izquierda. **START enseña los botones de la consola**, que es con lo que se elige el juego. SELECT cambia de mando |
+| Vectrex | Sus cuatro botones iban en fila: Y, X, B y A son el 1, el 2, el 3 y el 4. La palanca es la de verdad |
+| Supervision y Uzebox | Como se espera: A, B, SELECT y START, y en Uzebox los mismos que en Super Nintendo |
 
 Las cinco de disco van como sus emuladores los ponen, sin cambiar ninguno. Mega-CD es igual que Mega Drive, y PC Engine CD, que PC Engine.
 - **Saturn:** el mando es el normal, y la palanca hace de cruceta. En «Mando» se puede poner el de joystick, que entienden pocos juegos.

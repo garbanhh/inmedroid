@@ -35,6 +35,8 @@ Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrar
 | Genesis Plus GX (SG-1000) | El juego se le da como `.sg` | Lo toma por uno de Mega Drive |
 | Beetle PCE (SuperGrafx) | El juego se le da como `.sgx` si lleva «(SGX)» | Solo reconoce los cinco oficiales |
 | Beetle Cygne (WonderSwan) | `wswan_rotate_display` de pie, según el juego | La imagen sale tumbada |
+| Virtual Jaguar | `virtualjaguar_enhancement_profile` en `performance` | Sube la definición a los juegos que conoce, y van lentos |
+| O2EM | `o2em_bios`, con la que haya puesta | Pide solo la americana, aunque esté la europea |
 | Azahar y Citra | Mismos ajustes, valores con distinto nombre | Se cierra al abrir |
 | Genesis Plus GX (Mega-CD) | `system_bram` y `cart_bram` en `per game` | Todos los juegos comparten 8 KB, y se llenan |
 | NeoCD | `neocd_per_content_saves`, y se borra `neocd.srm` al abrir | Un juego nuevo empieza con la memoria de otro |

@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, nube]
 resumen: "Qué pasa al elegir un juego de la nube, con comprimidos, trozos y discos"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Descargas de la nube
 
@@ -39,6 +39,7 @@ Se abren al llegar y **solo se queda el juego**. → [[D18 Descomprimir al desca
 - De un `.cue`, `.gdi` o `.m3u`, los archivos que nombra.
 - En Arcade, la BIOS de la placa y el juego original, si están en el grupo.
 - **En Satellaview, la BIOS del aparato,** con el primer juego que la necesita y si está entre los de Super Nintendo del grupo. Se elige la mejor de las que haya. Si no puede ser, el juego se queda igual y al abrirlo se pide. → [[D47 Satellaview con su BIOS y un solo nombre]]
+- **En ColecoVision y Channel F, su BIOS,** igual: con el primer juego y si está en su tema. → [[D36 Instalar la BIOS con un botón]]
 - **En NAOMI, el disco,** si el juego iba en uno. El `.zip` solo trae su llave: si el disco no está en el grupo, se dice cuál falta y no se baja nada.
 
 ## Cuando no sirve

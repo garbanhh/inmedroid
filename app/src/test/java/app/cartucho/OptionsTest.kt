@@ -6,6 +6,8 @@ import java.io.File
 
 /** Los ajustes de los emuladores. La lista de los que existen de verdad (opciones.txt) sale de los propios emuladores con herramientas/opciones.js. */
 class OptionsTest {
+    /** Los emuladores que no traen ni un ajuste. */
+    private val NONE = setOf("gw", "uzem")
     private class Real(val def: String, val values: List<String>)
     private val real = javaClass.getResource("/opciones.txt")!!.readText().lines().filter { it.isNotBlank() }.map { it.split('\t') }
         .groupBy { it[0] }.mapValues { (_, l) -> l.associate { it[1] to Real(it[2], it[3].split('|')) } }
@@ -15,7 +17,7 @@ class OptionsTest {
 
     @Test fun existenEnLosEmuladores() {
         val bad = LinkedHashSet<String>()
-        for ((_, k, l) in all) { val r = real[k.lib] ?: if (k.lib == "citra") continue else fail("falta ${k.lib}").let { continue }
+        for ((_, k, l) in all) { val r = real[k.lib] ?: if (k.lib == "citra" || k.lib in NONE) continue else fail("falta ${k.lib}").let { continue }
             for (o in l) if (!o.key.startsWith("app_")) { val x = r[o.key]
                 if (x == null) bad += "${k.lib}: no existe ${o.key}"
                 else { (o.values.map { it.first } - x.values.toSet()).forEach { bad += "${o.key}: no admite «$it», sino ${x.values}" }; if (!o.ours && o.def != x.def) bad += "${o.key}: de fábrica es «${x.def}», no «${o.def}»" }
@@ -52,7 +54,7 @@ class OptionsTest {
     }
     @Test fun todasTienenDeSobra() {
         // Estos emuladores casi no tienen ajustes propios: se enseñan todos los que hacen algo.
-        val few = mapOf("mednafen_ngp" to 8, "handy" to 11, "prosystem" to 10, "mednafen_vb" to 13)
+        val few = mapOf("mednafen_ngp" to 8, "handy" to 11, "prosystem" to 10, "mednafen_vb" to 13, "gw" to 6, "uzem" to 7, "freechaf" to 9, "freeintv" to 10, "potator" to 9, "vecx" to 13)
         for ((c, k, l) in all) if (k.lib != "citra") { l.count { !it.everywhere }.let { n -> assertTrue("${c.id}/${k.lib}: $n", n >= (few[k.lib] ?: 14)) }; assertEquals("${c.id}/${k.lib}", Tab.entries - Tab.GAME, l.map { it.tab }.distinct().let { t -> (t + Tab.SPEED + Tab.SYSTEM).distinct().sorted() }) }
     }
 

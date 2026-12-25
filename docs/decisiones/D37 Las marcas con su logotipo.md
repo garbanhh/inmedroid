@@ -18,7 +18,7 @@ Se pidió al ver el tema en la consola: los dibujos propios (una cruz, un círcu
 - **Encima de la lista de sus consolas**, al entrar en la marca.
 - **En el panel de la derecha**, en vez del nombre en letras.
 
-**Arcade no es una marca**: lleva la foto de la máquina y su nombre. Es lo que sale también con cualquier marca que no tenga logotipo puesto, como Bandai, así que añadir una nueva no obliga a buscarlo.
+**Arcade no es una marca**: lleva la foto de la máquina y su nombre. Es lo que sale también con cualquier marca que no tenga logotipo puesto, como Bandai u «Otras», así que añadir una nueva no obliga a buscarlo.
 
 Desde la [[v0.22 Diez consolas más]] también lo llevan Atari, NEC y SNK, y desde la [[v0.26 Cinco consolas de disco]], 3DO. Del suyo solo se usan las letras: las figuras de colores de encima no se leían a ese tamaño.
 

@@ -41,6 +41,8 @@ Antes de investigar algo raro, mira si está aquí.
 | PC Engine CD no abría ningún `.m3u` | Un fallo de su emulador: nunca llega a decir que ha ido bien. Arreglado por ellos el 25-12-2026 | Se le da un solo disco: [[D59 Cambiar de disco reabriendo el juego]] |
 | Un juego de Neo Geo CD empezaba con la memoria de otro | El emulador guarda además una tarjeta para todos (`neocd.srm`), y un juego sin la suya empieza con esa | Se borra al abrir. La de cada juego ya se guarda aparte |
 | Saturn con la pantalla vacía al cambiar «Dibujos de las figuras» | Una de las opciones necesita algo que muchas gráficas de móvil no tienen | Quitada |
+| ColecoVision se cerraba al abrir cualquier juego | LibretroDroid pregunta cuántos discos hay. Su emulador, si el juego es un cartucho, deja esa respuesta vacía, y la app se cae al llamarla. Se vio apuntando desde el [[Puente]] dónde fallaba | Solo se pregunta a las consolas de disco (`Console.discs`) |
+| Game & Watch decía que guardaba, y al volver empezaba de cero | Su emulador no sabe guardar a mitad | El menú no lo ofrece (`keeps`): [[Partida]] |
 | Un juego de dos discos se cerraba | Se cambió el disco en pleno arranque | No es un fallo: cambiar cuando lo pide |
 
 ## Menús
@@ -120,13 +122,14 @@ Antes de investigar algo raro, mira si está aquí.
 | La consola virtual está conectada y no abre ninguna página | Su traductor de direcciones se queda colgado tras muchas horas. Reiniciarla por dentro no basta: hay que cerrarla y abrirla |
 | «Inmedroid no responde» al cerrar un juego de golpe y abrir otra pantalla | La tarjeta gráfica simulada se queda parada unos segundos. Se ve en `/data/anr`: el hilo que dibuja espera dentro de `libOpenglSystemCommon`. En una consola de verdad ese paso no existe |
 | La consola virtual se cuelga | Cambiar el tamaño de la pantalla con la app abierta, o Vulkan. Se reinicia |
+| La consola virtual se congela recién instalada una versión y, al encenderla, la app no está | Se cortó antes de que Android escribiera la app en su disco. Los datos siguen: se copian aparte y se instala encima con la misma firma. Después de instalar, `sync` |
 | La consola virtual se cierra | Añadirle una tarjeta SD falsa |
 | Ajustes de la app perdidos al probar | Escribir su archivo de ajustes con la app arrancando. Pararla antes |
 | En la consola virtual todos los juegos salen «va lento», y «Optimizar» dice que sobra fuerza | A veces la pantalla simulada solo enseña 30 imágenes por segundo, con cualquier emulador. Antes de culpar a uno se compara con otra consola |
 | Todo tarda en salir diez veces más, con cualquier versión | Un proceso gráfico de la consola virtual (`graphics.allocator`) se queda al 100 %. Se ve con `top`. Reiniciarla por dentro no basta: se apaga y se enciende |
 | Medidas sin sentido | El ordenador estaba compilando a la vez. Se repiten |
 | Todo va tres veces más lento, también lo que no se ha tocado | La consola virtual lleva horas encendida. Se apaga, se enciende y se mide otra vez |
-| Ajustes de la app vacíos después de cambiar una opción desde fuera dos veces seguidas | Se borraba la línea entera del archivo, y con ella el cierre. Se cambia solo la opción |
+| Ajustes de la app vacíos después de cambiar una opción desde fuera dos veces seguidas | Se borraba la línea entera del archivo, y con ella el cierre (`</map>`). Se cambia solo la opción. Ha pasado dos veces: antes de tocarlo, una copia |
 | `speed-profile` acaba en `verify` y todo sale lento | La app entrega su lista unos segundos después de abrirse. Hay que pedírsela antes: ver [[Rendimiento]] |
 | La compilación pide un `puente.c` de una carpeta que ya no existe | Se compiló otra copia del código con la misma carpeta de compilación. Se borran los `puente.o` y `puente.o.d` |
 | Rutas demasiado largas en Windows | La carpeta de compilación va fuera del repositorio |

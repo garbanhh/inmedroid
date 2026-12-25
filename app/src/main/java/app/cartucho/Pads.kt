@@ -20,7 +20,7 @@ class Pads(private val alone: Boolean) {
     companion object {
         const val MAX = 4
         /** Consolas portátiles: solo tienen un mando, así que vale cualquiera. */
-        val ALONE = setOf("gb", "gbc", "gba", "gg", "vb", "nds", "3ds", "psp", "ngp", "ws", "lynx")
+        val ALONE = setOf("gb", "gbc", "gba", "gg", "vb", "nds", "3ds", "psp", "ngp", "ws", "lynx", "sv", "gw", "mini")
         /** Lo que forma parte de la consola es todo el mismo mando, aunque Android lo reparta en varios. */
         const val BUILT_IN = "consola"
     }

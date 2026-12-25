@@ -21,6 +21,9 @@ internal val BIOS = mapOf(
     "mcd" to Bios(true, "Sin ella no se abre ningún juego. Cada zona tiene la suya: «bios_CD_E.bin», «bios_CD_U.bin» y «bios_CD_J.bin».", file = "el archivo «bios_CD_E.bin» para los juegos europeos, «bios_CD_U.bin» para los americanos y «bios_CD_J.bin» para los japoneses. Puedes elegir los tres a la vez"),
     "pcecd" to Bios(true, "Sin ella no se abre ningún juego. El archivo se llama «syscard3.pce».", file = "el archivo «syscard3.pce»"),
     "ngcd" to Bios(true, "Sin ella no se abre casi ningún juego. El archivo suele llamarse «neocd.zip» o «neocd.bin».", file = "un archivo que suele llamarse «neocd.zip», «neocd.bin» o «neocd_z.rom»"),
+    "cv" to Bios(true, "Sin ella no se abre ningún juego. El archivo suele llamarse «coleco.rom» o «colecovision.rom».", file = "un archivo que suele llamarse «coleco.rom», «colecovision.rom» o «coleco.zip»"),
+    "intv" to Bios(true, "Sin ella no se abre ningún juego. Son dos: «exec.bin» y «grom.bin». Puedes elegir los dos a la vez.", file = "dos archivos, «exec.bin» y «grom.bin». Puedes elegir los dos a la vez"),
+    "o2" to Bios(true, "Sin ella no se abre ningún juego. El archivo se llama «o2rom.bin».", file = "el archivo «o2rom.bin»"),
     "nes" to Bios(false, "Solo la piden los juegos de disco de Famicom, los .fds. El archivo se llama «disksys.rom»."),
     "snes" to Bios(false, "Solo la piden los juegos de Satellaview, los .bs. El archivo se llama «BS-X.bin»."),
     "arcade" to Bios(false, "La piden los juegos de Neo Geo y de alguna placa más. Es un .zip, como «neogeo.zip»."),
@@ -34,6 +37,8 @@ internal val BIOS = mapOf(
     "gg" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «bios.gg».", "bios" to "enabled"),
     "naomi" to Bios(false, "Casi todos los juegos ya la llevan dentro. Es un .zip: «naomi.zip» o, para Atomiswave, «awbios.zip»."),
     "lynx" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «lynxboot.img»."),
+    "chf" to Bios(false, "No hace falta, pero algún juego va mejor con ella. Son dos archivos: «sl31253.bin» y «sl31254.bin»."),
+    "mini" to Bios(false, "No hace falta: sirve para ver el logo al encender. El archivo se llama «bios.min»."),
     "a52" to Bios(false, "No hace falta, pero con ella va bien algún juego más. El archivo se llama «5200.rom»."),
 )
 
@@ -53,6 +58,12 @@ private const val MOST = 8 * MB
 private fun most(console: String) = if (console == "naomi") 64 * MB else MOST
 /** Lo más que se copia de lo que elija el usuario: puede ser un archivo comprimido con varias. */
 private const val LIMIT = 200L * MB
+
+/** Las que vienen con los propios juegos en las colecciones de nombres cortos, y cómo se llama su archivo. */
+internal val KITS = mapOf("cv" to "coleco.zip", "chf" to "channelf.zip")
+
+/** Falta la BIOS, o una parte de ella, y sin eso no se abre ningún juego. */
+internal fun lacksBios(system: File, console: String) = BIOS[console]?.must == true && biosFiles(system, console).size < if (console == "intv") 2 else 1
 
 /** Las de Mega-CD que faltan: cada juego pide la de su zona, y sin ella el emulador no lo abre. */
 internal fun lackingZones(system: File): String { val have = biosFiles(system, "mcd").map { it.name }
@@ -83,6 +94,14 @@ private fun neoCd(b: ByteArray) = b.size == MB / 2 && (b.starts(0x00, 0x10, 0xF3
 /** Las tarjetas de sistema de la PC Engine en su versión 3, la japonesa y la americana. No dicen lo que son: se conocen por la suma de todo lo que llevan. Delante pueden traer 512 bytes de más. */
 private val CARDS = setOf(0x6D9A73EFL, 0x2B5B75FEL)
 private fun card3(b: ByteArray) = b.size and 0x3FF.inv() == MB / 4 && java.util.zip.CRC32().apply { update(b, b.size - MB / 4, MB / 4) }.value in CARDS
+
+private fun sum(b: ByteArray) = java.util.zip.CRC32().apply { update(b) }.value
+/** Las que solo se conocen por la suma de lo que llevan, porque por dentro no dicen lo que son, y el nombre con el que las busca su emulador. */
+private val SUMS = mapOf("cv" to mapOf(0x3AA93EF3L to "colecovision.rom"), "intv" to mapOf(0xCBCE86F7L to "exec.bin", 0x683A4158L to "grom.bin"),
+    "o2" to mapOf(0x8016A315L to "o2rom.bin", 0xA318E8D6L to "c52.bin", 0xE20A9F41L to "g7400.bin", 0x11647CA5L to "jopac.bin"),
+    "chf" to mapOf(0x04694ED9L to "sl31253.bin", 0x015C1E38L to "sl90025.bin", 0x9C047BA3L to "sl31254.bin"), "mini" to mapOf(0xAED3C14DL to "bios.min"))
+/** Lo que ocupa cada una. Si alguna es de otra versión, vale con que se llame como debe y mida lo mismo. */
+private val SIZES = mapOf("colecovision.rom" to 8192, "exec.bin" to 8192, "grom.bin" to 2048, "bios.min" to 4096)
 
 /** Un nombre corto y sin nada raro, para los archivos que no se llaman como de costumbre. */
 private fun plainName(n: String) = n.substringBeforeLast('.').filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(20)
@@ -120,6 +139,7 @@ internal fun biosFrom(console: String, file: String, b: ByteArray): List<String>
         "snes" -> "BS-X.bin".takeIf { b.size == MB && b.copyOfRange(0x7FC0, 0x7FD0).has("Satellaview BS-X") }
         "lynx" -> "lynxboot.img".takeIf { b.size == 512 }
         "a52" -> "5200.rom".takeIf { b.size == 2048 }
+        in SUMS -> SUMS.getValue(console)[sum(b)] ?: biosFor(console, n)?.takeIf { b.size == (SIZES[it] ?: 1024) }
         else -> null
     })
 }
@@ -160,6 +180,8 @@ internal suspend fun installBios(ctx: Context, console: Console, picked: List<Ur
             if (put.size == had && head.packed.isNotEmpty()) unpacked(listOf(tmp), head.packed) { n, i -> small(i())?.let { keep(n, it) } }
         } catch (e: Problem) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "bios", e); throw Problem("No se puede leer ese archivo. Puede estar dañado") } finally { tmp.delete() }
     }
+    // De Intellivision hacen falta dos archivos: con uno solo aún no se puede jugar.
+    if (id == "intv" && put.isNotEmpty() && lacksBios(system, id)) return "Falta el otro archivo: «${if ("exec.bin" in put) "grom.bin" else "exec.bin"}»"
     if (biosFiles(system, id).isNotEmpty() && put.isNotEmpty()) return "BIOS de ${console.name} instalada"
     throw Problem(when {
         other -> "Esa BIOS es de la primera PlayStation. Hace falta la de PlayStation 2"

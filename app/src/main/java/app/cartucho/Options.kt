@@ -111,6 +111,7 @@ fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean, gone: Set<Dat
     when (k.lib) {
         "nestopia" -> nes(); "gambatte" -> gameBoy(c.id == "gbc"); "mgba" -> advance(); "snes9x" -> superNintendo(); "genesis_plus_gx" -> sega(c.id); "picodrive" -> mega32()
         "mednafen_pce" -> pcEngine(c.id == "pcecd"); "neocd" -> neoGeoCd(); "yabasanshiro" -> saturn(); "opera" -> threeDo(); "mednafen_ngp" -> neoGeoPocket(); "mednafen_wswan" -> wonderSwan(); "stella" -> atari2600(); "a5200" -> atari5200(); "prosystem" -> atari7800(); "handy" -> lynx()
+        "virtualjaguar" -> jaguar(); "pokemini" -> pokemonMini(); "potator" -> supervision(); "vecx" -> vectrex(); "o2em" -> odyssey2(); "freeintv" -> intellivision(); "freechaf" -> channelF(); "gearcoleco" -> colecoVision() // Los de Game & Watch y Uzebox no tienen ninguno.
         "fbneo" -> fbneo(); "mame2003_plus" -> mame(); "mednafen_vb" -> virtualBoy(); "mupen64plus_next_gles3" -> nintendo64(); "pcsx_rearmed" -> playStation()
         "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
     }
@@ -126,7 +127,8 @@ internal const val BIOS_KEY = "app_bios"
 internal val PREFIXES = mapOf("nestopia" to "nestopia_", "gambatte" to "gambatte_", "mgba" to "mgba_", "snes9x" to "snes9x_", "genesis_plus_gx" to "genesis_plus_gx_", "fbneo" to "fbneo-",
     "mame2003_plus" to "mame2003-plus_", "mednafen_vb" to "vb_", "mupen64plus_next_gles3" to "mupen64plus-", "pcsx_rearmed" to "pcsx_rearmed_", "ppsspp" to "ppsspp_", "flycast" to "reicast_",
     "dolphin" to "dolphin_", "armsx2" to "armsx2_", "azahar" to "citra_", "citra" to "citra_", "melondsds" to "melonds_", "picodrive" to "picodrive_", "mednafen_pce" to "pce_", "mednafen_ngp" to "ngp_", "mednafen_wswan" to "wswan_",
-    "stella" to "stella_", "a5200" to "a5200_", "prosystem" to "prosystem_", "handy" to "handy_", "neocd" to "neocd_", "yabasanshiro" to "yabasanshiro_", "opera" to "opera_")
+    "stella" to "stella_", "a5200" to "a5200_", "prosystem" to "prosystem_", "handy" to "handy_", "neocd" to "neocd_", "yabasanshiro" to "yabasanshiro_", "opera" to "opera_",
+    "virtualjaguar" to "virtualjaguar_", "pokemini" to "pokemini_", "potator" to "potator_", "vecx" to "vecx_", "o2em" to "o2em_", "freechaf" to "freechaf_", "gearcoleco" to "gearcoleco_")
 
 // ---- Consolas clásicas ----
 
@@ -405,6 +407,95 @@ private fun Sheet.lynx() {
         pick("lcd_ghosting", "Estela de la pantalla", "Imita la pantalla lenta de la Lynx, y suaviza los juegos que van a pocas imágenes.", "disabled", "disabled=No", "2frames=Corta", "3frames=Media", "4frames=Larga")
     }
     speed { pick("overclock", "Potencia", "Con más, los juegos se frenan menos. Alguno puede fallar.", "1", "1=Normal", "2=El doble", "3=El triple", "4=Cuatro veces", "6=Seis veces", "10=Diez veces") }
+}
+
+private fun Sheet.jaguar() {
+    picture {
+        pick("internal_resolution", "Definición", "La cantidad de puntos con la que dibuja. Pide más a la consola.", "1x", "1x=Original", "2x=El doble", reopen = true)
+        flag("true_color", "Colores finos", "Quita las bandas de color en los juegos en 3D.", false)
+    }
+    speed {
+        flag("usefastblitter", "Dibujo rápido", "Puede dar más velocidad si va lento, pero en algún juego faltan dibujos o salen mal.", false)
+        pick("risc_clock_scale", "Potencia de los gráficos", "Con más, algún juego en 3D va más suelto. Pide más a tu consola.", "1x", "0.5x=La mitad", "1x=Normal", "1.5x=Vez y media", "2x=El doble")
+        pick("m68k_clock_scale", "Potencia del procesador", "Con más, algún juego se frena menos. Pide más a tu consola.", "1x", "0.5x=La mitad", "1x=Normal", "1.5x=Vez y media", "2x=El doble", "3x=El triple")
+        // De fábrica, el emulador le sube la definición por su cuenta a los juegos que conoce, y en una portátil eso los deja lentos.
+        pick("enhancement_profile", "Mejoras automáticas", "El emulador sabe qué juegos quedan mejor con más definición. «Sí» las pone aunque vaya más lento.", "performance", "performance=No", "auto=Si puede", "quality=Sí", reopen = true, ours = true)
+    }
+    system {
+        flag("pal", "Consola europea", "Va a 50 imágenes por segundo, como en Europa. Casi todos los juegos van mejor sin esto.", false, fresh = true)
+        flag("bios", "Logo al encender", "Enseña el cubo que gira, como la consola de verdad. Algún juego raro lo necesita.", false, fresh = true)
+    }
+}
+
+private fun Sheet.pokemonMini() {
+    picture {
+        pick("lcdfilter", "Pantalla", "«Con cuadrícula» imita los puntos de la pantalla de verdad.", "dotmatrix", "dotmatrix=Con cuadrícula", "scanline=Con líneas", "none=Lisa")
+        pick("lcdmode", "Tonos", "La consola sacaba los grises encendiendo y apagando muy deprisa. Con dos tonos se nota el parpadeo.", "analog", "analog=Como la de verdad", "3shades=Tres", "2shades=Dos")
+        pick("palette", "Color", "El de la pantalla.", "Default", "Default=El suyo", "Old=Antiguo", "Monochrome=Blanco y negro", "Green=Verde", "Red=Rojo", "Blue=Azul", "Blue LCD=Azul claro", "LEDBacklight=Con luz", "Girl Power=Rosa", "Sepia")
+        pick("lcdcontrast", "Contraste", "Con más, el dibujo se separa mejor del fondo.", "64", "16=Muy bajo", "32=Bajo", "48=Algo bajo", "64=Normal", "80=Alto", "96=Muy alto")
+        pick("lcdbright", "Brillo", "Aclara u oscurece la pantalla.", "0", "-40=Muy oscuro", "-20=Oscuro", "0=Normal", "20=Claro", "40=Muy claro")
+        pick("video_scale", "Definición de la pantalla", "Con más, los puntos de la cuadrícula se ven más finos.", "4x", "2x=Poca", "4x=Normal", "6x=Mucha", reopen = true)
+    }
+    sound {
+        flag("piezofilter", "Altavoz de la consola", "Imita su altavoz, muy pequeño. Sin él, los pitidos suenan más secos.", true)
+        flag("lowpass_filter", "Sonido más suave", "Quita los agudos que molestan.", false)
+        pick("lowpass_range", "Cuánto suavizar", "Con más, suena más apagado.", "60", steps(20..90 step 10, " %"), needs = "lowpass_filter" to listOf("enabled"))
+    }
+    pad {
+        pick("rumble_lv", "Fuerza de la vibración", "Cuánto vibra la consola cuando lo pide el juego.", "10", "0=Ninguna", "3=Floja", "6=Media", "10=Toda")
+        pick("screen_shake_lv", "Sacudir la imagen", "Mueve la imagen cuando el juego hace vibrar la consola.", "3", "0=No", "1=Poco", "2=Normal", "3=Mucho")
+    }
+}
+
+private fun Sheet.supervision() = picture {
+    pick("palette", "Color", "La consola tenía cuatro grises. Aquí eliges otros tonos.", "default", "default=Grises", "potator_amber=Ámbar", "potator_green=Verde", "potator_blue=Azul", "gb_dmg=Game Boy", "gb_pocket=Game Boy Pocket", "gb_light=Game Boy Light",
+        "blossom_pink=Rosa", "hokage_orange=Naranja", "golden_wild=Dorado", "slime_blue=Celeste", "ti_83=Calculadora", "travel_wood=Madera", "virtual_boy=Rojo", "tvlink=En la tele")
+    pick("lcd_ghosting", "Estela de la pantalla", "La pantalla de verdad era muy lenta, y algún juego contaba con ello para no parpadear.", "0", "0=No", "1=Muy corta", "2=Corta", "4=Media", "6=Larga", "8=Muy larga")
+}
+
+private fun Sheet.vectrex() = picture {
+    pick("line_width", "Grosor de las líneas", "Lo gruesos que son los trazos de luz.", "4", "2=Muy finas", "3=Finas", "4=Normales", "6=Gruesas", "8=Muy gruesas")
+    pick("line_brightness", "Brillo de las líneas", "Con más, los trazos se ven más blancos.", "4", "2=Poco", "4=Normal", "7=Bastante", "10=Mucho", "15=Muchísimo")
+    pick("line_color", "Color", "La pantalla era blanca. Algunos juegos traían un plástico de color para ponerlo delante.", "White", "White=Blanco", "Green=Verde", "Cyan=Celeste", "Yellow=Amarillo", "Magenta", "Red=Rojo", "Blue=Azul")
+    pick("bloom_brightness", "Resplandor", "La luz que sale alrededor de los trazos.", "4", "0=Ninguno", "2=Poco", "4=Normal", "6=Bastante", "9=Mucho")
+    pick("bloom_width", "Tamaño del resplandor", "Hasta dónde llega esa luz.", "8x", "3x=Pequeño", "6x=Mediano", "8x=Normal", "12x=Grande", "16x=Enorme")
+    pick("res_hw", "Definición", "Con más, las líneas en diagonal se ven más limpias.", "824x1024", "434x540=Baja", "580x720=Media", "824x1024=Alta", "1159x1440=Muy alta", reopen = true)
+}
+
+private fun Sheet.odyssey2() {
+    picture {
+        pick("mix_frames", "Mezclar imágenes", "Quita el parpadeo, como hacían las teles de tubo.", "disabled", "disabled=No", "mix=Sencillo", "ghost_65=Estela corta", "ghost_85=Estela larga")
+        flag("crop_overscan", "Quitar los bordes", "Deja fuera la franja que no se veía en la tele, y el juego sale más grande.", false)
+        pick("vkbd_transparency", "Teclado en pantalla", "La consola tenía un teclado: sale con Select. Aquí dices cuánto deja ver el juego por detrás.", "0", "0=Sin transparencia", "25=Un poco", "50=La mitad", "75=Casi todo")
+    }
+    sound {
+        pick("audio_volume", "Volumen del juego", "El de los efectos y la música.", "50", steps(0..100 step 10, " %", "Ninguno"))
+        pick("voice_volume", "Volumen de la voz", "El de «The Voice», un aparato con el que algunos juegos hablaban.", "70", steps(0..100 step 10, " %", "Ninguno"))
+        flag("low_pass_filter", "Sonido más suave", "Quita los agudos que molestan.", false)
+        pick("low_pass_range", "Cuánto suavizar", "Con más, suena más apagado.", "60", steps(20..90 step 10, " %"), needs = "low_pass_filter" to listOf("enabled"))
+    }
+    pad { flag("swap_gamepads", "Usar el otro mando", "Algunos juegos de un jugador solo hacían caso al segundo mando. Cámbialo si el tuyo no se mueve.", false) }
+    system { pick("region", "Velocidad de la consola", "Los juegos europeos, de Videopac, iban a 50 imágenes por segundo.", "auto", "auto=Automática", "NTSC=Americana", "PAL=Europea", reopen = true) }
+}
+
+private fun Sheet.intellivision() = pad {
+    pick("default_p1_controller", "Qué mando eres", "La consola tenía dos. Cámbialo si el juego no te hace caso. También puedes hacerlo jugando, con Select.", "right", "right=El derecho", "left=El izquierdo", reopen = true)
+    flag("freeintv_dual_controllers", "Joystick para el otro mando", "El joystick derecho marca los números del otro mando. Así se mueve y se dispara a la vez en Night Stalker.", false)
+}
+
+private fun Sheet.channelF() = picture { flag("fast_scrclr", "Borrar de golpe", "La consola borraba la pantalla poco a poco, y se veía pasar. Así desaparece al momento.", false) }
+
+private fun Sheet.colecoVision() {
+    picture {
+        flag("no_sprite_limit", "Quitar el parpadeo", "La consola solo podía con cuatro muñecos en fila. En algún juego salen cosas que no debían verse.", false, yes = "Enabled", no = "Disabled")
+        pick("overscan", "Bordes", "La franja de color que había alrededor del juego.", "Disabled", "Disabled=Sin bordes", "Top+Bottom=Arriba y abajo", "Full (284 width)=Alrededor", "Full (320 width)=Alrededor, anchos")
+    }
+    pad { flag("up_down_allowed", "Direcciones contrarias", "Deja apretar arriba y abajo a la vez. Con el mando de verdad no se podía, y algún juego falla.", false, yes = "Enabled", no = "Disabled") }
+    system {
+        pick("timing", REGIONS, "La velocidad de la consola. Casi todos los juegos son americanos.", "Auto", "Auto=Automática", "NTSC (60 Hz)=Americana", "PAL (50 Hz)=Europea", reopen = true)
+        pick("mapper", "Tipo de cartucho", "Los juegos caseros grandes llevan un cartucho especial. Cámbialo solo si uno no se abre.", "Auto", "Auto=Automático", "Standard=Normal", "MegaCart", "Activision", "OCM", reopen = true)
+        pick("video_chip", "Chip de imagen", "Unos pocos juegos caseros piden uno más moderno, el F18A.", "Auto", "Auto=Automático", "TMS9918A=El suyo", "F18A", reopen = true)
+    }
 }
 
 private fun Sheet.virtualBoy() {

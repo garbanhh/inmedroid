@@ -83,6 +83,7 @@ fun recipeOf(lib: String): Recipe = with(Cook(lib)) { when (lib) {
     "opera" -> Recipe(key("high_resolution"), listOf("disabled" to 320, "enabled" to 640), extras = keys("cel_speed"), steps = listOf(step(1, "dsp_threaded" to "enabled", risky = true), step(3, "vdlp_bypass_clut" to "enabled", risky = true)))
     // De las consolas antiguas, la única que puede ir justa: el 32X lleva dos procesadores, y aquí se imitan paso a paso.
     "picodrive" -> Recipe(extras = keys("overclk68k", "fm_filter"), steps = listOf(step(1, "sound_rate" to "22050"), step(2, "renderer" to "good"), step(4, "renderer" to "fast", risky = true)))
+    "virtualjaguar" -> Recipe(extras = keys("true_color", "risc_clock_scale", "m68k_clock_scale"), steps = listOf(step(2, "usefastblitter" to "enabled", risky = true)))
     "mgba" -> Recipe(steps = listOf(step(3, "frameskip" to "fixed_interval")), ratio = 1.5f)
     else -> Recipe()
 } }

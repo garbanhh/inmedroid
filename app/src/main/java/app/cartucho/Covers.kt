@@ -49,6 +49,9 @@ private val SHELVES = mapOf(
     "a26" to listOf("Atari_-_2600"), "a52" to listOf("Atari_-_5200"), "a78" to listOf("Atari_-_7800"), "lynx" to listOf("Atari_-_Lynx"),
     "naomi" to listOf("Sega_-_Naomi", "Atomiswave", "Sega_-_Naomi_2"),
     "sat" to listOf("Sega_-_Saturn"), "mcd" to listOf("Sega_-_Mega-CD_-_Sega_CD"), "pcecd" to listOf("NEC_-_PC_Engine_CD_-_TurboGrafx-CD"), "ngcd" to listOf("SNK_-_Neo_Geo_CD"), "3do" to listOf("The_3DO_Company_-_3DO"),
+    "jag" to listOf("Atari_-_Jaguar"), "cv" to listOf("Coleco_-_ColecoVision"), "chf" to listOf("Fairchild_-_Channel_F"), "o2" to listOf("Magnavox_-_Odyssey2"), "intv" to listOf("Mattel_-_Intellivision"),
+    "vec" to listOf("GCE_-_Vectrex"), "sv" to listOf("Watara_-_Supervision"), "gw" to listOf("Handheld_Electronic_Game"), "mini" to listOf("Nintendo_-_Pokemon_Mini"),
+    "uze" to emptyList(), // Nadie las ha reunido.
 )
 
 /** Una imagen del archivo: la caja del juego o, si no la hay, su pantalla de título. */

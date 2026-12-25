@@ -96,7 +96,7 @@ internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.
                 "emu" -> "Emulador" to p.core.name
                 "panel" -> "Panel de datos" to if (p.panel?.on == true) "Puesto" else "Quitado"
                 "reset" -> "Empezar de nuevo" to ""
-                else -> "Guardar y salir" to ""
+                else -> (if (p.core.keeps) "Guardar y salir" else "Salir") to ""
             }
             Row(
                 Modifier.fillMaxWidth().weight(1f, false).heightIn(max = 42.dp).fillMaxHeight().clip(RoundedCornerShape(11.dp)).background(if (on) l.fg else Color.Transparent).press { p.choose(i) }.padding(horizontal = 12.dp),
@@ -122,7 +122,7 @@ internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.
         } else {
             ConsolePhoto(p.console.id, Modifier.fillMaxWidth().height(150.dp))
             T(p.console.name, Modifier.padding(top = 12.dp), 18.sp, FontWeight.Bold)
-            T("La partida se guarda sola al salir. Abre este menú con Atrás, o con Select y Start a la vez.", Modifier.padding(top = 4.dp), 13.sp, c = l.mut, lines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
+            T((if (p.core.keeps) "La partida se guarda sola al salir." else "Esta consola no sabe guardar a mitad de partida.") + " Abre este menú con Atrás, o con Select y Start a la vez.", Modifier.padding(top = 4.dp), 13.sp, c = l.mut, lines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

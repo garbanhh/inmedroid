@@ -8,7 +8,7 @@ actualizada: 2026-12-25
 # Límites y pendientes
 
 ## Lo siguiente
-- **Más consolas, por tandas.** La que toca es la de las rarezas: [[Consolas por añadir]]. La de los discos está en la [[v0.26 Cinco consolas de disco]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
+- **Más consolas, por tandas.** Solo quedan los ordenadores, y antes hace falta un teclado en pantalla: [[Consolas por añadir]]. Las rarezas están en la [[v0.28 Diez rarezas]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
 
 ## Sin probar en una consola de verdad
 En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede con todo:
@@ -28,6 +28,9 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Los botones de las consolas de la [[v0.22 Diez consolas más]] | Se ha jugado con todas en la virtual, con un mando simulado. Falta repasarlos en la real, y el joystick derecho en Atari 5200 y 7800 |
 | La velocidad de Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO, de la [[v0.26 Cinco consolas de disco]] | En la virtual, Saturn va lenta y las demás bien. En la real no se sabe, y Saturn y 3DO son las que más piden |
 | Los botones de esas cinco consolas | Se ha jugado con todas en la virtual, con un mando simulado |
+| Intellivision y Odyssey 2, de la [[v0.28 Diez rarezas]] | Falta su BIOS (`exec.bin` y `grom.bin`, y `o2rom.bin`), así que no se ha jugado a ningún juego. Se ha visto que el emulador arranca y que la app la pide |
+| La velocidad de Atari Jaguar | En la virtual va bien, pero pide el doble o el triple que Nintendo 64: [[Rendimiento]] |
+| Los botones de las diez consolas de la [[v0.28 Diez rarezas]] | Se ha jugado con ocho en la virtual, con un mando simulado: [[Mandos]] |
 | La temperatura del procesador y el uso de la parte gráfica en el [[Panel de datos]] | La consola virtual no tiene esos sensores. En la real puede que Android no los deje leer: entonces no salen en la lista, y la temperatura es la de la batería |
 | «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
 | Llevar la copia de seguridad a otra consola de verdad | Se ha recuperado en la virtual con la app como recién instalada: vuelve todo. Falta hacerlo entre dos consolas, con la tarjeta de una a otra: [[D49 La copia de seguridad en la tarjeta]] |
@@ -75,6 +78,13 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - **Satellaview** pide un nombre en japonés la primera vez. Hay copias malas que dan un error del propio aparato («Error 09»). → [[D47 Satellaview con su BIOS y un solo nombre]]
 - **Muchos juegos de Atari 2600 y Neo Geo Pocket no tienen carátula:** son programas de aficionados, y nadie la ha hecho.
 - En WonderSwan y Lynx no se ha puesto un ajuste para cambiar las imágenes por segundo: de eso ya se encarga la app, que las reparte con la pantalla.
+
+## Lo que no hacen las rarezas
+- **Game & Watch no guarda a mitad de partida.** Se quedan las mejores puntuaciones.
+- **Atari Jaguar** tiene juegos que no van bien: es de su emulador.
+- **ColecoVision, Odyssey 2, Intellivision y Jaguar** usaban mandos con números. Están repartidos por los botones, pero no caben todos: en ColecoVision faltan el 9 y el 0, y en Odyssey 2 están en el teclado que sale con SELECT.
+- **Los plásticos de colores de Vectrex** no se ven. Se puede elegir el color de las líneas.
+- **Uzebox no tiene carátulas.**
 
 ## Lo que no hacen las consolas de disco
 - **No abren `.ccd` ni `.mds`.** Hay que pasarlos a `.chd` o a `.cue`.

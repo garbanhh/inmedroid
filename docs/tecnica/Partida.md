@@ -10,7 +10,7 @@ actualizada: 2026-12-25
 ## Antes de abrir (`Loader.kt`)
 - Las BIOS que haya en la carpeta `BIOS`, junto a las de los juegos, se copian donde las busca el núcleo. Lo normal es ponerlas con «Instalar BIOS». → [[D36 Instalar la BIOS con un botón]]
 - Si falta una obligatoria (`NoBios`), el aviso lleva el botón para ponerla. Al hacerlo, el juego se abre otra vez solo. Lo mismo con los de disco de Famicom y, por si es eso, con los de Arcade que no se abren.
-- `.zip` y `.7z` se descomprimen a la memoria de la app.
+- `.zip` y `.7z` se descomprimen a la memoria de la app. Si dentro hay un cartucho en trozos, se junta: [[Consolas y marcas]].
 - Los discos **no se copian**: se leen donde están, con los archivos huecos del [[Puente]].
 - `.cue`, `.gdi` y `.m3u`: se buscan los archivos que nombran, aunque estén en otra carpeta. Si falta uno, se dice cuál.
 - **Un juego en varios discos sin `.m3u`:** `Loader` hace la lista en la memoria de la app y abre todos los discos a la vez, para cambiarlos en el menú de la partida. Cada partida guardada recuerda qué disco estaba puesto. En GameCube se espera un segundo a que entre antes de cargarla. En Saturn, PC Engine CD y 3DO solo se abre uno, y para poner otro se abre el juego de nuevo: [[D59 Cambiar de disco reabriendo el juego]]. → [[D34 Un juego, todas sus versiones]]
@@ -23,6 +23,8 @@ Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas. T
 - **Partida:** seguir, guardar y cargar en huecos con miniatura, disco, velocidad, optimizar, emulador, panel de datos, empezar de nuevo y salir.
 - **Imagen, Velocidad, Sonido, Mando y Consola:** los [[Ajustes de los emuladores]].
 - **Panel:** qué datos salen encima del juego. Se pone y se quita con Select y R1. → [[Panel de datos]]
+
+**Lo que el emulador no sabe hacer no sale.** El de Game & Watch no puede guardar a mitad de partida (`keeps` en `CORES`): no hay «Guardar» ni «Cargar», el último botón dice «Salir», y al lado se explica. Las mejores puntuaciones sí se quedan. «Disco» solo se pregunta a las consolas que los usaban (`Console.discs`).
 
 Con el menú abierto los avisos salen abajo, para no tapar las pestañas. Si la última vez se cambió un ajuste, se abre en esa misma pestaña.
 

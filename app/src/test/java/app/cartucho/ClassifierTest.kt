@@ -36,6 +36,24 @@ class ClassifierTest {
         for ((n, id) in listOf("a.pce" to "pce", "a.sgx" to "pce", "a.ngc" to "ngp", "a.ws" to "ws", "a.wsc" to "ws", "a.32x" to "s32x", "a.sg" to "sg", "a.lnx" to "lynx", "a.a26" to "a26", "a.a52" to "a52", "a.a78" to "a78", "a.bs" to "snes")) assertEquals(n, id, Classifier.file(n, null)?.id)
         assertEquals("sg", Classifier.file("flicky.bin", c("sg"))?.id); assertNull(Classifier.file("naomi.zip", c("naomi"))); assertEquals("naomi", Classifier.file("crzytaxi.zip", c("naomi"))?.id)
     }
+    @Test fun quienTieneDiscos() = assertEquals(listOf("nes", "ps1", "dc", "gc", "ps2", "mcd", "sat", "pcecd", "3do").toSet(), CONSOLES.filter { it.discs }.map { it.id }.toSet())
+
+    @Test fun lasRarezas() {
+        for ((n, id) in listOf("a.jag" to "jag", "a.j64" to "jag", "a.mgw" to "gw", "a.min" to "mini", "a.chf" to "chf", "a.int" to "intv", "a.col" to "cv", "a.vec" to "vec", "a.sv" to "sv", "a.uze" to "uze")) assertEquals(n, id, Classifier.file(n, null)?.id)
+        for (id in listOf("chf", "o2", "intv", "cv", "vec")) { assertEquals(id, Classifier.file("Juego (USA).bin", c(id))?.id); assertEquals(id, Classifier.file("juego.zip", c(id))?.id) }
+        assertNull(Classifier.file("coleco.zip", c("cv"))); assertNull(Classifier.file("ChannelF.zip", c("chf"))); assertEquals("chf", Classifier.file("coleco.zip", c("chf"))?.id)
+        // Hay cuatro «Donkey Kong» de fabricantes distintos: no son versiones de un mismo juego.
+        assertEquals("Donkey Kong (Nintendo, Multi Screen)", Classifier.title("Donkey Kong (Nintendo, Multi Screen).zip", "gw")); assertEquals("Condor (VTech, Time & Fun)", Classifier.title("Condor (VTech, Time & Fun).zip", "gw"))
+        assertNotEquals(bond("gw", plain("Donkey Kong (Coleco)")), bond("gw", plain("Donkey Kong (Nintendo, Multi Screen)")))
+    }
+    /** ColecoVision: los chips del cartucho, cada uno en su archivo. */
+    @Test fun juegosEnTrozos() {
+        assertEquals(listOf("a.1", "a.2", "a.3"), chips(listOf("a.2", "a.3", "a.1"))); assertEquals((1..11).map { "x.$it" }, chips((1..11).map { "x.$it" }.sorted()))
+        assertEquals(listOf("sword-chip1-a176.bin", "sword-chip2-d5ba.bin"), chips(listOf("sword-chip2-d5ba.bin", "sword-chip1-a176.bin")))
+        assertEquals(listOf("c-smurf prgm.1", "c-smurf prgm.2", "smurf-3"), chips(listOf("smurf-3", "c-smurf prgm.1", "c-smurf prgm.2")))
+        // Uno solo, o dos juegos distintos, no son trozos.
+        for (l in listOf(listOf("a.rom"), listOf("a.1"), listOf("uno.rom", "otro.rom"), listOf("a.1", "b.1"), emptyList())) assertEquals(emptyList<String>(), chips(l))
+    }
     @Test fun ignoraLoQueNoEsJuego() {
         assertNull(Classifier.file("pista.bin", c("ps1")))
         assertNull(Classifier.file("leeme.txt", c("gba")))

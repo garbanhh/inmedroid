@@ -57,8 +57,8 @@ class PadsTest {
 
     /** En las consolas que no tenían otra palanca, la derecha no aprieta nada por su cuenta; en PSP mueve la cámara con los botones. */
     @Test fun palancaDerechaDeCadaConsola() {
-        for (id in listOf("nes", "gb", "gbc", "gba", "snes", "md", "sms", "gg", "dc", "sg", "s32x", "pce", "ngp", "ws", "lynx", "a26", "naomi", "sat", "mcd", "pcecd", "ngcd", "3do")) assertEquals(id, Right.NONE, CORES.getValue(id).right[0])
-        for (id in listOf("n64", "ps1", "ps2", "gc", "3ds", "nds", "vb", "arcade", "a52", "a78")) assertEquals(id, listOf(Right.OWN), CORES.getValue(id).right)
+        for (id in listOf("nes", "gb", "gbc", "gba", "snes", "md", "sms", "gg", "dc", "sg", "s32x", "pce", "ngp", "ws", "lynx", "a26", "naomi", "sat", "mcd", "pcecd", "ngcd", "3do", "jag", "gw", "mini", "chf", "o2", "vec", "sv", "uze")) assertEquals(id, Right.NONE, CORES.getValue(id).right[0])
+        for (id in listOf("n64", "ps1", "ps2", "gc", "3ds", "nds", "vb", "arcade", "a52", "a78", "intv", "cv")) assertEquals(id, listOf(Right.OWN), CORES.getValue(id).right)
         assertEquals(Right.BUTTONS, CORES.getValue("psp").right[0])
         CORES.values.mapNotNull { it.alt }.forEach { assertEquals(it.lib, listOf(Right.OWN), it.right) }
     }

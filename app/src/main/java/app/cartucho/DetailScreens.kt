@@ -247,7 +247,7 @@ internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at -
                         } }
                     } else {
                         BrandSign(BRANDS[x])
-                        T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, Modifier.weight(1f), 16.sp, FontWeight.Medium, by = tone.ink({ l.mut }, { mix(l.fg, l.bg, flip(lit.value)) }))
+                        T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, Modifier.weight(1f), 16.sp, FontWeight.Medium, by = tone.ink({ l.mut }, { mix(l.fg, l.bg, flip(lit.value)) }), min = 13.sp)
                     }
                 }
             }
@@ -330,7 +330,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.shelf(y: Float, h: 
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 11.dp)) {
         val g = app.gameOf(app.sel)?.takeIf { it.console == c.id }
         // Al cambiar de consola ya se funde el panel entero.
-        Melt(g?.uri, Modifier.fillMaxWidth().height(84.dp), flat = true) { Plate(app, c, l, g, Modifier.fillMaxSize()) }
+        Melt(g?.uri, Modifier.fillMaxWidth().height(if (LocalGrowth.current > 0f) 91.dp else 84.dp), flat = true) { Plate(app, c, l, g, Modifier.fillMaxSize()) }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(15.dp)).drawBehind {
             drawRect(Brush.verticalGradient(listOf(Color(0x66000000), Color(0x45000000)))); drawRect(Brush.verticalGradient(listOf(Color(0x73000000), Color.Transparent), endY = 9.dp.toPx()), size = Size(size.width, 9.dp.toPx()))
         }) {

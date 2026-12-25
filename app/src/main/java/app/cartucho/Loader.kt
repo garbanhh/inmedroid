@@ -46,6 +46,20 @@ internal val SEGA_BOARDS = setOf("naomi", "naomi2", "naomigd", "awbios", "segasp
 /** Las BIOS de Neo Geo CD, con los nombres que les da MAME. Las demás empiezan por «neocd». */
 private val NEO_CD = setOf("neocd.zip", "neocdz.zip", "neocd.bin", "front-sp1.bin", "top-sp1.bin", "uni-bioscd.rom")
 
+/** Las de Odyssey 2: la suya y las de las otras tres versiones de la máquina. */
+internal val O2_BIOS = listOf("o2rom.bin", "c52.bin", "g7400.bin", "jopac.bin")
+
+private val CHIP = Regex("""chip(\d+)"""); private val LAST = Regex("""(\d+)$""")
+/**
+ * Un cartucho repartido en trozos, uno por cada chip que llevaba dentro: «rockbolt.1» y «rockbolt.2».
+ * Devuelve los nombres en el orden en que van, o nada si no son trozos de un mismo juego.
+ */
+internal fun chips(files: List<String>): List<String> {
+    val l = files.map { f -> val n = baseName(f).lowercase(); f to (CHIP.find(n) ?: LAST.find(n) ?: LAST.find(n.substringBeforeLast('.')))?.groupValues?.get(1)?.toIntOrNull() }
+    if (l.size < 2 || l.any { it.second == null } || l.map { it.second }.toSet().size < l.size) return emptyList()
+    return l.sortedBy { it.second }.map { it.first }
+}
+
 /** WonderSwan: el juego se jugaba con la consola de pie. Lo dice él mismo, casi al final. */
 internal fun standing(rom: ByteArray) = rom.size >= 65536 && rom[rom.size - 4].toInt() and 1 == 1
 
@@ -106,6 +120,12 @@ internal fun biosFor(console: String, file: String): String? {
         "pcecd" -> n.takeIf { it == "syscard3.pce" }
         "ngcd" -> n.takeIf { it in NEO_CD || it.startsWith("neocd") && it.endsWith(".rom") }?.let { "neocd/$it" }
         "a52" -> n.takeIf { it == "5200.rom" }
+        // La de ColecoVision tiene varios nombres, según de dónde salga.
+        "cv" -> "colecovision.rom".takeIf { n == it || n == "coleco.rom" || n == "os7.u2" }
+        "intv" -> n.takeIf { it == "exec.bin" || it == "grom.bin" }
+        "o2" -> n.takeIf { it in O2_BIOS }
+        "chf" -> n.takeIf { it == "sl31253.bin" || it == "sl90025.bin" || it == "sl31254.bin" }
+        "mini" -> n.takeIf { it == "bios.min" }
         else -> null
     }
 }
@@ -126,10 +146,11 @@ class Loader(private val ctx: Context, private val console: Console, private val
             return Loaded(f.path)
         }
         if (console.id == "naomi") return board()
+        KITS[console.id]?.let(::kit)
+        if (lacksBios(PlayActivity.system(ctx), console.id))
+            throw NoBios("${console.name} necesita la BIOS de tu consola: ${BIOS.getValue(console.id).file}. Se coloca sola en su sitio, y solo hay que hacerlo una vez.")
         if (ext == "zip") return ready(unzip())
         if (ext == "7z") return ready(un7z())
-        if (BIOS[console.id]?.must == true && biosFiles(PlayActivity.system(ctx), console.id).isEmpty())
-            throw NoBios("${console.name} necesita la BIOS de tu consola: ${BIOS.getValue(console.id).file}. Se coloca sola en su sitio, y solo hay que hacerlo una vez.")
         if (console.id == "3ds" && open(uri).use { sealed(it.head()) })
             throw Problem("Este juego está cifrado: conserva la protección original de Nintendo, y ${console.emulator} solo abre los que no la llevan. No tiene que ver con que viniera comprimido.")
         if (!core.stream && !core.link) return ready(copy(uri, name))
@@ -159,7 +180,19 @@ class Loader(private val ctx: Context, private val console: Console, private val
         val x = extensionFor(console.id, f.name, labelOf(f.name, console.id) + labelOf(name, console.id))
         val g = if (x == null) f else File(dir, f.name.substringBeforeLast('.') + ".$x").also { if (!f.renameTo(it)) throw Problem("No se puede preparar el juego") }
         if (console.id == "snes" && g.length() <= 1 shl 20 && satellite(g.readBytes())) { town(); return Loaded(g.path, common = "Satellaview.comun") }
-        return Loaded(g.path, options = if (console.id == "ws" && standing(g.readBytes())) mapOf("wswan_rotate_display" to "portrait") else emptyMap())
+        return Loaded(g.path, options = when (console.id) {
+            "ws" -> if (standing(g.readBytes())) mapOf("wswan_rotate_display" to "portrait") else emptyMap()
+            // El emulador pide una en concreto: se le dice cuál hay.
+            "o2" -> O2_BIOS.firstOrNull { File(PlayActivity.system(ctx), it).exists() }?.let { mapOf("o2em_bios" to it) }.orEmpty()
+            else -> emptyMap()
+        })
+    }
+
+    /** Si la BIOS está junto a los juegos, como en las colecciones de nombres cortos, se coloca sola. */
+    private fun kit(name: String) {
+        if (biosFiles(PlayActivity.system(ctx), console.id).isNotEmpty()) return
+        val u = Library.siblings(cr, uri).entries.find { it.key.equals(name, true) }?.value ?: return
+        runCatching { kotlinx.coroutines.runBlocking { installBios(ctx, console, listOf(u)) } }.onFailure { android.util.Log.w("Cartucho", name, it) }
     }
 
     /** Los juegos de Satellaview se abren desde el programa de aquel aparato. Si está entre los juegos, se coloca solo. */
@@ -212,8 +245,15 @@ class Loader(private val ctx: Context, private val console: Console, private val
     private fun none(): Nothing = throw Problem("Dentro de este archivo comprimido no hay ningún juego de ${console.name}.")
 
     private fun unzip(): File = ZipInputStream(open(uri).buffered()).use { z ->
+        if (console.id == "cv") return whole(generateSequence { z.nextEntry }.filter { !it.isDirectory }.associate { it.name to z.readBytes() })
         var e = z.nextEntry; while (e != null && (e.isDirectory || !fits(e.name))) e = z.nextEntry
         if (e == null) none() else write(z, File(dir, e.name.substringAfterLast('/')), e.size)
+    }
+
+    /** ColecoVision: el juego puede venir en trozos, y el emulador lo quiere entero. Ocupan muy poco: se juntan en la memoria. */
+    private fun whole(all: Map<String, ByteArray>): File {
+        val l = chips(all.keys.toList()).ifEmpty { listOf(all.keys.firstOrNull(::fits) ?: none()) }
+        return File(dir, if (l.size > 1) name.substringBeforeLast('.') + ".rom" else baseName(l[0])).apply { outputStream().use { o -> l.forEach { o.write(all.getValue(it)) } } }
     }
 
     private fun un7z(): File = (cr.openFileDescriptor(uri, "r") ?: throw Problem("No se puede abrir el juego")).use { fd ->

@@ -189,6 +189,31 @@ Las dos versiones finales, una detrás de otra, en la consola virtual tras mucha
 
 No hay diferencia. De la nube salen 62.623 archivos en vez de 60.898.
 
+## Con diez rarezas más (v0.28)
+**Cuánto trabaja cada juego.** Parte de un núcleo del procesador que gasta el hilo del emulador, en la consola virtual. Solo sirve para comparar unos con otros:
+
+| Juego | Trabajo |
+|---|---|
+| Atari Jaguar: Tempest 2000 | 11–12 % |
+| Atari Jaguar: Rayman | 8 % |
+| Atari Jaguar: Iron Soldier | 7–8 % |
+| Nintendo 64: Doom 64 | 4 % |
+| DS: Tetris | 4 % |
+| Super Nintendo | 2 % |
+
+Jaguar pide el doble o el triple que Nintendo 64. En la consola real puede ir justa en algún juego. «Dibujo rápido» no ganó nada en Iron Soldier, y el doble de definición sube Tempest del 11 al 16 %.
+
+**Al abrir la app**, con 63.868 juegos entre la carpeta y la nube, tres veces seguidas y con la consola virtual recién encendida:
+
+| | 0.28 |
+|---|---|
+| Hasta que sale la pantalla | 435 · 408 · 377 ms |
+| Juegos de la consola a la vista | 0,42 · 0,33 · 0,37 s |
+| Los de la nube a la vista | 1,00 · 1,01 · 0,99 s |
+| Memoria | 113 MB |
+
+No se ha comparado con la 0.27 el mismo día, así que no dice si ha cambiado algo, solo que sigue abriéndose en menos de medio segundo.
+
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
     adb shell dumpsys gfxinfo app.cartucho reset             # antes de moverse

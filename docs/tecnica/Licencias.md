@@ -21,8 +21,11 @@ actualizada: 2026-12-25
 | Núcleos | Cada uno la suya. No van en la app: se descargan de Libretro |
 
 ## Imágenes
-- Fotos de consolas: Evan-Amos, casi todas de dominio público. Las de Super Nintendo, Dreamcast, SG-1000, Atari 7800, PC Engine CD y 3DO son CC BY-SA 3.0 y **hay que citar al autor**.
+- Fotos de consolas: Evan-Amos, casi todas de dominio público. Las de Super Nintendo, Dreamcast, SG-1000, Atari 7800, PC Engine CD, 3DO, Atari Jaguar, Odyssey 2, Intellivision y Vectrex son CC BY-SA 3.0 y **hay que citar al autor**.
 - NAOMI: Coentor («Del Tilt al Byte - 13»), CC BY-SA 3.0, recortada. **También hay que citarlo.**
+- Pokémon Mini: Sesu Prime («Pokemon mini»), CC BY-SA 3.0. **También hay que citarlo.**
+- ColecoVision: de Evan-Amos, de dominio público, recortada por OliverGalvin (CC0).
+- Uzebox: es un dibujo nuestro. No se encontró una foto libre que sirviera.
 - Arcade: publicdomainq, CC0.
 - Logotipos de Nintendo, Sega, Sony, Atari, NEC, SNK y 3DO: de Wikimedia Commons, de dominio público por ser solo letras y formas sencillas. **Siguen siendo marcas registradas** de sus dueños. → [[D37 Las marcas con su logotipo]]
 - Las carátulas son de los dueños de cada juego. No van en la app.

@@ -1,7 +1,7 @@
 ---
 tipo: producto
 tags: [producto, emuladores]
-resumen: "Las 33 consolas, su emulador, por qué ese y qué archivos abre"
+resumen: "Las 43 consolas, su emulador, por qué ese y qué archivos abre"
 creada: 2026-12-23
 actualizada: 2026-12-25
 ---
@@ -11,6 +11,7 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 
 | Marca | Consola | Emulador | Por qué ese |
 |---|---|---|---|
+| Nintendo | Game & Watch | GW | El único que hay: cada juego es una maquinita entera, con su dibujo |
 | Nintendo | NES y Famicom Disk | Nestopia | Muy fiel, y abre también los disquetes |
 | Nintendo | Game Boy y Color | Gambatte | Preciso y muy ligero |
 | Nintendo | Super Nintendo | Snes9x | Funciona con casi todo y gasta poca batería |
@@ -18,6 +19,7 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Nintendo | Nintendo 64 | Mupen64Plus-Next | Se actualiza más que la versión suelta |
 | Nintendo | Game Boy Advance | mGBA | Preciso y ligero, incluso en consolas modestas |
 | Nintendo | GameCube y Wii | Dolphin | No tiene rival. Pide una consola potente |
+| Nintendo | Pokémon Mini | PokeMini | El único para Libretro |
 | Nintendo | DS | melonDS DS | Abierto y mantenido; DraStic ya no se desarrolla |
 | Nintendo | 3DS | Azahar | Heredero de Citra. Necesita OpenGL ES 3.2 |
 | Sega | Master System, Mega Drive, Game Gear | Genesis Plus GX | Uno para las tres, muy preciso |
@@ -33,6 +35,7 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Atari | 5200 | a5200 | Ligero, y no obliga a buscar la BIOS |
 | Atari | 7800 | ProSystem | Sencillo, y abre casi todo su catálogo |
 | Atari | Lynx | Handy | Muy ligero, y gira solo los juegos de pie |
+| Atari | Jaguar | Virtual Jaguar | El único para Libretro. Pesado, y con algún juego que no va bien |
 | NEC | PC Engine y SuperGrafx | Beetle PCE | Muy preciso, y abre las dos |
 | NEC | PC Engine CD | Beetle PCE | El mismo. Pide la BIOS |
 | SNK | Neo Geo CD | NeoCD | El único que se dedica a ella, y sigue activo. Pide la BIOS |
@@ -41,8 +44,15 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Bandai | WonderSwan | Beetle Cygne | Muy ligero, y gira solo los juegos de pie |
 | Arcade | Arcade y Neo Geo | FinalBurn Neo, y MAME 2003-Plus si no abre | Entre los dos cubren casi todo |
 | Arcade | NAOMI y Atomiswave | Flycast | Eran casi una Dreamcast por dentro |
+| Otras | Channel F | FreeChaF | Arranca sin BIOS, y tiene los gestos de su mando uno a uno |
+| Otras | Odyssey 2 | O2EM | El único para Libretro, con su teclado en pantalla. Pide la BIOS |
+| Otras | Intellivision | FreeIntv | Hecho para Libretro, y enseña en pantalla los números del mando. Pide la BIOS |
+| Otras | ColecoVision | Gearcoleco | El más activo, y abre los juegos sin que se llamen de una forma exacta. Pide la BIOS |
+| Otras | Vectrex | vecx | Dibuja las líneas con la gráfica, con su resplandor |
+| Otras | Supervision | Potator | El único para Libretro |
+| Otras | Uzebox | Uzem | El de sus propios autores |
 
-Qué aparatos comparten consola y por qué: [[D46 Qué va en la misma consola]].
+Qué aparatos comparten consola y por qué: [[D46 Qué va en la misma consola]]. Por qué hay una marca «Otras»: [[D62 Las que solo tienen una, juntas en Otras]].
 
 La elección salió de comparar guías de emulación y el estado de cada proyecto en diciembre de 2026. Si uno deja de mantenerse, se cambia aquí y se apunta como decisión.
 
@@ -58,14 +68,17 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 9. Si usa BIOS, en `Bios.kt`. Si puede ir justa, su receta en [[Optimizar un juego]].
 10. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
 
-**Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón. Y en la [[v0.26 Cinco consolas de disco]], Saturn se jugaba bien y se cerraba al guardar. Así que en cada una: jugar, guardar, salir y volver a abrir.
+**Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón. Y en la [[v0.26 Cinco consolas de disco]], Saturn se jugaba bien y se cerraba al guardar. En la [[v0.28 Diez rarezas]], Game & Watch ofrecía guardar y no guardaba nada. Así que en cada una: jugar, guardar, salir y volver a abrir.
 
-El menú se pensó para unas 30 consolas y con 33 sigue igual, porque van por marcas. La que más tiene es Nintendo, con 10. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
+El menú se pensó para unas 30 consolas y con 43 sigue igual, porque van por marcas. La que más tiene es Nintendo, con 12. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
 
 ## Extensiones propias y compartidas
 `own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.
 
 En SG-1000 y las Atari de sobremesa muchos juegos vienen como `.bin`. El emulador de SG-1000 los tomaría por juegos de Mega Drive, así que `Loader` se los da como `.sg`; y los de SuperGrafx, como `.sgx`, si llevan la señal «(SGX)» (`extensionFor`).
+
+## Los juegos en trozos
+Muchos de ColecoVision vienen con un archivo por cada chip que llevaba el cartucho: «rockbolt.1» y «rockbolt.2». `Loader` los pone en orden y los junta (`chips`), y al emulador le llega uno entero. Si los números no están claros, no se juntan: se coge el primero que valga.
 
 ## Los juegos en CD
 Saturn, Mega-CD, PC Engine CD, Neo Geo CD y 3DO abren `.chd` y `.cue` con sus `.bin`. Saturn, Mega-CD y 3DO, también `.iso`. Todas menos Neo Geo CD, listas `.m3u`. No valen `.ccd` ni `.mds`.

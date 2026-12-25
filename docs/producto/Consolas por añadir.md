@@ -1,7 +1,7 @@
 ---
 tipo: producto
 tags: [producto, emuladores, nube]
-resumen: "Las dos primeras tandas ya están. Qué consolas de la nube faltan, con qué emulador se abrirían y en qué orden conviene añadirlas"
+resumen: "Las tres primeras tandas ya están. Qué consolas de la nube faltan, con qué emulador se abrirían y en qué orden conviene añadirlas"
 creada: 2026-12-24
 actualizada: 2026-12-25
 ---
@@ -9,7 +9,7 @@ actualizada: 2026-12-25
 
 Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 temas. Entonces, 62.496 eran de consolas que ya estaban ([[Consolas y marcas]]), y los otros 77.377, en 51 temas, no salían en la app.
 
-Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. Con la [[v0.26 Cinco consolas de disco]], otros 1.736, de 5 temas. **Faltan 69.119, en 32 temas.**
+Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. Con la [[v0.26 Cinco consolas de disco]], otros 1.736, de 5 temas. Con la [[v0.28 Diez rarezas]], otros 1.220, de 11 temas. **Faltan 67.899, en 21 temas.** Casi todos son de ordenadores.
 
 ## Cómo se ha mirado
 - La lista del grupo, por temas: cuántos archivos, cuánto ocupan y en qué formato.
@@ -17,7 +17,7 @@ Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. Con la [
 - La lista de emuladores del servidor de Libretro para el procesador de la [[Consola de referencia]], y la ficha de cada uno: qué abre y si pide BIOS.
 - Cuántas carátulas hay en libretro-thumbnails.
 
-**De las tandas 3 y 4 no se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien: en las dos primeras hubo que resolver algo en casi todas.
+**De la tanda 4 no se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien: en las tres primeras hubo que resolver algo en casi todas.
 
 ## Tanda 1: fáciles, sin BIOS (3.694 archivos) · hecha
 En la [[v0.22 Diez consolas más]], junto con las tres Atari de la tanda 3 que no piden BIOS. Así se había mirado:
@@ -47,7 +47,9 @@ En la [[v0.26 Cinco consolas de disco]]. Así se había mirado:
 
 La BIOS se pone con el botón de siempre: [[D36 Instalar la BIOS con un botón]].
 
-## Tanda 3: rarezas (1.220 archivos)
+## Tanda 3: rarezas (1.220 archivos) · hecha
+En la [[v0.28 Diez rarezas]]. Así se había mirado. Al final, ColecoVision va con Gearcoleco y Channel F con FreeChaF:
+
 | Consola | Archivos | Emulador | BIOS |
 |---|---|---|---|
 | Atari Jaguar | 70 | Virtual Jaguar | no. Emulador pesado y con fallos conocidos |
@@ -92,7 +94,8 @@ Los pasos están en [[Consolas y marcas]], en «Cómo se añade una consola». A
 ## Cómo está
 - **Tanda 1:** hecha el 24-12-2026, con las Atari 2600, 5200 y 7800.
 - **Tanda 2:** hecha el 25-12-2026.
-- **Las demás:** sin empezar. La siguiente es la 3, la de las rarezas.
+- **Tanda 3:** hecha el 25-12-2026. Intellivision y Odyssey 2 están, pero no se ha podido jugar: falta su BIOS.
+- **Tanda 4:** sin empezar. La primera sería ZX Spectrum, que es la que más juegos tiene y no pide BIOS. Antes hace falta el teclado en pantalla.
 
 ## Para retomarlo
 Todos los emuladores de las tandas que faltan están también para la consola virtual, así que se pueden probar en el ordenador antes de pasarlos a la consola real.
@@ -100,10 +103,6 @@ Todos los emuladores de las tandas que faltan están también para la consola vi
 ### Qué llevan dentro los archivos
 | Tema | Formato |
 |---|---|
-| Atari Jaguar | `.jag` y `.j64` |
-| Vectrex · Supervision · Pokémon Mini · Game & Watch | `.vec` · `.sv` · `.min` · `.mgw` |
-| Intellivision · Odyssey 2 · Channel F | `.int` y `.bin` · `.bin` · `.bin` |
-| ColecoVision | `.rom` sueltos, y otros en trozos `.1` y `.2` |
 | ZX Spectrum · ZX81 | `.tzx`, `.z80` y `.tap` · `.p` |
 | Amstrad CPC · GX4000 | `.dsk` · `.cpr` |
 | Commodore 64 · Amiga · CD32 | `.t64` y `.d64` · `.adf` · `.lha` |
@@ -115,9 +114,6 @@ Son los nombres que da la ficha de cada emulador. Las pone quien usa la app.
 
 | Consola | Archivos |
 |---|---|
-| Intellivision | `exec.bin` y `grom.bin` |
-| Odyssey 2 | `o2rom.bin` |
-| ColecoVision y Channel F | con FinalBurn Neo, `coleco.zip` y `channelf.zip`: los dos aparecen en sus temas. Falta comprobar que le valen |
 | Amiga | `kick34005.A500` y `kick40068.A1200` |
 | X68000 | en la carpeta `keropi`: `iplrom.dat` y `cgrom.dat` |
 | Atari ST | `tos.img` |
@@ -125,5 +121,4 @@ Son los nombres que da la ficha de cada emulador. Las pone quien usa la app.
 
 ### Dudas que solo se quitan probando
 - Si Jaguar va a buena velocidad en la [[Consola de referencia]].
-- Si Vectrex dibuja bien: su ficha pide un OpenGL de ordenador que la app no usa. Hay que ver si puede dibujar sin él.
-- Atari 800, CD32, Apple II y Uzebox no tienen carátulas en la fuente de la app.
+- Atari 800, CD32 y Apple II no tienen carátulas en la fuente de la app.

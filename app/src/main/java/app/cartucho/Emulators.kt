@@ -75,6 +75,8 @@ class Core(val lib: String, val ratio: Float, val options: Map<String, String> =
     val one: Boolean = false,
     /** Da por malos los discos .chd de las versiones antiguas, y hay que ponerles el dato que echa en falta. Ver puente.c. */
     val old: Boolean = false,
+    /** Sabe guardar la partida a mitad. Si no, el menú no lo ofrece: un botón que no puede hacer nada sobra. */
+    val keeps: Boolean = true,
     /** Lo que puede hacer la palanca derecha; lo primero, si no se cambia en los ajustes. */
     val right: List<Right> = listOf(Right.NONE))
 
@@ -129,6 +131,17 @@ val CORES: Map<String, Core> = run {
         "pcecd" to Core("mednafen_pce", 4 / 3f, link = true, plug = true, one = true, old = true), "3do" to Core("opera", 4 / 3f, link = true, one = true, old = true),
         // La de Saturn se queda compartida: hay juegos que miran las partidas de otros. De que siempre parezca tener sitio se ocupa [SaturnMemory].
         "sat" to Core("yabasanshiro", 4 / 3f, analog = true, link = true, one = true, gl = 0x30000),
+        "jag" to Core("virtualjaguar", 4 / 3f, mapOf("virtualjaguar_enhancement_profile" to "performance")), "sv" to Core("potator", 1f), "uze" to Core("uzem", 4 / 3f), "mini" to Core("pokemini", 1.5f, rumble = true),
+        // Cada maquinita tiene su forma, y la dice el emulador.
+        "gw" to Core("gw", 0f, keeps = false),
+        // Su mando era un puño que se empujaba, se levantaba y se giraba: cada botón es uno de esos gestos.
+        "chf" to Core("freechaf", 4 / 3f),
+        // Solo tenía un botón, y el emulador lo pone en B.
+        "o2" to Core("o2em", 4 / 3f, map = mapOf(a to b, b to a)),
+        // La palanca derecha marca los números de su mando; en ColecoVision, los dos botones de más del mando grande.
+        "intv" to Core("freeintv", 4 / 3f, right = OWN), "cv" to Core("gearcoleco", 4 / 3f, right = OWN),
+        // Los cuatro botones iban en fila, del 1 al 4, y se disparaba con el último: aquí va en A.
+        "vec" to Core("vecx", 330 / 410f, analog = true, map = mapOf(a to y, b to x, x to b, y to a)),
         // Azahar es el heredero de Citra, pero su núcleo solo existe para procesadores ARM.
         "3ds" to if (arm) azahar else citra,
         // La memoria rápida de melonDS falla en Android y deja la pantalla en negro.

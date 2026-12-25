@@ -25,6 +25,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D53 Listas dentro de Favoritos]]
 - [[D57 Que se lea bien]]
 - [[D61 Nada salta ni desaparece de golpe]]
+- [[D62 Las que solo tienen una, juntas en Otras]]
 
 ## Emuladores
 - [[D07 Emuladores dentro de la app]]

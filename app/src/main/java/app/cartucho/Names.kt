@@ -32,7 +32,7 @@ open class ShortNames {
 object Arcade : ShortNames()
 /** Algunas colecciones llaman igual a los de Game Gear, NES, SG-1000 y SuperGrafx: «aliensynj». Aquí van con su consola delante: «gg/aliensynj». */
 object Pocket : ShortNames() {
-    private val HAS = setOf("gg", "nes", "sg", "pce")
+    private val HAS = setOf("gg", "nes", "sg", "pce", "cv", "chf")
     /** El nombre entero, con sus señas; null si no es uno de estos. Los prototipos van numerados y no están en la lista: «tazmarsp12». */
     fun full(base: String, console: String): String? {
         if (console !in HAS || base.length < 2 || !base.all { it in 'a'..'z' || it in '0'..'9' }) return null

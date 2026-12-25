@@ -98,7 +98,7 @@ internal suspend fun warmBrand(app: App, b: Int, ctx: android.content.Context) =
 @Composable private fun BrandPhotos(app: App, b: Brand) = Pane(Color(b.color)) { BoxWithConstraints(Modifier.fillMaxSize()) { val tiny = maxWidth < 190.dp; Column {
     val l = app.shownConsoles(BRANDS.indexOf(b)); val here = l.sumOf { app.hereOf(CONSOLES[it]).size }; val cloud = l.sumOf { app.cloudOf(CONSOLES[it]) }
     T(b.name, Modifier.padding(horizontal = 4.dp), 26.sp, FontWeight.Bold, Color.White, italic = true, shade = true)
-    T("${l.size} ${if (l.size == 1) "consola" else "consolas"} • " + when (app.show) { 1 -> "$here ${if (here == 1) "instalado" else "instalados"}"; 2 -> "$cloud en la nube"; else -> count(here + cloud) }, Modifier.padding(horizontal = 4.dp), if (tiny) 12.sp else 14.sp, FontWeight.Medium, Color.White, shade = true)
+    T("${l.size} ${if (l.size == 1) "consola" else "consolas"} • " + when (app.show) { 1 -> "$here ${if (here == 1) "instalado" else "instalados"}"; 2 -> "$cloud en la nube"; else -> count(here + cloud) }, Modifier.padding(horizontal = 4.dp), if (tiny) 12.sp else 14.sp, FontWeight.Medium, Color.White, shade = true, min = 11.sp)
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
         // Las columnas con las que las fotos salen más grandes.
         val n = (1..l.size).filter { it == 1 || maxWidth / it >= 50.dp }.maxByOrNull { q -> val r = (l.size + q - 1) / q; minOf(maxWidth / q, (maxHeight / r - 20.dp) * 1.35f) } ?: 1

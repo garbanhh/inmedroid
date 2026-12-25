@@ -69,6 +69,16 @@ internal val FACTS = mapOf(
     "3do" to Facts(1993, "32 bits", Band('t', .09f, false, W, 0f to 0xFF121216, .7f to 0xFF121216, .701f to 0xFFD2322B, .8f to 0xFFD2322B, .801f to 0xFF2A3FB0, .9f to 0xFF2A3FB0, .901f to 0xFFE8C22A, 1f to 0xFFE8C22A)),
     "sat" to Facts(1994, "32 bits", Band('l', .125f, true, W, 0f to 0xFF3A3F48, 1f to 0xFF14161B)),
     "ngcd" to Facts(1994, "16 bits", Band('l', .125f, true, 0xFFE9C75A, 0f to 0xFF1D1A12, 1f to 0xFF0E0C08)),
+    "chf" to Facts(1976, "8 bits", Band('t', .09f, true, 0xFF3A2A12, 0f to 0xFFE8B23A, .5f to 0xFFE8B23A, .501f to 0xFFD9772B, 1f to 0xFFC9482B)),
+    "o2" to Facts(1978, "8 bits", Band('t', .09f, false, W, 0f to 0xFF17181C, .6f to 0xFF17181C, .601f to 0xFF2F7F9A, 1f to 0xFF1D5266)),
+    "intv" to Facts(1979, "16 bits", Band('t', .09f, true, 0xFFF0D9A8, 0f to 0xFF1B1410, .7f to 0xFF1B1410, .701f to 0xFF9A6A34, 1f to 0xFF7A4F22)),
+    "gw" to Facts(1980, "Pantalla fija"),
+    "cv" to Facts(1982, "8 bits", Band('t', .09f, false, W, 0f to 0xFF101114, .55f to 0xFF101114, .551f to 0xFFC8402F, .7f to 0xFFE0A02B, .85f to 0xFF3D9A55, 1f to 0xFF3A62C8)),
+    "vec" to Facts(1982, "8 bits", Band('l', .125f, true, 0xFFBFD6FF, 0f to 0xFF0C0E14, 1f to 0xFF1D2534)),
+    "sv" to Facts(1992, "8 bits", Band('l', .125f, true, 0xFF10201C, 0f to 0xFF56C2AE, 1f to 0xFF2F8C7C)),
+    "jag" to Facts(1993, "64 bits", Band('t', .09f, true, W, 0f to 0xFF0E0E12, .86f to 0xFF0E0E12, .87f to 0xFFC8262B, 1f to 0xFFC8262B)),
+    "mini" to Facts(2001, "8 bits", Band('l', .125f, true, W, 0f to 0xFF2E7FC2, 1f to 0xFF1C4F86)),
+    "uze" to Facts(2008, "8 bits", Band('t', .09f, false, W, 0f to 0xFF2B2144, .5f to 0xFF6A4FA8, 1f to 0xFF2B2144)),
 )
 
 /** Mezcla dos colores como los mezclan los programas de dibujo: [t] es cuánto hay del segundo. */
@@ -152,6 +162,27 @@ private val RELIEFS = mapOf<String, Relief.() -> Unit>(
     "ngcd" to { line("M138 -10L176 84H336L374 -10", 5); line("M172 -10L198 62H314L340 -10", 3); dot(256, 106, 8); for (i in 0..11) box(i * 29, 284, 12, 60, 2) },
     // La bandeja, entre las dos columnas de las esquinas.
     "3do" to { ring(166, 60, 24, 5); ring(346, 60, 24, 5); line("M190 26H322M190 94H322", 5); box(204, 52, 104, 7, 2); box(290, 72, 18, 6, 3); line("M-10 284H350M-10 298H350", 4) },
+    // Los dos discos de números de la derecha y la raya roja.
+    "jag" to { line("M130 -10Q150 90 240 96T372 60", 5); ring(256, 34, 40, 4); for (i in 0..5) box(150, 6 + i * 9, 44, 4, 1); line("M-10 286H120L140 300H350", 4) },
+    // Las dos pantallas, una encima de otra, y sus tornillos.
+    "gw" to { line("M166 -6H346V50H166Z", 4); line("M166 66H346V122H166Z", 4); box(184, 8, 144, 28, 3); box(184, 80, 144, 28, 3); for ((x, y) in listOf(16 to 292, 40 to 292, 300 to 292, 324 to 292)) dot(x, y, 6) },
+    // La pantalla redonda y la cruceta.
+    "mini" to { ring(248, 40, 66, 5); line("M206 12H290V66H206Z", 4); shape(CROSS, 340, 96, 1.4f); line("M-10 288Q90 304 170 286T350 294", 4) },
+    // La tapa ahumada y los cuatro botones largos.
+    "chf" to { line("M146 -10V72Q146 84 158 84H356", 4); for (i in 0..3) box(168 + i * 44, 98, 32, 12, 3); for (i in 0..6) box(166, 8 + i * 10, 190, 3, 1); box(-20, 268, 400, 4); box(-20, 280, 400, 4) },
+    // El teclado plano.
+    "o2" to { for (y in 0..3) for (x in 0..7) box(138 + x * 27 + y * 6, 10 + y * 25, 21, 18, 3); line("M130 114H360", 3); line("M-10 282H350M-10 294H350", 3) },
+    // El disco del mando y sus números.
+    "intv" to { ring(318, 40, 42, 5); ring(318, 40, 24, 3); for (y in 0..3) for (x in 0..2) box(160 + x * 34, 2 + y * 28, 26, 20, 3); box(-20, 262, 400, 4); for (i in 0..8) box(i * 40, 278, 28, 40, 1) },
+    // La rejilla del altavoz del mando y la tapa delantera.
+    "cv" to { for (i in 0..8) box(150, 4 + i * 12, 96, 5, 2); ring(306, 44, 34, 5); dot(306, 44, 14); line("M-10 270H350", 4); line("M-10 282H350", 2.5) },
+    // Trazos de luz, como los que dibujaba.
+    "vec" to { line("M236 -4L280 96L236 72L192 96Z", 4); line("M320 20L352 34L330 62L306 44Z", 3); line("M160 20L176 30L166 50L148 40Z", 3); for ((x, y) in listOf(150 to 84, 304 to 104, 340 to 90, 214 to 14)) dot(x, y, 3.4); line("M-10 300L60 270L110 292L170 262L240 296L350 268", 3) },
+    // La bisagra por la que se doblaba y su cruceta en rombo.
+    "sv" to { for (i in 0..4) box(140, 60 + i * 7, 230, 3.4, 1); line("M150 -10V48H360", 4); shape("M0 -20L20 0L0 20L-20 0Z", 182, 116); for (i in 0..2) box(300, 100 + i * 10, 44, 3, 1); line("M-10 280Q170 316 350 280", 4) },
+    // Las pistas de una placa.
+    "uze" to { for (i in 0..5) line("M${150 + i * 14} -10V${30 + i * 8}L${190 + i * 22} ${62 + i * 8}H360", 3); for (i in 0..5) dot(150 + i * 14, 106, 4); line("M-10 276H90L110 296H350", 3); line("M-10 288H80L100 308H350", 3) },
+    "Otras" to { for (y in 0..4) for (x in 0..5) when ((x + y * 2) % 4) { 0 -> ring(28 + x * 58, 34 + y * 66, 16, 4); 1 -> box(14 + x * 58, 22 + y * 66, 28, 24, 5); 2 -> shape(CROSS, 28 + x * 58, 34 + y * 66, 1.25f); else -> shape("M0 -16L16 12H-16Z", 28 + x * 58, 34 + y * 66) } },
     "3DO" to { for (y in 0..5) for (x in 0..6) when ((x + y) % 3) { 0 -> shape("M0 -14L14 0L0 14L-14 0Z", 22 + x * 50, 28 + y * 56); 1 -> box(10 + x * 50, 18 + y * 56, 24, 20, 6); else -> dot(22 + x * 50, 28 + y * 56, 12) } },
     "Atari" to { for (i in 0..6) { line("M${170 - i * 24} -10Q${166 - i * 24} 190 ${50 - i * 40} 340", 4); line("M${190 + i * 24} -10Q${194 + i * 24} 190 ${310 + i * 40} 340", 4) } },
     "NEC" to { for (i in 0..11) box(-20, 10 + i * 27, 60 + i * 47 % 190, 8, 1); for (i in 0..11) box(120 + i * 61 % 150, 22 + i * 27, 260, 4, 1) },

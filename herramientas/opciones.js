@@ -12,6 +12,7 @@ const PREFIX = {
   mame2003_plus: 'mame2003-plus_', mednafen_vb: 'vb_', mupen64plus_next_gles3: 'mupen64plus-', pcsx_rearmed: 'pcsx_rearmed_', ppsspp: 'ppsspp_',
   flycast: 'reicast_', dolphin: 'dolphin_', armsx2: 'armsx2_', azahar: 'citra_', melondsds: 'melonds_', picodrive: 'picodrive_',
   mednafen_pce: 'pce_', mednafen_ngp: 'ngp_', mednafen_wswan: 'wswan_', stella: 'stella_', a5200: 'a5200_', prosystem: 'prosystem_', handy: 'handy_',
+  virtualjaguar: 'virtualjaguar_', gearcoleco: 'gearcoleco_', freechaf: 'freechaf_', o2em: 'o2em_', freeintv: '', vecx: 'vecx_', potator: 'potator_', pokemini: 'pokemini_', gw: 'gw_', uzem: 'uzem_',
   yabasanshiro: 'yabasanshiro_', opera: 'opera_',
 }
 
@@ -67,7 +68,7 @@ function pointers(b, N, off, dyn) {
 }
 
 function options(file, prefix) {
-  const b = unzip(fs.readFileSync(file)), N = x => Number(b.readBigUInt64LE(x)), load = []; let dyn
+  const b = file.endsWith('.zip') ? unzip(fs.readFileSync(file)) : fs.readFileSync(file), N = x => Number(b.readBigUInt64LE(x)), load = []; let dyn
   for (let i = 0; i < b.readUInt16LE(56); i++) { const p = N(32) + i * 56, t = b.readUInt32LE(p), s = { o: N(p + 8), v: N(p + 16), f: N(p + 32) }; if (t === 1) load.push(s); if (t === 2) dyn = s }
   const off = v => { for (const s of load) if (v >= s.v && v < s.v + s.f) return v - s.v + s.o; return -1 }
   const ptr = pointers(b, N, off, dyn)
@@ -90,8 +91,8 @@ function options(file, prefix) {
 }
 
 const [dir, to] = process.argv.slice(2), lines = []
-for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.so.zip')).sort()) {
-  const core = f.split('_libretro')[0]; if (core === 'neocd') lines.push(...NEOCD.split('\n').map(l => 'neocd\t' + l)); if (!PREFIX[core]) continue
+for (const f of fs.readdirSync(dir).filter(f => /\.so(\.zip)?$/.test(f)).sort()) {
+  const core = f.split('_libretro')[0]; if (core === 'neocd') lines.push(...NEOCD.split('\n').map(l => 'neocd\t' + l)); if (PREFIX[core] === undefined) continue
   const l = options(path.join(dir, f), PREFIX[core]); console.log(core, l.size)
   for (const [k, o] of [...l].sort((a, b) => a[0] < b[0] ? -1 : 1)) lines.push([core, k, o.def, o.values.join('|')].join('\t'))
 }

@@ -68,7 +68,7 @@ El código está en `app/src/main/java/app/cartucho/`.
 |---|---|
 | `app/src/debug/` | El Telegram de mentira y el aviso de tirones (`Stalls.kt`). Solo en la versión de pruebas → [[Pruebas]] |
 | `app/src/test/` | Las pruebas automáticas |
-| `app/src/main/assets/` | Las listas de nombres de carátulas y los nombres de Arcade, NAOMI, NES, Game Gear, SG-1000 y SuperGrafx |
+| `app/src/main/assets/` | Las listas de nombres de carátulas y los nombres de Arcade, NAOMI, NES, Game Gear, SG-1000, SuperGrafx, ColecoVision y Channel F |
 | `app/src/main/baseline-prof.txt` | Lo que Android prepara al instalar → [[D27 Preparar la app al instalarla]] |
 | `herramientas/` | Publicar, renovar listas (`listas.sh`, `cortos.js` y `naomi.js`), sacar los ajustes de los emuladores (`opciones.js`) y revisar estas notas |
 | `pruebas/` | Fabrica juegos de prueba propios |

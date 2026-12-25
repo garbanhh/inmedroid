@@ -639,6 +639,7 @@ class Telegram private constructor(private val ctx: Context) {
             if (packed(c, name)) return@withContext unpack(t, c, r, out)
             val at = out.put(name) { o -> r.posts.forEach { pour(t, it, o) } }
             usable(c, out, at)
+            if (c.id in KITS) town(t, c)
             if (c.id == "snes" && r.size <= 1 shl 20 && runCatching { cr.openInputStream(at)!!.use { satellite(name, it) } }.getOrDefault(false)) town(t, c)
             if (disc != null && disc !in out.had) near.getValue(disc).let { p -> total += p.size; out.put(p.name) { o -> pour(t, p, o) } }
             // El índice de un disco no sirve sin los archivos que nombra.
@@ -655,13 +656,13 @@ class Telegram private constructor(private val ctx: Context) {
         } catch (e: Throwable) { withContext(NonCancellable) { out.undo() }; throw e }
     } }
 
-    /** Un juego de Satellaview no se abre sin la BIOS de aquel aparato. Si está en el grupo, entre los de Super Nintendo, se trae con el primero y se coloca en su sitio. */
+    /** La BIOS que va entre los juegos de su consola en el grupo: se trae con el primero y se coloca en su sitio. Es la de ColecoVision, la de Channel F y la de Satellaview, que va con los de Super Nintendo. */
     private suspend fun town(t: Td, c: Console) {
         if (biosFiles(PlayActivity.system(ctx), c.id).isNotEmpty()) return
-        val mine = topics.filter { consoleOf(it)?.id == c.id }.map { it.id }.toSet(); val all = posts { it in mine }.filter { satelliteBios(it.name) }.associateBy { it.name }
-        val p = all[bestSatelliteBios(all.keys) ?: return]!!; val f = File(ctx.cacheDir, "bsx.${p.name.substringAfterLast('.')}")
+        val mine = topics.filter { consoleOf(it)?.id == c.id }.map { it.id }.toSet(); val all = posts { it in mine }.filter { p -> KITS[c.id]?.equals(p.name, true) ?: satelliteBios(p.name) }.associateBy { it.name }
+        val p = all[(if (c.id in KITS) all.keys.firstOrNull() else bestSatelliteBios(all.keys)) ?: return]!!; val f = File(ctx.cacheDir, "bios-nube.${p.name.substringAfterLast('.')}")
         try { f.outputStream().use { pour(t, p, it) }; installBios(ctx, c, listOf(Uri.fromFile(f))) }
-        catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "BS-X", e) } finally { f.delete() }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "BIOS de la nube", e) } finally { f.delete() }
     }
 
     private fun room(folder: String, need: Long, big: Long) {

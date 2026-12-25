@@ -32,10 +32,12 @@ Son recreativas, y salen en la marca Arcade. Pero en una consola propia, porque 
 ## Las marcas nuevas
 Atari, NEC, SNK, Bandai y 3DO, cada una con la suya aunque solo tenga una consola. La lista de la izquierda se pensó para eso: [[D21 Menú por marcas]].
 
+Esto cambió con las siete consolas sueltas de la [[v0.28 Diez rarezas]]: van juntas. → [[D62 Las que solo tienen una, juntas en Otras]]
+
 ## Qué se descartó
 - **Una consola por cada tema de la nube.** Saldrían entradas con cinco juegos, y dos sitios donde buscar el mismo.
 - **NAOMI dentro de Arcade,** eligiendo el emulador según el juego. Los ajustes se guardan por consola, así que se mezclarían los de dos emuladores distintos.
-- **Una marca «Otras»** para las que solo tienen una consola. No dice qué hay dentro.
+- **Una marca «Otras»** para las que solo tienen una consola. No dice qué hay dentro. Se descartó cuando eran dos; con siete más se hizo.
 
 ## Cómo se hizo
 Con los nombres de carpeta y de tema de cada `Console`, en `Model.kt`. Lo que cambia de un juego a otro dentro de la misma consola lo decide `Loader.kt` al abrirlo.

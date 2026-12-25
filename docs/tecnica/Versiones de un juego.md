@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, nube]
 resumen: "Cómo se sabe que dos archivos son el mismo juego y qué idioma lleva cada uno"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-25
 ---
 # Versiones de un juego
 
@@ -38,7 +38,7 @@ Lo que no se entiende no se pierde: queda en `odd`, y solo se enseña si hace fa
 En Arcade, NAOMI, NES, Game Gear, SG-1000 y SuperGrafx hay colecciones con nombres de ocho letras («`aliensynj.zip`»). `ShortNames`, en `Names.kt`, los traduce con tres listas que van dentro de la app. La de NAOMI sale del código de Flycast, y las otras dos, de FinalBurn Neo:
 - `arcade.tsv`, la de siempre;
 - `naomi.tsv`, con 353 de NAOMI y Atomiswave. Dice también cuáles iban en disco, que son 105. Se renueva con `herramientas/naomi.js`;
-- `cortos.tsv`, con 4.066 nombres de NES, Game Gear, SG-1000 y SuperGrafx. Se renueva con `herramientas/cortos.js`.
+- `cortos.tsv`, con 4.795 nombres de NES, Game Gear, SG-1000, SuperGrafx, ColecoVision y Channel F. Se renueva con `herramientas/cortos.js`.
 
 De una colección real, los 970 nombres cortos de NES y Game Gear quedaron resueltos.
 
