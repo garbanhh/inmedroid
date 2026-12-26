@@ -22,6 +22,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Street Fighter II de X68000 se quedaba pidiendo el disco 3. Quería dos discos puestos a la vez. → [[D67 Las dos disqueteras a la vista]]
 - Al buscar, «Nintendo DS» y no «DS», y así todas. Se pidió al ver el buscador.
 - Jugados por fin Intellivision y Odyssey 2, con su BIOS.
+- Publicada la 0.30 y comprobada la actualización desde la 0.29.
 
 ## 25 de diciembre de 2026
 - El proyecto tiene un solo autor. Todos los cambios llevaban una línea de coautor, así que se ha rehecho el historial sin ella: los mismos archivos, fechas y versiones publicadas, pero cada cambio tiene otro número. Los que citan las notas ya son los nuevos.

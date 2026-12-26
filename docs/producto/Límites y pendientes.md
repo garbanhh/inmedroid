@@ -8,6 +8,7 @@ actualizada: 2026-12-26
 # Límites y pendientes
 
 ## Lo siguiente
+- **Un texto cortado en Inicio.** Con «Sharp X68000», que es largo, no cabe entero cuándo se jugó: «Jugado hace 50…». Visto en el tema Clásico, a 640×480, después de publicar la 0.30.
 - **Atari ST,** si se quiere. Es el que más compensa de los tres ordenadores que quedan: [[Consolas por añadir]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
 
 ## Sin probar en una consola de verdad
