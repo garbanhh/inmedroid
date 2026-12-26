@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, emuladores]
 resumen: "La BIOS se elige con el selector de archivos y la app la reconoce por dentro y la coloca"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 estado: vigente
 ---
 # D36 · Instalar la BIOS con un botón
@@ -28,6 +28,9 @@ Solo las consolas en las que ponerla cambia algo:
 |---|---|
 | PlayStation 2, Saturn, Mega-CD y PC Engine CD | Obligatoria |
 | ColecoVision, Intellivision y Odyssey 2 | Obligatoria. En Intellivision son dos archivos, y con uno solo dice cuál falta |
+| Sharp X68000 | Obligatoria. Son dos archivos |
+| MSX | Los discos y las cintas. Los cartuchos no la usan: [[D66 MSX con una BIOS libre]] |
+| Amiga | Los juegos de disco duro y de CD32, siempre. De los de disquete, algunos van sin ella: se abren y se avisa |
 | Neo Geo CD | Se pide siempre. Alguno arranca sin ella, pero casi todos se quedan en negro |
 | NES | Los juegos de disco de Famicom (`.fds`) |
 | Arcade | Neo Geo y alguna placa más |
@@ -55,6 +58,7 @@ Nintendo DS no sale: su emulador lleva lo que necesita y no usaría los archivos
 | Satellaview | 1 MB y las palabras «Satellaview BS-X» en su sitio |
 | NES, Dreamcast, Master System, Game Gear, Atari 5200 y Lynx | Solo el tamaño: por dentro no tienen una marca clara |
 | ColecoVision, Intellivision, Odyssey 2, Channel F y Pokémon Mini | La suma (CRC) de las conocidas. Si es otra versión, vale con que se llame como debe y mida lo mismo |
+| MSX, Amiga y Sharp X68000 | También la suma. Si es otra, el nombre **y** el tamaño: corren archivos minúsculos que se llaman igual y no son |
 | Arcade, NAOMI y Atomiswave | El nombre del `.zip`, o los archivos que lleva |
 
 - Si viene en `.zip`, `.7z` o `.rar`, se saca.

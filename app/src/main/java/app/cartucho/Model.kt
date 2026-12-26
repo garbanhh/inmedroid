@@ -200,6 +200,15 @@ val CONSOLES = listOf(
     Console("c64", "Commodore 64", "COMMODORE 64", "Commodore 64", 0xFF5C54C4, 0xFF262257, .73f, "VICE",
         "El más fiel, y el que abre más clases de archivo: disco, cinta y cartucho.",
         setOf("d64", "t64", "g64", "d71", "d81", "x64"), ZIP + setOf("prg", "crt", "tap", "p00", "nib", "m3u"), setOf("c64", "commodore64", "commodorec64", "c64commodore64", "commodore", "vicex64")),
+    Console("msx", "MSX", "MSX", "MSX", 0xFF2F6FC4, 0xFF12304F, .73f, "blueMSX",
+        "Abre los juegos de los tres modelos, en cartucho, en disco y en cinta, y los de cartucho sin poner nada más.",
+        setOf("mx1", "mx2"), ZIP + setOf("rom", "ri", "dsk", "cas", "m3u"), setOf("msx", "msx1", "msx2", "msx2+", "msxturbor", "microsoftmsx", "microsoftmsx2", "microsoftmsx2+", "bluemsx")),
+    Console("amiga", "Amiga", "AMIGA", "Amiga", 0xFFC4453A, 0xFF4E1713, .73f, "PUAE",
+        "Elige solo el modelo que pide cada juego, y también abre los de Amiga CD32 preparados para disco duro.",
+        setOf("adf", "adz", "dms", "ipf", "hdz", "lha"), ZIP + setOf("fdi", "hdf", "m3u"), setOf("amiga", "commodoreamiga", "amiga500", "amiga600", "amiga1200", "amigaaga", "amigaocs", "amigaecs", "commodoreamiga500", "commodoreamiga1200", "amigacd32", "commodoreamigacd32", "commodorecd32", "cd32", "puae")),
+    Console("x68k", "Sharp X68000", "X68000", "Sharp X68000", 0xFF7A8290, 0xFF2C3038, .73f, "PX68k",
+        "El único que hay para este ordenador en Android, y abre los juegos de varios discos sin preguntar.",
+        setOf("dim", "xdf", "2hd", "hdm", "88d"), ZIP + setOf("d88", "dup", "img", "hdf", "m3u"), setOf("x68000", "x68k", "sharpx68000", "sharpx68k", "px68k")),
 )
 
 /** Consolas en las que el .zip es el propio juego: ni se abre ni se le cambia el nombre, que además es una clave corta como «sf2». */
@@ -223,7 +232,7 @@ val BRANDS = listOf(
     Brand("Bandai", 0xFFD0552A, 0xFF6B2911, "ws"),
     Brand("Arcade", 0xFFD08A12, 0xFF75490A, "arcade", "naomi"),
     // Por lo que son y no por quién los hizo: el que busca un ordenador antiguo no piensa en su marca, y casi todas harían un solo aparato.
-    Brand("Ordenadores", 0xFF2C8C84, 0xFF123E3A, "zx81", "zx", "c64", "cpc"),
+    Brand("Ordenadores", 0xFF2C8C84, 0xFF123E3A, "zx81", "zx", "c64", "msx", "cpc", "amiga", "x68k"),
     // Fabricantes que solo hicieron una consola: juntos, la lista de marcas no se alarga con siete de un solo elemento.
     Brand("Otras", 0xFF5F6B7A, 0xFF2A313B, "chf", "o2", "intv", "cv", "vec", "sv", "uze"),
 )

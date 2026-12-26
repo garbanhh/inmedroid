@@ -20,7 +20,7 @@ Al optimizar hay una pantalla encima del menú, y la palanca y la cruceta tienen
 - Los teclados y botones sueltos son siempre del jugador 1.
 - Una palanca que tiembla sin que nadie la toque no cuenta como pulsar.
 - En consolas sin palanca, la palanca hace de cruceta.
-- Dolphin y el emulador de PC Engine y PC Engine CD no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`. Los de Amstrad y Commodore 64, tampoco: a esos se les enchufan dos al empezar, uno por jugador (`padType`).
+- Dolphin y el emulador de PC Engine y PC Engine CD no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`. Los de Amstrad, Commodore 64, MSX, Amiga y X68000, tampoco: a esos se les enchufan dos al empezar, uno por jugador (`padType`).
 
 ## Si se desconecta el mando
 Si se estaba jugando con él, el juego se para, se abre el menú y se dice por qué. Se sigue con ese mando, con otro o con los botones de la consola.
@@ -86,10 +86,16 @@ El mando de entonces era una palanca con un solo botón: está en A. Lo demás s
 | ZX81 | Automático | Automático | Automático | Espacio | Automático | Automático | New Line |
 | Amstrad CPC | Disparo | Segundo disparo | Automático | Espacio | Control · Enter | F1 · F2 | Return |
 | Commodore 64 | Disparo | Arriba, para saltar | Return | Espacio | F3 · F5 | F7 · Run/Stop | F1 |
+| MSX | Disparo | Segundo disparo | Espacio | Return | F1 · F2 | F3 · F5 | Espacio |
+| Amiga | Disparo | Segundo disparo | Espacio | Return | F1 · F2 | Botones del ratón | P |
+| Sharp X68000 | Disparo | Segundo disparo | Espacio | Escape | Opt 1 · Opt 2 | Botones del ratón | Return |
 
 - **«Automático»** es lo que diga el emulador. EightyOne y Caprice32 reconocen muchos juegos y ponen sus teclas. Si no conoce el juego, el ZX81 usa las teclas de cursor, 5, 6, 7 y 8, y el 0 para disparar.
 - **Los de Spectrum tenían mandos distintos,** y cada juego entendía unos u otros. Viene puesto Kempston, el más corriente. En el menú del juego hay que elegir el mismo que en la pestaña «Mando», donde también están «Cursor», los dos de Sinclair y «Teclas Q A O P».
 - **Commodore 64 tenía dos enchufes.** Casi todos los juegos de un jugador usan el 2, que es el que viene puesto. El segundo mando va al otro.
+- **En Amiga y X68000 el joystick derecho es el ratón.** → [[D68 El joystick derecho hace de ratón]]
+- **En Amiga, el botón B** puede ser «Arriba, para saltar» en vez del segundo disparo: muchos juegos solo usaban uno.
+- **En X68000 no se ofrecen los mandos de seis botones** de Capcom. El emulador los trae, pero Street Fighter II no les hizo caso, y un ajuste que no hace nada no se enseña: [[D28 Ajustes por pestañas]]. Con el mando normal da puñetazos y patadas.
 - La cruceta también puede llevar teclas.
 
 ## Lo que se puede cambiar

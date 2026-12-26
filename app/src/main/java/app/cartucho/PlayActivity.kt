@@ -82,13 +82,19 @@ class PlayActivity : ComponentActivity() {
     var discs by mutableIntStateOf(0); private set
     var inserted by mutableIntStateOf(0); private set
     var disc by mutableIntStateOf(0); private set
+    /** El X68000 llevaba dos disqueteras, y cada juego quiere sus discos en una: aquí, el de la primera y el que se está eligiendo para ella. Los de arriba son los de la segunda. */
+    val twin get() = core.lib == "px68k"
+    var first by mutableIntStateOf(0); private set
+    var disc1 by mutableIntStateOf(0); private set
+    /** Qué discos hay puestos, en un solo número, para guardarlo con cada partida. */
+    private val tray get() = if (twin) first * 100 + inserted else inserted
     var toast by mutableStateOf(""); private set
     /** Cambia al guardar, para volver a leer las miniaturas. */
     var saves by mutableIntStateOf(0); private set
     /** El juego no se abre porque le falta la BIOS de la consola, o puede ser por eso. */
     var lacks by mutableStateOf(false); private set
     private val files = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(), ::biosChosen)
-    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save".takeIf { core.keeps }, "load".takeIf { core.keeps }, "disc".takeIf { discs > 1 }, "keys".takeIf { typer != null }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "panel", "reset", "exit")
+    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save".takeIf { core.keeps }, "load".takeIf { core.keeps }, "disc1".takeIf { twin && discs > 1 }, "disc".takeIf { discs > 1 }, "keys".takeIf { typer != null }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "panel", "reset", "exit")
 
     private var frames = 0
     /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
@@ -125,11 +131,12 @@ class PlayActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val uri = Uri.parse(intent.getStringExtra("uri")); val all = intent.getStringArrayExtra("names").orEmpty() zip intent.getStringArrayExtra("discs").orEmpty().map(Uri::parse)
-                pieces = all.map { (n, _) -> Edition.read(labelOf(n, console.id), console.id) }.let { l -> if (console.id in PIECED && l.all { it.disc > 0 }) l.map { it.piece } else emptyList() }
+                val named = if (console.id !in PIECED) emptyList() else all.map { it.first }.ifEmpty { withContext(Dispatchers.IO) { runCatching { Library.listed(contentResolver, uri) }.getOrDefault(emptyList()).map { it.first } } }
+                pieces = named.map { n -> Edition.read(labelOf(n, console.id), console.id) to discTag(n) }.let { l -> if (l.all { it.first.disc > 0 }) l.map { (e, t) -> e.piece + if (t.isEmpty()) "" else " «$t»" } else emptyList() }
                 if (core.one) sides = all.ifEmpty { withContext(Dispatchers.IO) { Library.listed(contentResolver, uri) } }
                 if (sides.size > 1) { discs = sides.size; inserted = prefs.getInt(discKey("auto"), 0).coerceIn(sides.indices) }
                 val g = withContext(Dispatchers.IO) { (sides.getOrNull(inserted)?.let { (n, u) -> Loader(this@PlayActivity, console, core, u, n, called = sides[0].first) { progress = it } } ?: Loader(this@PlayActivity, console, core, uri, file, all) { progress = it }).load() }
-                progress = null; loaded = g; if (!testing || prepare()) start(g)
+                progress = null; loaded = g; if (!testing || prepare()) start(g); if (g.warn.isNotEmpty() && !testing) say(g.warn, 7000)
             } catch (e: Problem) { fail(e.message!!, e is NoBios) } catch (e: Exception) { android.util.Log.e("Cartucho", "carga", e); fail("No se puede leer el juego. ¿Está puesta la tarjeta?") }
         }
     }
@@ -177,6 +184,7 @@ class PlayActivity : ComponentActivity() {
         turbo = TURBO[app("turbo")] ?: 0; dead = (app("dead")?.toInt() ?: 0) / 100f; force = (app("force")?.toInt() ?: 100) / 100f
         aim = app("right")?.let(Right::valueOf) ?: core.right[0]
         shakes = app("rumble") == "yes"
+        Puente.mouse(if (core.mouse) app("mouse")!!.toInt() else 0)
         panel = PanelLook.of { k -> options.find { it.key == k }?.let(choices::value) }; peek = when (app("p_keys")) { "r1" -> KeyEvent.KEYCODE_BUTTON_R1; "l1" -> KeyEvent.KEYCODE_BUTTON_L1; else -> 0 }; gauge()
     }
 
@@ -196,8 +204,8 @@ class PlayActivity : ComponentActivity() {
     /** El mando que ve la PlayStation. */
     private fun padType() {
         val v = game ?: return; if (frames == 0) return
-        // Estos dos empiezan sin ningún mando enchufado, y sin decírselo solo harían caso al teclado.
-        if (console.id in setOf("cpc", "c64")) { runCatching { repeat(2) { v.setControllerType(it, PAD) } }; return }
+        // Los hay que empiezan sin ningún mando enchufado, y sin decírselo solo harían caso al teclado.
+        if (console.id in setOf("cpc", "c64", "msx", "amiga", "x68k")) { runCatching { repeat(2) { v.setControllerType(it, PAD) } }; return }
         val name = app("pad") ?: return
         runCatching { v.getControllers().forEachIndexed { port, l ->
             // En los ordenadores, el jugador 2 lleva otro mando distinto y los demás enchufes son del teclado.
@@ -374,7 +382,7 @@ class PlayActivity : ComponentActivity() {
         state?.let { store(File("$base.auto"), it); keepDisc("auto") }
         val v = game; game = null; owner.reg.currentState = Lifecycle.State.STARTED
         if (v != null) root.removeView(v); owner.reg.currentState = Lifecycle.State.DESTROYED; owner = Owner()
-        discs = 0; inserted = 0; frames = 0; busy = 0; waiting = false; state = null; shot = null; sram = null; menu = false; error = ""; speed = 1
+        discs = 0; inserted = 0; first = 0; frames = 0; busy = 0; waiting = false; state = null; shot = null; sram = null; menu = false; error = ""; speed = 1
         use(other); prefs.edit { putBoolean(altKey, other !== main) }
         slot = lastSlot(); saves++
         say("Abriendo con ${other.name}…"); start(loaded)
@@ -495,8 +503,8 @@ class PlayActivity : ComponentActivity() {
         if (lines.isNotEmpty()) dictate()
         if (recipe.steps.isNotEmpty() && !testing) watch()
         if (frames == WARM) {
-            if (sides.isEmpty() && console.discs) { discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0) }
-            if (testing) insert(prefs.getInt(discKey("auto"), inserted)).also { settled { lifecycleScope.launch { runCatching { withContext(Dispatchers.IO) { readState(File("$base.auto")) } }.onSuccess { test(it) }.onFailure { tuneBack() } } } }
+            if (sides.isEmpty() && console.discs) { discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = if (twin && discs > 1) 1 else runCatching { v.getCurrentDisk() }.getOrDefault(0) }
+            if (testing) insert(prefs.getInt(discKey("auto"), tray)).also { settled { lifecycleScope.launch { runCatching { withContext(Dispatchers.IO) { readState(File("$base.auto")) } }.onSuccess { test(it) }.onFailure { tuneBack() } } } }
             else { if (began == 0L) { began = System.currentTimeMillis(); mark("jugando") }; resumeAuto(); prefs.getString("nota", null)?.let { t -> prefs.edit { remove("nota") }; say(t, 6000) } }
         }
         if (testing || tune != null) return
@@ -538,8 +546,13 @@ class PlayActivity : ComponentActivity() {
     }
 
     private fun discKey(n: String) = "disc_${console.id}/${base.name}.$n"
-    private fun keepDisc(n: String) { if (discs > 1) prefs.edit(commit = true) { putInt(discKey(n), inserted) } }
-    private fun insert(i: Int) { if (discs > 1 && sides.isEmpty() && i != inserted && i in 0 until discs) { game?.changeDisk(i); inserted = i; if (console.id == "gc") busy = frames + SPIN } }
+    private fun keepDisc(n: String) { if (discs > 1) prefs.edit(commit = true) { putInt(discKey(n), tray) } }
+    /** Mete el disco [i] en una de las dos disqueteras del X68000. */
+    private fun load(drive: Int, i: Int) {
+        if (i !in 0 until discs || i == (if (drive == 0) first else inserted)) return
+        game?.updateVariables(Variable("px68k_disk_drive", "FDD$drive")); game?.changeDisk(i); if (drive == 0) first = i else inserted = i
+    }
+    private fun insert(i: Int) { if (twin && discs > 1) { load(0, i / 100); load(1, i % 100) } else if (discs > 1 && sides.isEmpty() && i != inserted && i in 0 until discs) { game?.changeDisk(i); inserted = i; if (console.id == "gc") busy = frames + SPIN } }
     /**
      * Pone otro disco con los emuladores que no saben cambiarlo: abre el juego otra vez con él. Con [from] sigue en esa partida.
      * Si no, empieza de nuevo, y es el juego quien encuentra lo que se guardó desde dentro de él; la partida de ahora se deja en un hueco.
@@ -569,7 +582,7 @@ class PlayActivity : ComponentActivity() {
         // Con los cuatro llenos se abre otro, solo para ella. Si tampoco queda ninguno de esos, se cambia por la apartada hace más tiempo.
         val free = (1..MORE).firstOrNull { !slotFile(it).exists() } ?: (SLOTS + 1..MORE).minBy { slotFile(it).lastModified() }
         if (!f.renameTo(slotFile(free))) return null
-        File("$base.$free.png").delete(); prefs.edit { putInt(discKey("$free"), prefs.getInt(discKey("auto"), 0)) }; slot = free; saves++; return free
+        File("$base.$free.png").delete(); prefs.edit { putInt(discKey("$free"), prefs.getInt(discKey("auto"), if (twin) 1 else 0)) }; slot = free; saves++; return free
     }
 
     /** Sigue donde se dejó. Si la última vez el juego se cerró al hacerlo, empieza de cero. */
@@ -581,7 +594,7 @@ class PlayActivity : ComponentActivity() {
             trying().delete(); val free = aside(f); recite()
             return say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "La última partida no se pudo abrir. Está en el hueco $free")
         }
-        runCatching { trying().writeText("x".repeat(tries + 1)) }; insert(prefs.getInt(discKey("auto"), inserted))
+        runCatching { trying().writeText("x".repeat(tries + 1)) }; insert(prefs.getInt(discKey("auto"), tray))
         settled {
             if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) say("Sigues donde lo dejaste") else {
                 trying().delete(); val free = aside(f); recite()
@@ -610,7 +623,7 @@ class PlayActivity : ComponentActivity() {
 
     private fun loadSlot() {
         val f = slotFile(slot); if (!f.exists()) return say("El hueco $slot está vacío")
-        settleDisk(); val d = prefs.getInt(discKey("$slot"), inserted)
+        settleDisk(); val d = prefs.getInt(discKey("$slot"), tray)
         if (sides.size > 1 && d != inserted && d in sides.indices) return turn(d, f)
         playing {
             insert(d); settled { say(if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) "Partida cargada" else "No se ha podido cargar esta partida") }
@@ -628,7 +641,7 @@ class PlayActivity : ComponentActivity() {
         val v = game; if (v == null || frames < WARM || frames < busy || menu) { if (v == null) exit(); return }
         release(); capture()
         val w = 480; val small = Bitmap.createBitmap(w, (w * v.height / v.width).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        shake(0f); board!!.open(); sel = if (slow && !optimized) items.indexOf("tune") else 0; disc = inserted; menu = true
+        shake(0f); board!!.open(); sel = if (slow && !optimized) items.indexOf("tune") else 0; disc = inserted; disc1 = first; menu = true
         runCatching { PixelCopy.request(v, small, { r -> if (r == PixelCopy.SUCCESS) shot = small; run() }, Handler(Looper.getMainLooper())) }.onFailure { run() }
     }
 
@@ -639,7 +652,10 @@ class PlayActivity : ComponentActivity() {
         "bios" -> pickBios()
         "save" -> saveSlot()
         "load" -> loadSlot()
-        "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else if (sides.size > 1) turn(disc) else { val i = disc; playing { insert(i); say("Puesto: ${pieceName(i)}") } }
+        // Un disco no puede estar en las dos: si estaba en la otra, se cambian.
+        "disc1", "disc" -> if (twin) { val i = if (id == "disc1") disc1 else disc; val was = if (id == "disc1") first else inserted; val to = if (id == "disc1") i * 100 + (if (i == inserted) was else inserted) else (if (i == first) was else first) * 100 + i
+            if (i == was) say("Elige otro disco con ◀ ▶") else playing { insert(to); say("Puesto: ${pieceName(i)}. Si el juego lo sigue pidiendo, prueba en la otra disquetera", 5000) } }
+        else if (disc == inserted) say("Elige otro disco con ◀ ▶") else if (sides.size > 1) turn(disc) else { val i = disc; playing { insert(i); say("Puesto: ${pieceName(i)}") } }
         "reset" -> if (news().isNotEmpty()) { again = true; scratch = true; exit() } else { menu = false; run(); game?.reset(); recite(); say("Empieza desde el principio") }
         "exit" -> exit()
         "tune" -> { tune = Tune.Ask; sel = 0 }
@@ -651,6 +667,7 @@ class PlayActivity : ComponentActivity() {
         when (id) {
             "save", "load" -> slots(id).let { l -> slot = l[(l.indexOf(slotOf(id)).coerceAtLeast(0) + d + l.size) % l.size] }
             "disc" -> disc = (disc + d + discs) % discs
+            "disc1" -> disc1 = (disc1 + d + discs) % discs
             "speed" -> { speed = (speed - 1 + d + 3) % 3 + 1; game?.frameSpeed = speed }
             "emu" -> switchCore()
             "panel" -> { flip(); if (panel?.on == true) say("Elige qué sale en la pestaña «Panel»") }
@@ -662,9 +679,9 @@ class PlayActivity : ComponentActivity() {
     /** Lo que falta por teclear para que el juego arranque, y desde qué imagen. */
     private var lines = emptyList<Int>()
     private var cue = 0
-    private fun recite() { lines = loaded.typing; cue = frames + READY }
+    private fun recite() { lines = loaded.typing; cue = frames + loaded.pause }
     /** Aprieta y suelta una tecla detrás de otra. */
-    private fun dictate() { val n = frames - cue; if (n < 0 || n % 8 != 0) return; val c = lines.getOrNull(n / 16); if (c == null) lines = emptyList() else strike(c, n % 16 == 0, 0) }
+    private fun dictate() { val n = frames - cue; if (n < 0 || n % 8 != 0) return; val c = lines.getOrNull(n / 16); if (c == null) lines = emptyList() else { if (c and SHIFTED != 0) strike(Keyboard.SHIFT, n % 16 == 0, 0); strike(c and SHIFTED.inv(), n % 16 == 0, 0) } }
 
     /** El teclado del ordenador, si esta consola lo es. */
     var typer: Typer? = null; private set
@@ -725,7 +742,7 @@ class PlayActivity : ComponentActivity() {
         if (s == null || !menu || scratch || warned || error.isNotEmpty()) return finish()
         leaving = true
         store(File("$base.auto"), s) { e ->
-            leaving = false; if (e == null) { kept = true; return@store finish() }
+            leaving = false; if (e == null) { kept = true; if (console.id == "amiga") disk.execute { sweepDisks(base.parentFile!!) }; return@store finish() }
             warned = true; again = false; say(unsaved(e) + ". Si sales ahora, se pierde lo que has jugado", 6000)
         }
     }
@@ -908,7 +925,7 @@ class PlayActivity : ComponentActivity() {
         shake(0f); resumed = false; run()
         if (s == null) { if (kept) { keepDisc("auto"); trying().delete() }; mark(how) } else {
             // Comprimir y escribir una partida grande puede tardar segundos. El launcher ya se ve mientras tanto, y sabe que tiene que esperar.
-            mark("guardando"); val f = File("$base.auto"); val t = trying(); val d = discKey("auto").takeIf { discs > 1 }; val n = inserted
+            mark("guardando"); val f = File("$base.auto"); val t = trying(); val d = discKey("auto").takeIf { discs > 1 }; val n = tray
             disk.execute {
                 val e = runCatching { writeState(f, s) }.exceptionOrNull(); if (e != null) android.util.Log.w("Cartucho", "guardar al salir: $e")
                 if (e == null) { if (d != null) prefs.edit(commit = true) { putInt(d, n) }; t.delete() }
@@ -930,8 +947,6 @@ class PlayActivity : ComponentActivity() {
 
     companion object {
         const val SLOTS = 4
-        /** Lo que tarda el ZX81 en cargar un juego, en imágenes. */
-        private const val READY = 150
         /** El mando normal, según los emuladores. */
         private const val PAD = 1
         /** El primero de los dos mandos de Sinclair. */

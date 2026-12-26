@@ -232,8 +232,8 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
     val where = when {
         a != null -> a.name
         app.screen == Screen.CONSOLES && !app.inside -> BRANDS[app.brand].name
-        app.screen == Screen.CONSOLES -> app.shownConsoles().let { "${app.console.short}, ${it.indexOf(app.ci) + 1} de ${it.size}" }
-        app.screen == Screen.LIBRARY && g != null -> app.libGames().let { "${app.console.short}, ${it.place(g) + 1} de ${it.size}" }
+        app.screen == Screen.CONSOLES -> app.shownConsoles().let { "${app.console.name}, ${it.indexOf(app.ci) + 1} de ${it.size}" }
+        app.screen == Screen.LIBRARY && g != null -> app.libGames().let { "${app.console.name}, ${it.place(g) + 1} de ${it.size}" }
         app.screen == Screen.QUICK || app.screen == Screen.APP || app.screen == Screen.EMUS || app.screen == Screen.SEARCH || app.screen == Screen.CREDITS || app.screen == Screen.UPDATE || app.screen == Screen.COPY || app.screen == Screen.LOADS || app.screen == Screen.ROOM || app.screen == Screen.CHECK -> "Inmedroid"
         app.screen == Screen.COVER && app.pages() > 1 -> "página ${app.page + 1} de ${app.pages()}"
         app.screen == Screen.TOPICS && app.topicPages() > 1 -> "página ${app.page + 1} de ${app.topicPages()}"

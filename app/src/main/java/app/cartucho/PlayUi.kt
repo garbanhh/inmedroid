@@ -97,7 +97,8 @@ internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.
                 "resume" -> "Seguir jugando" to ""
                 "save" -> "Guardar partida" to "Hueco ${p.slotOf(id)}"
                 "load" -> "Cargar partida" to "Hueco ${p.slotOf(id)}"
-                "disc" -> p.pieces.getOrNull(p.disc).let { x -> if (x == null) "Disco" to (if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}") else (if (p.disc == p.inserted) "Puesto" else "Poner") to x }
+                "disc1", "disc" -> if (p.twin) { val one = id == "disc1"; val x = if (one) p.disc1 else p.disc
+                    (if (one) "Disquetera 1" else "Disquetera 2") to (if (x == (if (one) p.first else p.inserted)) "" else "Poner: ") + (p.pieces.getOrNull(x) ?: "Disco ${x + 1}") } else p.pieces.getOrNull(p.disc).let { x -> if (x == null) "Disco" to (if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}") else (if (p.disc == p.inserted) "Puesto" else "Poner") to x }
                 "keys" -> "Teclado" to "Con SELECT"
                 "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
                 "tune" -> "Optimizar" to if (p.optimized) "Hecho" else if (p.slow) "Va lento" else ""

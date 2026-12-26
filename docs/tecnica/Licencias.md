@@ -17,6 +17,7 @@ actualizada: 2026-12-26
 | libarchive | BSD |
 | TDLib | Boost 1.0 |
 | OpenSSL 3 | Apache 2.0. La 1.1.1 no es compatible con la GPL |
+| C-BIOS, la BIOS libre de MSX | BSD de dos cláusulas. No va en la app: se descarga con el emulador, junto a su licencia |
 | Lista de nombres de NAOMI | GPL 2.0 o posterior, del código de Flycast |
 | Núcleos | Cada uno la suya. No van en la app: se descargan de Libretro |
 
@@ -27,6 +28,9 @@ actualizada: 2026-12-26
 - ColecoVision: de Evan-Amos, de dominio público, recortada por OliverGalvin (CC0).
 - ZX81 y Commodore 64: de Evan-Amos. La del ZX81 es CC BY-SA 3.0 y **hay que citarlo**; la otra, de dominio público.
 - ZX Spectrum y Amstrad CPC: de Bill Bertram («ZXSpectrum48k» y «Amstrad CPC464»), CC BY-SA 2.5, sin su fondo. **También hay que citarlo.**
+- MSX: un Sony HitBit HB-10P, de Doppelgangland y Ubcule, de dominio público.
+- Amiga: de Bill Bertram, CC BY-SA 2.5. **También hay que citarlo.**
+- Sharp X68000: de htomari, CC BY-SA 2.0. El fondo se lo hemos quitado nosotros. **También hay que citarlo.**
 - Uzebox: es un dibujo nuestro. No se encontró una foto libre que sirviera.
 - Arcade: publicdomainq, CC0.
 - Logotipos de Nintendo, Sega, Sony, Atari, NEC, SNK y 3DO: de Wikimedia Commons, de dominio público por ser solo letras y formas sencillas. **Siguen siendo marcas registradas** de sus dueños. → [[D37 Las marcas con su logotipo]]

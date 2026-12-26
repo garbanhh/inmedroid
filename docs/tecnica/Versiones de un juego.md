@@ -35,7 +35,7 @@ Las mismas señas sin paréntesis y con guiones bajos («`Juego_USA_Rev_1`») se
 Lo que no se entiende no se pierde: queda en `odd`, y solo se enseña si hace falta para distinguir dos versiones que se leerían igual.
 
 ## Las partes de un juego de ordenador
-En ZX Spectrum, ZX81, Amstrad CPC y Commodore 64 (`PIECED`), estas señas dicen qué trozo es, y no otra versión. Por qué: [[D65 Las partes de un juego, juntas]].
+En los ordenadores (`PIECED`), estas señas dicen qué trozo es, y no otra versión. Por qué: [[D65 Las partes de un juego, juntas]].
 
 | En el nombre | Cómo sale |
 |---|---|
@@ -48,13 +48,16 @@ En ZX Spectrum, ZX81, Amstrad CPC y Commodore 64 (`PIECED`), estas señas dicen 
 - Solo cuenta si la seña no dice nada más: «Magic Disk 4» es una revista.
 - Las caras se numeran seguidas: la A del segundo disco es la tercera.
 - «Disco» y «parte» no se mezclan: un juego que está en dos partes y también en dos discos son dos versiones.
+- Hay discos que se numeran desde el 0. Va el primero, y no se confunde con «sin número» (`ZERO`).
+- En Amiga, los juegos preparados para disco duro se llaman todos igual, «`AlienBreed2_v1.4_AGA_0044`»: sale «Alien Breed 2», y lo demás dice qué versión es (`whdload`, en `Titles.kt`). Si es una palabra sola se separa solo a partir de tres: «SimCity» se llama así.
+- En X68000 el nombre dice a veces cómo llama el juego a cada disco: «`(Disk 3 of 4)(Disk 2)`». Al cambiarlo sale así, «Disco 3 «Disk 2»», porque es lo que se pide en pantalla (`discTag`).
 - En Spectrum, `(48k)`, `(128k)`, `(+2a)` y `(+3)` salen como «Para el de 128K».
 
 ## Nombres cortos
 En Arcade, NAOMI, NES, Game Gear, SG-1000 y SuperGrafx hay colecciones con nombres de ocho letras («`aliensynj.zip`»). `ShortNames`, en `Names.kt`, los traduce con tres listas que van dentro de la app. La de NAOMI sale del código de Flycast, y las otras dos, de FinalBurn Neo:
 - `arcade.tsv`, la de siempre;
 - `naomi.tsv`, con 353 de NAOMI y Atomiswave. Dice también cuáles iban en disco, que son 105. Se renueva con `herramientas/naomi.js`;
-- `cortos.tsv`, con 4.795 nombres de NES, Game Gear, SG-1000, SuperGrafx, ColecoVision y Channel F. Se renueva con `herramientas/cortos.js`.
+- `cortos.tsv`, con 6.636 nombres de NES, Game Gear, SG-1000, SuperGrafx, ColecoVision, Channel F y MSX. Se renueva con `herramientas/cortos.js`.
 
 De una colección real, los 970 nombres cortos de NES y Game Gear quedaron resueltos.
 

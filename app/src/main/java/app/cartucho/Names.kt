@@ -32,7 +32,7 @@ open class ShortNames {
 object Arcade : ShortNames()
 /** Algunas colecciones llaman igual a los de Game Gear, NES, SG-1000 y SuperGrafx: «aliensynj». Aquí van con su consola delante: «gg/aliensynj». */
 object Pocket : ShortNames() {
-    private val HAS = setOf("gg", "nes", "sg", "pce", "cv", "chf")
+    private val HAS = setOf("gg", "nes", "sg", "pce", "cv", "chf", "msx")
     /** El nombre entero, con sus señas; null si no es uno de estos. Los prototipos van numerados y no están en la lista: «tazmarsp12». */
     fun full(base: String, console: String): String? {
         if (console !in HAS || base.length < 2 || !base.all { it in 'a'..'z' || it in '0'..'9' }) return null
@@ -43,7 +43,7 @@ object Pocket : ShortNames() {
     }
 }
 /** El nombre de un archivo con sus señas entre paréntesis, sea cual sea la forma en que venga escrito. «.lossy» solo dice que el disco se comprimió perdiendo algo de sonido. */
-internal fun labelOf(file: String, console: String): String = file.substringBeforeLast('.').let { if (it.endsWith(".lossy", true)) it.dropLast(6) else it }.let { b -> Pocket.full(Marks.strip(b), console) ?: tidy(b) }
+internal fun labelOf(file: String, console: String): String = file.substringBeforeLast('.').let { if (it.endsWith(".lossy", true)) it.dropLast(6) else it }.let { b -> Pocket.full(Marks.strip(b), console) ?: (if (console == "amiga") whdload(Marks.strip(b).removeSuffix(".hdf")) else null) ?: tidy(b) }
 
 private val TAGS = Regex("""\s*[(\[][^)\]]*[)\]]""")
 private val DROP = Regex("""['’.]""")

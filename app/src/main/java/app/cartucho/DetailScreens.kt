@@ -718,13 +718,13 @@ private val SECTION_ICONS = listOf("pad", "games", "cloud", "image", "contrast",
                 T(if (app.query.isBlank()) "Busca en todas tus consolas a la vez." else if (app.sought != app.query) "" else app.missing(), Modifier.padding(8.dp), 18.sp, c = l.mut, lines = 5)
                 if (app.query.isBlank()) listOf("nes", "snes", "gba", "ps1", "md", "psp").chunked(3).forEach { row -> Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) { row.forEach { Toy(it, Modifier.weight(1f).height(62.dp).alpha(.75f), 2) } } }
             } else {
-                val st = rememberLazyListState(); val px = with(LocalDensity.current) { 66.dp.roundToPx() }
+                val st = rememberLazyListState(); val tall = if (LocalGrowth.current > 0f) 78.dp else 66.dp; val px = with(LocalDensity.current) { tall.roundToPx() }
                 key(r) { val at by remember { derivedStateOf { app.gameOf(app.sel)?.let(r::indexOf) ?: -1 } }; LaunchedEffect(Unit) { st.scrollToItem((at - 1).coerceAtLeast(0)) }; chasing({ (at - 1).coerceAtLeast(0).toFloat() }, LEAP) { st.put(it, px) } }
                 // El nombre, en dos líneas si hace falta: muchos solo cambian en la última palabra.
                 LazyColumn(Modifier.weight(1f).fillMaxHeight(), st) { items(r, key = { it.uri }) { g -> val c = consoleOf(g)
-                    Row(Modifier.fillMaxWidth().height(66.dp).spot(app, gid(g), 11.dp, 0.dp).padding(start = 6.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(tall).spot(app, gid(g), 11.dp, 0.dp).padding(start = 6.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                         Box(Modifier.width(44.dp), Alignment.Center) { Case(app, g, 46.dp, 44.dp, cut = 4) }
-                        Column(Modifier.weight(1f)) { T(g.title, size = 16.sp, w = FontWeight.Medium, lines = 2); Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(vivid(c.color))); T(c.short, size = 15.sp, c = l.mut); if (g.remote) Icon("cloud", l.mut, 16.dp) } }
+                        Column(Modifier.weight(1f)) { T(g.title, size = 16.sp, w = FontWeight.Medium, lines = 2); Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(vivid(c.color))); T(c.name, Modifier.weight(1f, false), 15.sp, c = l.mut); if (g.remote) Icon("cloud", l.mut, 16.dp) } }
                     }
                 } }
             }

@@ -116,8 +116,41 @@ class Keyboard(val rows: List<List<Cap>>, val shift: Cap, val enter: Cap, val er
             ), caps, enter, erase, 0xFFC9B48E, 0xFF4A3D33, 0xFFF6EEDF,
                 mapOf("x" to ENTER, "y" to SPACE, "l1" to F1 + 2, "r1" to F1 + 4, "l2" to F1 + 6, "r2" to 27, "start" to F1), mapOf("a" to "Disparo", "b" to "Arriba"))
         }
+        private val msx = run {
+            val caps = Cap("SHIFT", SHIFT, 1.7f, stays = true, said = "Shift"); val enter = Cap("RETURN", ENTER, 1.9f, said = "Return")
+            Keyboard(listOf(
+                (0..4).map { Cap("F${it + 1}", F1 + it, 1.1f, "F${it + 6}", color = 0xFF7C828C) } + Cap("STOP", 279, 1.3f, said = "Stop", color = 0xFFB83A34) + Cap("CLS", 278, 1.1f, said = "Cls/Home", color = 0xFF7C828C) + Cap("SELECT", 280, 1.5f, said = "Select", color = 0xFF7C828C) + Cap("INS", 277, 1.1f, said = "Ins", color = 0xFF7C828C) + Cap("DEL", 127, 1.1f, said = "Del", color = 0xFF7C828C) + arrows,
+                listOf(Cap("ESC", 27, 1.2f, said = "Escape")) + letters("1234567890", "! \" # $ % & ' ( )") + Cap("-", 45, alt = "=", said = "Menos") + Cap("^", 61, said = "Acento ^") + Cap("\\", 92, alt = "|", said = "Barra \\") + Cap("BS", ERASE, 1.2f, said = "Borrar"),
+                listOf(Cap("TAB", 9, 1.3f, said = "Tab")) + letters("QWERTYUIOP") + Cap("@", 96, said = "Arroba") + Cap("[", 91, alt = "{", said = "Corchete [") + Cap("GRAPH", 308, 1.4f, stays = true, said = "Graph"),
+                listOf(Cap("CTRL", 306, 1.4f, stays = true, said = "Control")) + letters("ASDFGHJKL") + Cap(";", 59, alt = "+", said = "Punto y coma") + Cap(":", 39, alt = "*", said = "Dos puntos") + enter,
+                listOf(caps) + letters("ZXCVBNM") + Cap(",", 44, alt = "<", said = "Coma") + Cap(".", 46, alt = ">", said = "Punto") + Cap("/", 47, alt = "?", said = "Barra /") + Cap("CAPS", 301, 1.2f, said = "Bloq Mayús") + space(2.4f),
+            ), caps, enter, Cap("BS", ERASE, said = "Borrar"), 0xFF2B2D33, 0xFF50545E, 0xFFFFFFFF,
+                mapOf("x" to SPACE, "y" to ENTER, "l1" to F1, "r1" to F1 + 1, "l2" to F1 + 2, "r2" to F1 + 4, "start" to SPACE), mapOf("a" to "Disparo", "b" to "Segundo disparo"))
+        }
+        private val amiga = run {
+            val caps = Cap("SHIFT", SHIFT, 1.8f, stays = true, said = "Shift"); val enter = Cap("RETURN", ENTER, 1.9f, said = "Return"); val back = Cap("⌫", ERASE, 1.2f, said = "Borrar"); val dark = 0xFF8C8579
+            Keyboard(listOf(
+                listOf(Cap("ESC", 27, 1.2f, said = "Escape", color = dark)) + (0..9).map { Cap("F${it + 1}", F1 + it, color = dark) } + Cap("HELP", 277, 1.2f, said = "Help", color = dark) + arrows,
+                listOf(Cap("`", 96, alt = "~", said = "Acento `")) + letters("1234567890", "! @ # $ % ^ & * ( )") + Cap("-", 45, alt = "_", said = "Menos") + Cap("=", 61, alt = "+", said = "Igual") + Cap("\\", 92, alt = "|", said = "Barra \\") + back,
+                listOf(Cap("TAB", 9, 1.4f, said = "Tab", color = dark)) + letters("QWERTYUIOP") + Cap("[", 91, alt = "{", said = "Corchete [") + Cap("]", 93, alt = "}", said = "Corchete ]") + Cap("DEL", 127, 1.2f, said = "Del", color = dark),
+                listOf(Cap("CTRL", 306, 1.4f, stays = true, said = "Control", color = dark)) + letters("ASDFGHJKL") + Cap(";", 59, alt = ":", said = "Punto y coma") + Cap("'", 39, alt = "\"", said = "Comilla") + enter,
+                listOf(caps) + letters("ZXCVBNM") + Cap(",", 44, alt = "<", said = "Coma") + Cap(".", 46, alt = ">", said = "Punto") + Cap("/", 47, alt = "?", said = "Barra /") + Cap("ALT", 308, stays = true, said = "Alt", color = dark) + Cap("A", 311, stays = true, said = "Amiga izquierda", color = 0xFFB83A34) + space(2f) + Cap("A", 312, stays = true, said = "Amiga derecha", color = 0xFFB83A34),
+            ), caps, enter, back, 0xFFD8D0BF, 0xFFF3EEE1, 0xFF2B2722,
+                mapOf("x" to SPACE, "y" to ENTER, "l1" to F1, "r1" to F1 + 1, "start" to 'p'.code), mapOf("a" to "Disparo", "b" to "Segundo disparo", "l2" to "Botón izquierdo del ratón", "r2" to "Botón derecho del ratón"))
+        }
+        private val x68k = run {
+            val caps = Cap("SHIFT", SHIFT, 1.7f, stays = true, said = "Shift"); val enter = Cap("RETURN", ENTER, 1.9f, said = "Return"); val back = Cap("BS", ERASE, 1.2f, said = "Borrar"); val light = 0xFF6C7078
+            Keyboard(listOf(
+                listOf(Cap("BREAK", 318, 1.4f, said = "Break", color = light)) + (0..9).map { Cap("F${it + 1}", F1 + it, color = light) } + Cap("HELP", 292, 1.2f, said = "Help", color = light) + Cap("HOME", 278, 1.3f, said = "Home", color = light) + arrows,
+                listOf(Cap("ESC", 27, 1.2f, said = "Escape")) + letters("1234567890", "! \" # $ % & ' ( )") + Cap("-", 45, alt = "=", said = "Menos") + Cap("^", 61, alt = "~", said = "Acento ^") + Cap("¥", 92, alt = "|", said = "Yen") + back,
+                listOf(Cap("TAB", 9, 1.4f, said = "Tab")) + letters("QWERTYUIOP") + Cap("@", 96, alt = "`", said = "Arroba") + Cap("[", 91, alt = "{", said = "Corchete [") + Cap("DEL", 127, 1.2f, said = "Del"),
+                listOf(Cap("CTRL", 306, 1.4f, stays = true, said = "Control")) + letters("ASDFGHJKL") + Cap(";", 59, alt = "+", said = "Punto y coma") + Cap(":", 39, alt = "*", said = "Dos puntos") + enter,
+                listOf(caps) + letters("ZXCVBNM") + Cap(",", 44, alt = "<", said = "Coma") + Cap(".", 46, alt = ">", said = "Punto") + Cap("/", 47, alt = "?", said = "Barra /") + Cap("OPT1", 311, 1.2f, stays = true, said = "Opt 1", color = light) + Cap("OPT2", 312, 1.2f, stays = true, said = "Opt 2", color = light) + space(2f),
+            ), caps, enter, back, 0xFF1C1D21, 0xFF3B3E46, 0xFFF2F2F2,
+                mapOf("x" to SPACE, "y" to 27, "l1" to 311, "r1" to 312, "start" to ENTER), mapOf("a" to "Disparo", "b" to "Segundo disparo", "l2" to "Botón izquierdo del ratón", "r2" to "Botón derecho del ratón"))
+        }
         /** Los ordenadores. Las demás consolas no tienen teclado, y en ellas nada de esto existe. */
-        val ALL = mapOf("zx" to spectrum, "zx81" to zx81, "cpc" to cpc, "c64" to c64)
+        val ALL = mapOf("zx" to spectrum, "zx81" to zx81, "cpc" to cpc, "c64" to c64, "msx" to msx, "amiga" to amiga, "x68k" to x68k)
     }
 }
 

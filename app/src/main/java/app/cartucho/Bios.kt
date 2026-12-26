@@ -24,6 +24,9 @@ internal val BIOS = mapOf(
     "cv" to Bios(true, "Sin ella no se abre ningún juego. El archivo suele llamarse «coleco.rom» o «colecovision.rom».", file = "un archivo que suele llamarse «coleco.rom», «colecovision.rom» o «coleco.zip»"),
     "intv" to Bios(true, "Sin ella no se abre ningún juego. Son dos: «exec.bin» y «grom.bin». Puedes elegir los dos a la vez.", file = "dos archivos, «exec.bin» y «grom.bin». Puedes elegir los dos a la vez"),
     "o2" to Bios(true, "Sin ella no se abre ningún juego. El archivo se llama «o2rom.bin».", file = "el archivo «o2rom.bin»"),
+    "x68k" to Bios(true, "Sin ella no se abre ningún juego. Son «iplrom.dat» y «cgrom.dat»: puedes elegir los dos a la vez.", file = "dos archivos, «iplrom.dat» y «cgrom.dat». Puedes elegir los dos a la vez"),
+    "amiga" to Bios(false, "Fallan muchos juegos sin «kick34005.A500» y, los de AGA, CD32 y disco duro, sin «kick40068.A1200»."),
+    "msx" to Bios(false, "Para discos y cintas: «MSX2P.ROM», «MSX2PEXT.ROM», «PANASONICDISK.ROM» y «MSX.ROM». Los cartuchos no la usan."),
     "nes" to Bios(false, "Solo la piden los juegos de disco de Famicom, los .fds. El archivo se llama «disksys.rom»."),
     "snes" to Bios(false, "Solo la piden los juegos de Satellaview, los .bs. El archivo se llama «BS-X.bin»."),
     "arcade" to Bios(false, "La piden los juegos de Neo Geo y de alguna placa más. Es un .zip, como «neogeo.zip»."),
@@ -49,7 +52,7 @@ internal fun biosTurn(console: String, l: List<Opt>): Pair<Opt, String>? = BIOS[
 class NoBios(message: String) : Problem(message)
 
 /** Carpeta donde cada núcleo busca las suyas, dentro de la de archivos del sistema. */
-private fun folderOf(console: String) = when (console) { "ps2" -> "pcsx2/bios"; "dc" -> "dc"; "arcade" -> "fbneo"; "naomi" -> "dc"; "ngcd" -> "neocd"; else -> "." }
+private fun folderOf(console: String) = when (console) { "ps2" -> "pcsx2/bios"; "dc" -> "dc"; "arcade" -> "fbneo"; "naomi" -> "dc"; "ngcd" -> "neocd"; "x68k" -> "keropi"; "msx" -> "msx"; else -> "." }
 
 private const val MB = 1 shl 20
 /** Ninguna BIOS suelta ocupa más. */
@@ -63,7 +66,11 @@ private const val LIMIT = 200L * MB
 internal val KITS = mapOf("cv" to "coleco.zip", "chf" to "channelf.zip")
 
 /** Falta la BIOS, o una parte de ella, y sin eso no se abre ningún juego. */
-internal fun lacksBios(system: File, console: String) = BIOS[console]?.must == true && biosFiles(system, console).size < if (console == "intv") 2 else 1
+internal fun lacksBios(system: File, console: String) = BIOS[console]?.must == true && lackingBios(system, console) != null
+/** Las que son dos archivos y no valen de nada por separado. */
+private val PAIRS = mapOf("intv" to listOf("exec.bin", "grom.bin"), "x68k" to listOf("iplrom.dat", "cgrom.dat"))
+/** El primer archivo que falta, o null si no falta nada. */
+private fun lackingBios(system: File, console: String): String? { val have = biosFiles(system, console).map { it.name }; return PAIRS[console]?.let { p -> p.find { it !in have } } ?: "".takeIf { have.isEmpty() } }
 
 /** Las de Mega-CD que faltan: cada juego pide la de su zona, y sin ella el emulador no lo abre. */
 internal fun lackingZones(system: File): String { val have = biosFiles(system, "mcd").map { it.name }
@@ -71,7 +78,7 @@ internal fun lackingZones(system: File): String { val have = biosFiles(system, "
 
 /** Las que ya están puestas. Las de PS2 llevan al lado archivos pequeños, que solos no sirven. */
 internal fun biosFiles(system: File, console: String): List<File> =
-    File(system, folderOf(console)).listFiles().orEmpty().filter { it.isFile && biosFor(console, it.name) != null && (console != "ps2" || it.length() >= 4 * MB) }
+    File(system, folderOf(console)).listFiles().orEmpty().filter { it.isFile && biosFor(console, it.name)?.let { to -> weighs(to, it.length()) } == true && (console != "ps2" || it.length() >= 4 * MB) }
 
 private fun ByteArray.starts(vararg x: Int, at: Int = 0) = size >= at + x.size && x.indices.all { this[at + it].toInt() and 255 == x[it] }
 /** Si [t] aparece en los primeros [until] bytes, en una posición múltiplo de [step]. */
@@ -99,9 +106,17 @@ private fun sum(b: ByteArray) = java.util.zip.CRC32().apply { update(b) }.value
 /** Las que solo se conocen por la suma de lo que llevan, porque por dentro no dicen lo que son, y el nombre con el que las busca su emulador. */
 private val SUMS = mapOf("cv" to mapOf(0x3AA93EF3L to "colecovision.rom"), "intv" to mapOf(0xCBCE86F7L to "exec.bin", 0x683A4158L to "grom.bin"),
     "o2" to mapOf(0x8016A315L to "o2rom.bin", 0xA318E8D6L to "c52.bin", 0xE20A9F41L to "g7400.bin", 0x11647CA5L to "jopac.bin"),
-    "chf" to mapOf(0x04694ED9L to "sl31253.bin", 0x015C1E38L to "sl90025.bin", 0x9C047BA3L to "sl31254.bin"), "mini" to mapOf(0xAED3C14DL to "bios.min"))
+    "chf" to mapOf(0x04694ED9L to "sl31253.bin", 0x015C1E38L to "sl90025.bin", 0x9C047BA3L to "sl31254.bin"), "mini" to mapOf(0xAED3C14DL to "bios.min"),
+    "x68k" to mapOf(0x72BDF532L to "keropi/iplrom.dat", 0x9F3195F1L to "keropi/cgrom.dat"),
+    "amiga" to mapOf(0xA6CE1636L to "kick33180.A500", 0xC4F0F55FL to "kick34005.A500", 0xC3BDB240L to "kick37175.A500", 0x43B0DF7BL to "kick37350.A600", 0xFC24AE0DL to "kick40063.A600", 0x6C9B07D2L to "kick39106.A1200", 0x1483A091L to "kick40068.A1200",
+        0x9E6AC152L to "kick39106.A4000", 0xD6BAE334L to "kick40068.A4000", 0x42BAA124L to "kick34005.CDTV", 0x1E62D4A5L to "kick40060.CD32", 0x87746BE2L to "kick40060.CD32.ext"),
+    "msx" to mapOf(0x94EE12F3L to "msx/MSX.ROM", 0x6CDAF3A5L to "msx/MSX2.ROM", 0x66237ECFL to "msx/MSX2EXT.ROM", 0x00870134L to "msx/MSX2P.ROM", 0xB8BA44D3L to "msx/MSX2PEXT.ROM", 0x17FA392BL to "msx/PANASONICDISK.ROM", 0xCA3307D3L to "msx/PHILIPSDISK.ROM"))
 /** Lo que ocupa cada una. Si alguna es de otra versión, vale con que se llame como debe y mida lo mismo. */
-private val SIZES = mapOf("colecovision.rom" to 8192, "exec.bin" to 8192, "grom.bin" to 2048, "bios.min" to 4096)
+private val SIZES = mapOf("colecovision.rom" to 8192, "exec.bin" to 8192, "grom.bin" to 2048, "bios.min" to 4096, "keropi/iplrom.dat" to 131072, "keropi/cgrom.dat" to 786432,
+    "msx/MSX.ROM" to 32768, "msx/MSX2.ROM" to 32768, "msx/MSX2EXT.ROM" to 16384, "msx/MSX2P.ROM" to 32768, "msx/MSX2PEXT.ROM" to 16384, "msx/PANASONICDISK.ROM" to 16384, "msx/PHILIPSDISK.ROM" to 16384) +
+    KICKS.associateWith { if ("33180" in it || "34005" in it) MB / 4 else MB / 2 }
+/** Mide lo que tiene que medir: en algunas colecciones hay archivos muy pequeños que se llaman igual que una Kickstart y no lo son. */
+internal fun weighs(to: String, bytes: Long) = SIZES[to].let { it == null || to !in KICKS && !to.startsWith("msx/") && !to.startsWith("keropi/") || it.toLong() == bytes }
 
 /** Un nombre corto y sin nada raro, para los archivos que no se llaman como de costumbre. */
 private fun plainName(n: String) = n.substringBeforeLast('.').filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(20)
@@ -181,7 +196,7 @@ internal suspend fun installBios(ctx: Context, console: Console, picked: List<Ur
         } catch (e: Problem) { throw e } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "bios", e); throw Problem("No se puede leer ese archivo. Puede estar dañado") } finally { tmp.delete() }
     }
     // De Intellivision hacen falta dos archivos: con uno solo aún no se puede jugar.
-    if (id == "intv" && put.isNotEmpty() && lacksBios(system, id)) return "Falta el otro archivo: «${if ("exec.bin" in put) "grom.bin" else "exec.bin"}»"
+    if (id in PAIRS && put.isNotEmpty()) lackingBios(system, id)?.let { return "Falta el otro archivo: «$it»" }
     if (biosFiles(system, id).isNotEmpty() && put.isNotEmpty()) return "BIOS de ${console.name} instalada"
     throw Problem(when {
         other -> "Esa BIOS es de la primera PlayStation. Hace falta la de PlayStation 2"

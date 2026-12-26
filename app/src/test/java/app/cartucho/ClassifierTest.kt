@@ -36,7 +36,7 @@ class ClassifierTest {
         for ((n, id) in listOf("a.pce" to "pce", "a.sgx" to "pce", "a.ngc" to "ngp", "a.ws" to "ws", "a.wsc" to "ws", "a.32x" to "s32x", "a.sg" to "sg", "a.lnx" to "lynx", "a.a26" to "a26", "a.a52" to "a52", "a.a78" to "a78", "a.bs" to "snes")) assertEquals(n, id, Classifier.file(n, null)?.id)
         assertEquals("sg", Classifier.file("flicky.bin", c("sg"))?.id); assertNull(Classifier.file("naomi.zip", c("naomi"))); assertEquals("naomi", Classifier.file("crzytaxi.zip", c("naomi"))?.id)
     }
-    @Test fun quienTieneDiscos() = assertEquals(listOf("nes", "ps1", "dc", "gc", "ps2", "mcd", "sat", "pcecd", "3do", "cpc", "c64").toSet(), CONSOLES.filter { it.discs }.map { it.id }.toSet())
+    @Test fun quienTieneDiscos() = assertEquals(listOf("nes", "ps1", "dc", "gc", "ps2", "mcd", "sat", "pcecd", "3do", "cpc", "c64", "msx", "amiga", "x68k").toSet(), CONSOLES.filter { it.discs }.map { it.id }.toSet())
 
     @Test fun lasRarezas() {
         for ((n, id) in listOf("a.jag" to "jag", "a.j64" to "jag", "a.mgw" to "gw", "a.min" to "mini", "a.chf" to "chf", "a.int" to "intv", "a.col" to "cv", "a.vec" to "vec", "a.sv" to "sv", "a.uze" to "uze")) assertEquals(n, id, Classifier.file(n, null)?.id)

@@ -155,7 +155,7 @@ class Library(private val cr: ContentResolver, private val tree: Uri) {
             val dir = children(cr, game, DC.getTreeDocumentId(game)).find { it.dir && it.name.equals("BIOS", true) } ?: return emptyList()
             val all = children(cr, game, dir.id)
             // Algunas colecciones guardan las de Arcade, Dreamcast, PS2 o Neo Geo CD en una subcarpeta.
-            val more = all.filter { it.dir && it.name.lowercase() in setOf("fbneo", "dc", "naomi", "ps2", "pcsx2", "neocd") }.flatMap { children(cr, game, it.id) }
+            val more = all.filter { it.dir && it.name.lowercase() in setOf("fbneo", "dc", "naomi", "ps2", "pcsx2", "neocd", "keropi", "amiga", "msx") }.flatMap { children(cr, game, it.id) }
             return (all + more).filter { !it.dir && want(it.name) }.map { Triple(it.name, DC.buildDocumentUriUsingTree(game, it.id), it.size) }
         }
     }

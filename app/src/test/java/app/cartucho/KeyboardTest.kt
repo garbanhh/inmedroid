@@ -28,7 +28,7 @@ class KeyboardTest {
         for ((id, k) in all) {
             val seen = HashSet<Cap>(); val t = Typer(k) { _, _ -> }
             // De izquierda a derecha por todas las filas.
-            repeat(k.rows.size) { repeat(16) { seen += t.current; t.move(1, 0) }; t.move(0, 1) }
+            repeat(k.rows.size) { repeat(k.rows.maxOf { it.size }) { seen += t.current; t.move(1, 0) }; t.move(0, 1) }
             assertEquals(id, emptyList<Cap>(), k.caps().filter { it !in seen })
         }
     }

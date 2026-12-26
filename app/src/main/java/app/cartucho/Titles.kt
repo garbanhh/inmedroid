@@ -60,7 +60,7 @@ private val GLUED = listOf("Europe", "USA", "Japan", "World", "Asia")
 private val TONGUE = listOf("Eng", "Spa", "Esp", "Fre", "Ger", "Ita", "Por", "Bra", "Rus")
 private fun digit(c: Char) = c in '0'..'9'
 private fun number(s: String) = s.length in 1..2 && s.all(::digit)
-private fun year(s: String, i: Int = 0) = i + 4 <= s.length && (s.startsWith("19", i) || s.startsWith("20", i)) && (digit(s[i + 2]) && digit(s[i + 3]) || s.startsWith("xx", i + 2))
+private fun year(s: String, i: Int = 0) = i + 4 <= s.length && (s.startsWith("19", i) || s.startsWith("20", i)) && (digit(s[i + 2]) && digit(s[i + 3]) || s.startsWith("xx", i + 2) || digit(s[i + 2]) && s[i + 3] == 'x')
 /** «v02», «v1.1». */
 private fun numbered(s: String) = s.length in 3..5 && (s[0] == 'v' || s[0] == 'V') && digit(s[1]) && s.drop(1).all { digit(it) || it == '.' }
 private fun version(s: String) = s.length == 2 && (s[0] == 'V' || s[0] == 'v') && digit(s[1])
@@ -169,7 +169,36 @@ private fun bareName(b: String): String {
  * «Juego_USA_Rev_1» era «Juego (USA) (Rev 1)», y sin los paréntesis no se sabe qué es título y qué no.
  */
 internal fun tidy(base: String): String {
-    val b = Marks.strip(base).let { if (it.length == base.length && ('_' !in it || ' ' in it)) it else bareName(it) }
+    val b = Marks.strip(base).let { if (it.length == base.length && ('_' !in it || ' ' in it)) it else bareName(it) }.let { if (UNSURE.containsMatchIn(it)) return tidy(it.replace(UNSURE, "")) + " (Unk)" else it }
+    // «Juego_Disk3», «Juego (AGA)_DiskB»: así van los discos de Amiga. Lo de delante se mira como si no estuviera.
+    TAIL.find(b)?.let { t -> return settle(b.substring(0, t.range.first), base) + " (Disk ${t.groupValues[1]})" }
+    return settle(b, base)
+}
+/** Cómo se llama un disco por dentro, que es como lo pide el juego: del «(Disk 3 of 4)(Disk 2)» dirá «ponga el Disk 2». Nada, si el archivo no lo dice. */
+internal fun discTag(file: String) = TAGGED.find(file)?.groupValues?.get(1) ?: TAGGED_GLUED.find(file)?.groupValues?.get(1)?.replace('_', ' ') ?: ""
+private val TAGGED = Regex("""\(Disk \d+ of \d+\)\(([^)]{1,20})\)""")
+private val TAGGED_GLUED = Regex("""Disk_\d+_of_\d+_?(Disk_[A-Z0-9]|System|Program|Opening|Game|Scenario_?\d|Data(?:_?[A-Z0-9](?![a-z]))?)""")
+/** «ZZZ-UNK-Juego»: quien hizo la colección no sabía qué juego era. */
+private val UNSURE = Regex("^ZZZ[-_ ]UNK[-_ ]+")
+private val TAIL = Regex("""_Disk(\d{1,2}|[A-H])$""")
+/** Lo que va detrás de «Disk_1_of_2» en los nombres sin paréntesis: cómo se llama ese disco y, pegado, si es otra copia. «Disk_Aa2», «Dataa», «System». */
+private val MARKED = Regex("""^(?:_?Disk_[A-Z0-9]|[A-Z][A-Za-z_]*?(?:_?\d+|_[A-Z])?)(a\d*)$""")
+
+/** WHDLoad: los juegos de Amiga preparados para disco duro se llaman todos igual, «AlienBreed2_v1.4_AGA_0044». */
+internal fun whdload(b: String): String? {
+    // Las palabras van juntas, cada una con su mayúscula.
+    fun apart(s: String) = s.replace(Regex("(?<=[a-z!'])(?=[A-Z0-9&])|(?<=[A-Z0-9&])(?=[A-Z][a-z])|(?<=[0-9])(?=[A-Z])"), " ")
+    // Los hay sin versión: con el modelo pegado, «AlfredChickenAGA», o sin nada, «CruiseForACorpse». Los de dos palabras se dejan: «SimCity» se llama así.
+    if (ONEWORD.matches(b) && !b.endsWith("AGA") && !b.endsWith("CD32")) apart(b).let { return if (it.count { c -> c == ' ' } > 1) it else null }
+    MODEL.matchEntire(b)?.let { return "${apart(it.groupValues[1])} (${it.groupValues[2]})" }
+    val m = WHD.matchEntire(b) ?: return null; val (name, v, more) = m.destructured
+    return "${apart(name)} (v$v)" + more.split('_').filter { it.isNotEmpty() && !(it.length == 4 && it.all(::digit)) }.joinToString("") { " ($it)" }
+}
+private val ONEWORD = Regex("""[A-Z0-9][A-Za-z0-9&'!+-]*""")
+private val MODEL = Regex("""([A-Z0-9][A-Za-z0-9&'!+-]*[a-z0-9])(AGA|CD32|CDTV)""")
+private val WHD = Regex("""([A-Z0-9][A-Za-z0-9&'!+-]*)_[vV](\d[\d.]*[a-z]?)((?:_[A-Za-z0-9&]+)*)""")
+
+private fun settle(b: String, base: String): String {
     if ('_' !in b || ' ' in b || '(' in b) {
         // «Juego v1.001 (1999)(Casa)»: la versión no es del título.
         val p = b.indexOf(" ("); val v = if (p <= 0) -1 else if (year(b, p + 2)) versionAt(b, p) else b.lastIndexOf(' ', p - 1).let { if (it > 0 && numbered(b.substring(it + 1, p))) it else -1 }
@@ -182,10 +211,11 @@ internal fun tidy(base: String): String {
         return b.substring(0, i).replace('_', ' ') + " (${b.substring(i + 1, i + 5)}) ($land)"
     }
     // «Juego_v1_001_1990OceanDisk_1_of_2» era «Juego v1.001 (1990)(Ocean)(Disk 1 of 2)».
-    for (i in 1 until b.length - 5) if (b[i] == '_' && year(b, i + 1) && b[i + 5] in 'A'..'Z') {
+    for (i in 1 until b.length - 5) if (b[i] == '_' && year(b, i + 1) && (b[i + 5] in 'A'..'Z' || b[i + 5] in 'a'..'z' && b.indexOf("Disk_", i) > 0)) {
         val d = maxOf(b.indexOf("Disk_", i), b.indexOf("Disc_", i)) + 5; val n = if (d < 5) "" else b.substring(d).takeWhile(::digit)
         val v = versionAt(b, i)
-        return b.substring(0, if (v < 0) i else v).replace('_', ' ') + (if (v < 0) "" else " (${b.substring(v + 1, i).replace('_', '.')})") + " (${b.substring(i + 1, i + 5)})" + if (n.isEmpty()) "" else " (Disk $n)"
+        val again = if (n.isEmpty()) null else b.substring(d + n.length).let { t -> if (t.startsWith("_of_")) t.substring(4).trimStart { digit(it) } else "" }.let { MARKED.find(it)?.groupValues?.get(1) }
+        return b.substring(0, if (v < 0) i else v).replace('_', ' ') + (if (v < 0) "" else " (${b.substring(v + 1, i).replace('_', '.')})") + " (${b.substring(i + 1, i + 5)})" + (if (n.isEmpty()) "" else " (Disk $n)") + if (again == null) "" else " [$again]"
     }
     val w = b.split('_').filter { it.isNotEmpty() }; var n = w.size; val tags = ArrayList<String>(); val marked = b.length != base.length
     // De dónde es solo se dice una vez: en «Super_Juego_World_USA», «World» es del título.

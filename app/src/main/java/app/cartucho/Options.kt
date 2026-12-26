@@ -85,6 +85,7 @@ private fun Sheet.common(c: Console, k: Core, shakes: Boolean) {
         }
         if (k.right.size > 1) pick("app_right", "Joystick derecho", "Esta consola no lo tenía. Puede apretar por ti los botones con los que muchos juegos mueven la cámara.",
             k.right[0].name, k.right.map { it.name + "=" + when (it) { Right.BUTTONS -> if (c.id == "psp") "Como △ ✕ □ ○" else "Como A B X Y"; Right.CROSS -> "Como la cruceta"; else -> "Sin usar" } }, own = true)
+        if (k.mouse) pick("app_mouse", "Velocidad del ratón", "Lo mueve el joystick derecho, y sus dos botones son L2 y R2.", "8", "4=Lenta", "8=Normal", "12=Rápida", "18=Muy rápida")
         if (k.rumble && shakes) flag("app_rumble", "Vibración", "La consola vibra cuando lo pide el juego." + when (c.id) { "n64" -> " Elige también «Vibración» en el accesorio del mando."; "nds" -> " Pon también la vibración en el hueco de Game Boy."; else -> "" }, true, yes = "yes", no = "no")
     }
 }
@@ -114,7 +115,7 @@ fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean, gone: Set<Dat
         "mednafen_pce" -> pcEngine(c.id == "pcecd"); "neocd" -> neoGeoCd(); "yabasanshiro" -> saturn(); "opera" -> threeDo(); "mednafen_ngp" -> neoGeoPocket(); "mednafen_wswan" -> wonderSwan(); "stella" -> atari2600(); "a5200" -> atari5200(); "prosystem" -> atari7800(); "handy" -> lynx()
         "virtualjaguar" -> jaguar(); "pokemini" -> pokemonMini(); "potator" -> supervision(); "vecx" -> vectrex(); "o2em" -> odyssey2(); "freeintv" -> intellivision(); "freechaf" -> channelF(); "gearcoleco" -> colecoVision() // Los de Game & Watch y Uzebox no tienen ninguno.
         "fbneo" -> fbneo(); "mame2003_plus" -> mame(); "mednafen_vb" -> virtualBoy(); "mupen64plus_next_gles3" -> nintendo64(); "pcsx_rearmed" -> playStation()
-        "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "fuse" -> spectrum(); "81" -> zx81(); "cap32" -> amstrad(); "vice_x64" -> commodore64(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
+        "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "fuse" -> spectrum(); "81" -> zx81(); "cap32" -> amstrad(); "vice_x64" -> commodore64(); "bluemsx" -> msx(); "puae" -> amiga(); "px68k" -> x68000(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
     }
     Keyboard.ALL[c.id]?.let(::keyboard); common(c, k, shakes); data(gone)
 }.all.sortedBy { it.tab } // Las propias del emulador quedan delante de las de la app, que son las mismas en todas.
@@ -130,7 +131,7 @@ internal val PREFIXES = mapOf("nestopia" to "nestopia_", "gambatte" to "gambatte
     "dolphin" to "dolphin_", "armsx2" to "armsx2_", "azahar" to "citra_", "citra" to "citra_", "melondsds" to "melonds_", "picodrive" to "picodrive_", "mednafen_pce" to "pce_", "mednafen_ngp" to "ngp_", "mednafen_wswan" to "wswan_",
     "stella" to "stella_", "a5200" to "a5200_", "prosystem" to "prosystem_", "handy" to "handy_", "neocd" to "neocd_", "yabasanshiro" to "yabasanshiro_", "opera" to "opera_",
     "virtualjaguar" to "virtualjaguar_", "pokemini" to "pokemini_", "potator" to "potator_", "vecx" to "vecx_", "o2em" to "o2em_", "freechaf" to "freechaf_", "gearcoleco" to "gearcoleco_",
-    "fuse" to "fuse_", "81" to "81_", "cap32" to "cap32_", "vice_x64" to "vice_")
+    "fuse" to "fuse_", "81" to "81_", "cap32" to "cap32_", "vice_x64" to "vice_", "bluemsx" to "bluemsx_", "puae" to "puae_", "px68k" to "px68k_")
 
 // ---- Consolas clásicas ----
 
@@ -592,6 +593,81 @@ private fun Sheet.commodore64() {
         pick("autoloadwarp", "Cargar deprisa", "El disco tardaba minutos. Así va a toda velocidad mientras el juego está cargando.", "mute", "disabled=No", "enabled=Sí, con sonido", "mute=Sí, en silencio", ours = true)
         flag("drive_true_emulation", "Imitar la disquetera", "Quítalo solo si un juego se queda cargando: sin ella, muchos no pasan de ahí.", true, reopen = true)
         pick("ram_expansion_unit", "Memoria de más", "Solo la usan algunas demos y juegos modernos.", "none", "none=Ninguna", "512kB=512 KB", "2048kB=2 MB", "16384kB=16 MB", reopen = true)
+    }
+}
+
+private fun Sheet.msx() {
+    picture {
+        pick("overscan", "Borde", "El marco de color que rodeaba el juego. Sin él, lo demás se ve más grande.", "disabled", "disabled=Entero", "enabled=Sin borde", "MSX2=Sin él en los de MSX2")
+        flag("nospritelimits", "Quitar parpadeos", "Los dibujos parpadeaban cuando había más de cuatro en la misma línea.", false, yes = "ON", no = "OFF")
+    }
+    sound {
+        flag("ym2413_enable", "MSX-MUSIC", "Un chip de música que llevaban algunos ordenadores. Con él, muchos juegos de MSX2 suenan mejor.", true, reopen = true)
+        pick("additional_cart", "Cartucho de sonido", "Algunos juegos de disco de Konami suenan mucho mejor con él. Los dos Snatcher se lo ponen solos.", "disabled", "disabled=Ninguno", "scc=SCC", "sccplus=SCC+", "snatcher=El de Snatcher", "sdsnatcher=El de SD Snatcher", reopen = true, own = true)
+    }
+    pad { pick("app_pad", "Mando", "Los juegos que no miraban el mando suelen ir con las teclas de cursor y la barra espaciadora.", "auto", "auto=El del MSX", "arrows=Teclas de cursor", "qaop=Teclas Q A O P", own = true) }
+    system {
+        pick("msxtype", "Modelo", "En automático se elige el que mejor va con cada juego. Si uno antiguo falla, prueba con «MSX».", "Auto", "Auto=Automático", "MSX", "MSX2", "MSX2+", reopen = true, own = true)
+        pick("cartmapper", "Tipo de cartucho", "Se reconoce solo. Si un juego se queda en negro, prueba con otros.", "Auto", "Auto=Automático", "Normal", "mirrored=Repetido", "ascii8=ASCII 8", "ascii16=ASCII 16", "konami4=Konami", "konami5=Konami con SCC", reopen = true, own = true)
+        pick("vdp_synctype", "Velocidad", "Los europeos iban a 50 imágenes por segundo, y los japoneses a 60.", "Auto", "Auto=La del modelo", "50Hz=Europea", "60Hz=Japonesa", reopen = true, own = true)
+        flag("auto_rewind_cas", "Rebobinar la cinta", "La deja en el principio cada vez que se abre el juego.", true, yes = "ON", no = "OFF", reopen = true)
+    }
+}
+
+private fun Sheet.amiga() {
+    picture {
+        pick("crop", "Borde", "El marco que rodeaba el juego. En automático se quita lo que cada uno deja vacío.", "auto", "disabled=Entero", "small=Mediano", "large=Pequeño", "maximum=Sin borde", "auto=Automático", ours = true)
+        pick("video_aspect", "Forma", "Los puntos eran más altos en las teles europeas que en las americanas.", "auto", "auto=La del modelo", "PAL=Europea", "NTSC=Americana", "1:1=Puntos cuadrados")
+        pick("gfx_gamma", "Brillo", "Súbelo si los juegos se ven oscuros.", "0", "-300=Muy bajo", "-100=Bajo", "0=Normal", "100=Alto", "300=Muy alto")
+        flag("gfx_flickerfixer", "Quitar el temblor", "Algunas pantallas con mucho detalle temblaban. Así se ven quietas.", false)
+    }
+    speed {
+        pick("cpu_compatibility", "Fidelidad", "Si un juego se ve o va mal, prueba con «Exacta». Gasta bastante más.", "normal", "normal=Normal", "compatible=Buena", "memory=Muy buena", "exact=Exacta", reopen = true)
+        pick("cpu_throttle", "Procesador", "Más rápido da fluidez a los juegos en 3D. Los demás pueden ir mal.", "0.0", "0.0=Normal", "1000.0=El doble", "3000.0=4 veces más", "9000.0=10 veces más")
+        pick("immediate_blits", "Dibujar", "El chip que movía los gráficos. «Al momento» gasta menos, pero algún juego falla.", "waiting", "waiting=Como el de verdad", "immediate=Al momento")
+        pick("gfx_framerate", "Saltar imágenes", "Gasta menos, pero se mueve a saltos.", "disabled", "disabled=No", "1=Una de cada dos", "2=Dos de cada tres")
+    }
+    sound {
+        pick("sound_filter", "Filtro", "El ordenador suavizaba los agudos, y cada juego podía quitarlo.", "emulated", "emulated=Lo que diga el juego", "on=Siempre", "off=Nunca")
+        pick("sound_interpol", "Suavizado", "Cómo se limpia el sonido. «Ninguno» es el más áspero y el que menos gasta.", "anti", "none=Ninguno", "anti=Normal", "sinc=El mejor", "rh=Suave", "crux=Más suave")
+        pick("sound_stereo_separation", "Estéreo", "Dos voces sonaban solo por la izquierda y dos por la derecha. Con cascos cansa: aquí se mezclan.", "100%", "0%=Todo junto", "30%=Un poco separado", "60%=Bastante separado", "100%=Como el de verdad")
+        pick("floppy_sound", "Ruido del disco", "El de la disquetera al leer.", "80", "100=Nada", "90=Bajo", "80=Normal", "50=Alto")
+    }
+    pad {
+        pick("retropad_options", "Botón B", "Muchos juegos usan un solo botón, y se salta empujando el mando hacia arriba.", "disabled", "disabled=Segundo disparo", "jump=Arriba, para saltar", own = true)
+        pick("joyport", "Cruceta", "Para los juegos de ratón, también puede moverlo ella.", "joystick", "joystick=Mueve el mando", "mouse=Mueve el ratón", own = true)
+        pick("joyport_order", "Enchufe del mando", "El ordenador tenía dos. Si el juego no hace caso al mando, prueba con el otro.", "1234", "1234=El normal", "2143=El otro", own = true)
+        pick("analogmouse_speed_right", "Velocidad del ratón", "Lo mueve el joystick derecho, y sus dos botones son L2 y R2.", "1.0", "0.5=Lenta", "1.0=Normal", "1.5=Rápida", "2.0=Muy rápida")
+    }
+    system {
+        pick("model", "Modelo", "En automático se elige según el juego. Si uno falla, prueba con otro.", "auto", "auto=Automático", "A500", "A500PLUS=A500+", "A600", "A1200", "A4030=A4000", reopen = true, own = true)
+        pick("video_standard", "Velocidad", "Casi todo se hizo para el europeo. Los juegos americanos van un poco más deprisa.", "PAL auto", "PAL auto=Europea", "NTSC auto=Americana", reopen = true, own = true)
+        flag("autoloadfastforward", "Cargar deprisa", "Corre todo lo que puede mientras el juego lee el disco sin sonar.", true, ours = true)
+        pick("floppy_speed", "Velocidad del disco", "Con más, carga antes, pero algún juego se queda a medias.", "100", "100=La de verdad", "200=El doble", "400=4 veces más", "800=8 veces más", "0=Al momento", own = true)
+        flag("floppy_multidrive", "Varias disqueteras", "Pone hasta cuatro discos a la vez, cada uno en la suya. Si un juego se lía, quítalo y cámbialos tú.", true, reopen = true)
+        pick("fastmem_size", "Memoria de más", "La usan los programas y algún juego.", "auto", "auto=Automática", "0=Ninguna", "4=4 MB", "8=8 MB", reopen = true)
+    }
+}
+
+private fun Sheet.x68000() {
+    picture {
+        pick("aspect_ratio", "Forma", "La mayoría se hizo para una pantalla normal. Prueba otra si los círculos salen aplastados.", "4:3", "4:3=Normal", "x68000=La del monitor", "1:1=Puntos cuadrados")
+        flag("adjust_frame_rates", "Ritmo de verdad", "Cada juego iba a su número de imágenes. Si oyes cortes, prueba a quitarlo.", true)
+    }
+    speed {
+        pick("cpuspeed", "Procesador", "Los últimos modelos eran más rápidos. Da fluidez a algunos juegos y a otros los acelera demasiado.", "10Mhz", "10Mhz=El del primero", "16Mhz=Modelo XVI", "25Mhz=X68030", "33Mhz (OC)=3 veces más", "66Mhz (OC)=6 veces más", own = true)
+        pick("cpu_emulation", "Fidelidad", "La buena arregla algún juego, pero gasta más.", "C68K (Fast)", "C68K (Fast)=Normal", "Musashi (Slower)=Buena", reopen = true)
+        pick("frameskip", "Saltar imágenes", "Gasta menos, pero se mueve a saltos.", "Full Frame", "Full Frame=No", "Auto Frame Skip=Las que hagan falta", "1/2 Frame=Una de cada dos", "1/3 Frame=Dos de cada tres")
+    }
+    sound {
+        pick("opm_volume", "Música", "El volumen del chip de música.", "100", steps(0..200 step 20, "%"))
+        pick("adpcm_volume", "Voces y golpes", "El volumen de los sonidos grabados.", "100", steps(0..200 step 20, "%"))
+        flag("adpcm_lpf", "Suavizar las voces", "Les quita el ruido de fondo, como hacía el ordenador.", true)
+        pick("opm_lpf", "Suavizar la música", "Cuanto más, más apagada suena.", "disabled", "disabled=Nada", "16000=Un poco", "12000=Bastante", "8000=Mucho")
+    }
+    system {
+        pick("ramsize", "Memoria", "Algunos juegos piden más de 2 MB para abrirse o para que haya música.", "4MB", "1MB=1 MB", "2MB=2 MB", "4MB=4 MB", "8MB=8 MB", "12MB=12 MB", reopen = true, ours = true)
+        pick("floppy_speed", "Velocidad del disco", "La de verdad tardaba mucho. Si un juego se queda a medias, ponla más despacio.", "8x", "1x (Real)=La de verdad", "2x=El doble", "4x=4 veces más", "8x=8 veces más", "Instant=Al momento", ours = true)
     }
 }
 private val TONES = listOf("600=Muy poco", "800=Poco", "1000=Normal", "1200=Bastante", "1400=Mucho")

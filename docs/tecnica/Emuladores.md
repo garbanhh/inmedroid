@@ -43,6 +43,13 @@ Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrar
 | Caprice32 | `cap32_combokey` apagado | Select saca su propio teclado |
 | Caprice32 (GX4000) | `cap32_model` en `6128+` con los `.cpr` | Los cartuchos no arrancan |
 | Fuse | `fuse_auto_machine`, y una sola cinta cada vez (`one`) | Los juegos de 128K se abren en el de 48K |
+| blueMSX | El archivo que describe el ordenador se escribe cada vez (`Msx.machine`) | No arranca nada, o arranca un modelo sin su disquetera |
+| blueMSX (los dos Snatcher) | `bluemsx_additional_cart`, según el nombre (`Msx.sound`) | Les falta el cartucho de sonido con el que venían. En la presentación de Snatcher se oye igual de fuerte con él y sin él: no se sabe todavía en qué parte se nota |
+| PUAE (Amiga) | A y B cambiados, y sin sus atajos de Select ni de la barra | Dispara con B, y Select saca su propio teclado |
+| PUAE | `puae_model` en `A1200` si el nombre lleva «AGA» | Los juegos de ese modelo no arrancan |
+| PUAE | `puae_floppy_write_redirect` | Lo que se graba en el disquete se pierde al salir |
+| px68k (Sharp X68000) | Sin recordar los últimos discos ni sus atajos de L2 y R2 | Mete los discos del juego anterior, y L2 abre su propio menú |
+| px68k | `px68k_disk_drive` justo antes de cada cambio de disco | Todos van a la misma disquetera: [[D67 Las dos disqueteras a la vista]] |
 | Azahar y Citra | Mismos ajustes, valores con distinto nombre | Se cierra al abrir |
 | Genesis Plus GX (Mega-CD) | `system_bram` y `cart_bram` en `per game` | Todos los juegos comparten 8 KB, y se llenan |
 | NeoCD | `neocd_per_content_saves`, y se borra `neocd.srm` al abrir | Un juego nuevo empieza con la memoria de otro |
@@ -53,6 +60,14 @@ Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrar
 NeoCD, Beetle PCE y Opera los leen con una pieza nueva de Libretro (`rchd`). Con los de las versiones 3 y 4, que son muchos de los que hay, no sabe cuánto mide cada sector y los da por malos. El [[Puente]] les enseña el disco con ese dato puesto. Lo marca `old` en `CORES`. Genesis Plus GX y YabaSanshiro usan el lector de siempre (`libchdr`), que no tiene ese problema.
 
 Si `rchd` se arregla, `old` sobra: con el dato repetido no pasa nada.
+
+## El MSX se monta pieza a pieza
+blueMSX no trae el ordenador hecho: lee en un archivo qué lleva y de dónde sale su BIOS. La app lo escribe antes de cada juego, con las BIOS que haya puestas o con C-BIOS: [[D66 MSX con una BIOS libre]]. Descarga del código oficial, uno a uno, solo sus listas de juegos y C-BIOS.
+
+## Los juegos de Amiga para disco duro
+Vienen de tres formas, y las tres se abren: `.lha`, `.hdf` y una carpeta dentro de un `.zip`. En la última, `Loader` la saca entera y busca el archivo con el que arranca, que acaba en `.slave` (`slaveOf`).
+
+PUAE deja además un disquete en blanco de 2 MB por cada disco que se mete, por si el juego graba. Casi ninguno graba, y con pocos juegos eran cientos de megas: al abrir el siguiente se quitan los que siguen en blanco (`sweepDisks`). Los que tienen algo no se tocan.
 
 ## El de respaldo
 - Arcade: si FinalBurn Neo no abre un juego, se prueba solo con MAME 2003-Plus. FinalBurn no falla: dibuja un aviso, y la app lo reconoce mirando la imagen.

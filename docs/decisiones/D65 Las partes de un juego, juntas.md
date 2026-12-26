@@ -18,7 +18,8 @@ Es lo mismo que ya se hacía con los discos de PlayStation ([[D34 Un juego, toda
 ## Cómo se abren
 | Ordenador | Qué pasa al cambiar |
 |---|---|
-| Amstrad CPC y Commodore 64 | Están todos dentro a la vez. Se cambia sin salir, y al volver otro día sigue puesto el mismo |
+| Amstrad CPC, Commodore 64, MSX y Amiga | Están todos dentro a la vez. Se cambia sin salir, y al volver otro día sigue puesto el mismo |
+| Sharp X68000 | Lo mismo, con dos disqueteras: [[D67 Las dos disqueteras a la vista]] |
 | ZX Spectrum y ZX81 | Se abre la otra parte, y el juego empieza de nuevo. Lo de antes queda en un hueco |
 
 En Spectrum las partes eran casi siempre programas aparte: la segunda se cargaba sola, muchas veces con una clave que daba la primera. Y su emulador no deja cambiar la cinta desde fuera. → [[D59 Cambiar de disco reabriendo el juego]]

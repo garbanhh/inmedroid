@@ -30,6 +30,9 @@ object Puente {
     /** Aprieta o suelta una tecla del ordenador que se imita. [code] es el número que le da Libretro, y [last] dice que acompaña a otras, como Shift, y se suelta la última. */
     @JvmStatic external fun key(code: Int, down: Boolean, last: Boolean)
 
+    /** El ratón de los ordenadores que lo llevaban, con la palanca derecha: los puntos por imagen que se mueve a tope. Con 0, no hay ratón. */
+    @JvmStatic external fun mouse(speed: Int)
+
     /** Si el emulador puede pedir que se corra mientras carga un disco o una cinta. Hay que decirlo antes de cargarlo. */
     @JvmStatic external fun rush(may: Boolean)
 

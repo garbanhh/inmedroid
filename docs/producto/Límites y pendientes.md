@@ -8,7 +8,7 @@ actualizada: 2026-12-26
 # Límites y pendientes
 
 ## Lo siguiente
-- **Más ordenadores.** Quedan seis: Atari ST, Atari 800, Amiga, X68000, MSX y Apple II. Lo primero, ver si sus BIOS están en el grupo: [[Consolas por añadir]]. Los cuatro primeros y el teclado están en la [[v0.29 Ordenadores con teclado]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
+- **Atari ST,** si se quiere. Es el que más compensa de los tres ordenadores que quedan: [[Consolas por añadir]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
 
 ## Sin probar en una consola de verdad
 En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede con todo:
@@ -28,10 +28,10 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Los botones de las consolas de la [[v0.22 Diez consolas más]] | Se ha jugado con todas en la virtual, con un mando simulado. Falta repasarlos en la real, y el joystick derecho en Atari 5200 y 7800 |
 | La velocidad de Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO, de la [[v0.26 Cinco consolas de disco]] | En la virtual, Saturn va lenta y las demás bien. En la real no se sabe, y Saturn y 3DO son las que más piden |
 | Los botones de esas cinco consolas | Se ha jugado con todas en la virtual, con un mando simulado |
-| Intellivision y Odyssey 2, de la [[v0.28 Diez rarezas]] | Falta su BIOS (`exec.bin` y `grom.bin`, y `o2rom.bin`), así que no se ha jugado a ningún juego. Se ha visto que el emulador arranca y que la app la pide |
 | La velocidad de Atari Jaguar | En la virtual va bien, pero pide el doble o el triple que Nintendo 64: [[Rendimiento]] |
-| Los botones de las diez consolas de la [[v0.28 Diez rarezas]] | Se ha jugado con ocho en la virtual, con un mando simulado: [[Mandos]] |
+| Los botones de las diez consolas de la [[v0.28 Diez rarezas]] | Se ha jugado con las diez en la virtual, con un mando simulado: [[Mandos]] |
 | Los cuatro ordenadores de la [[v0.29 Ordenadores con teclado]] | Se ha jugado con todos en la virtual, con un mando simulado. Falta ver en la real si el teclado se lee y se maneja cómodo, y si Commodore 64 carga tan deprisa |
+| MSX, Amiga y Sharp X68000, de la [[v0.30 MSX, Amiga y Sharp X68000]] | Se ha jugado con los tres en la virtual, con un mando simulado. Falta ver en la real si Amiga 1200 va sobrado, que es el que más pide ([[Rendimiento]]), y si el joystick derecho mueve cómodo el ratón |
 | Commodore 64 con más de dos jugadores | Necesita un juego hecho para el aparato de cuatro mandos |
 | La temperatura del procesador y el uso de la parte gráfica en el [[Panel de datos]] | La consola virtual no tiene esos sensores. En la real puede que Android no los deje leer: entonces no salen en la lista, y la temperatura es la de la batería |
 | «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
@@ -47,7 +47,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 ## Las BIOS
 - Probado con archivos inventados, que tienen el tamaño y las marcas de los de verdad. En la consola virtual se ha visto entera la de los discos de Famicom; de la de PlayStation 2, hasta que queda en su sitio. Falta abrir un juego de PlayStation 2 en la consola real.
 - Las de Atari Lynx, Atari 5200, NAOMI y Atomiswave son opcionales y se reconocen, pero no se ha abierto ningún juego con ellas puestas.
-- Las de Saturn, Mega-CD, PC Engine CD y Neo Geo CD se han probado con archivos de verdad y jugando.
+- Las de Saturn, Mega-CD, PC Engine CD, Neo Geo CD, Intellivision, Odyssey 2, MSX, Amiga y Sharp X68000 se han probado con archivos de verdad y jugando.
 - La de Master System se pone para las tres zonas si su nombre no dice de cuál es.
 
 ## Lo que no ve «Comprobar mi consola»
@@ -89,11 +89,17 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - **Uzebox no tiene carátulas.**
 
 ## Lo que no hacen los ordenadores
-- **Lo que un juego graba en su disco se pierde al salir,** en Amstrad y Commodore: los discos son una copia, porque la carpeta de juegos no se toca ([[D12 La carpeta de juegos solo se lee]]). Se guarda la partida entera, como en todas, y al volver sigue ahí. Se pierde si se empieza de nuevo. Lo mismo, con lo que se grabe en una cinta de Spectrum.
+- **Lo que un juego graba en su disco se pierde al salir,** en Amstrad, Commodore, MSX y X68000: los discos son una copia, porque la carpeta de juegos no se toca ([[D12 La carpeta de juegos solo se lee]]). Se guarda la partida entera, como en todas, y al volver sigue ahí. Se pierde si se empieza de nuevo. Lo mismo, con lo que se grabe en una cinta de Spectrum.
 - **En ZX Spectrum, pasar a otra parte empieza el juego de nuevo.** Lo de antes queda en un hueco: [[D65 Las partes de un juego, juntas]].
 - **Hay copias malas.** Son archivos de hace cuarenta años, sacados de cintas. Un juego de ZX81 del grupo de prueba se queda en blanco: suele haber otra versión.
 - **Algún juego espera una tecla suya.** R-Type de Amstrad no pasa de una pantalla de datos hasta que se pulsa una de las de arriba del teclado, y no lo dice.
 - **Una copia de Jetpac de 1983 solo empieza si se pulsa algo en los primeros cinco segundos.** Es la protección que llevaba el juego.
+- **En Amiga se guarda aparte** lo que un juego graba, en un disquete propio. El archivo se crea; falta verlo con un juego que grabe de verdad..
+- **Sharp X68000 puede cerrarse si se pulsa muchas veces BREAK mientras arranca,** en los seis primeros segundos. Es un fallo de su emulador, y solo pasa con esa tecla y en ese momento. El juego se abre otra vez.
+- **En X68000 no están** el mando de Cyberstick, los de seis botones de Capcom ni la música MIDI, que pide otros archivos.
+- **Los juegos de MSX en dos cintas** cargan solo la primera. Son 17 en el grupo de prueba.
+- **De Amiga CD32 solo se abren los preparados para disco duro** (`.lha`), que son los que hay. Las imágenes de CD, no.
+- **Un juego de Amiga con todas las palabras pegadas** puede salir así en la lista si son solo dos: separar «SimCity» sería peor. → [[Versiones de un juego]]
 - **Un teclado Bluetooth de verdad** no escribe en el ordenador: hace de botones, como en las demás consolas.
 
 ## Lo que no hacen las consolas de disco

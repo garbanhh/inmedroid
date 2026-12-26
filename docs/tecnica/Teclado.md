@@ -7,7 +7,7 @@ actualizada: 2026-12-26
 ---
 # Teclado
 
-Solo lo tienen los ordenadores: ZX Spectrum, ZX81, Amstrad CPC y Commodore 64. Por qué es así: [[D64 Un teclado debajo del juego]].
+Solo lo tienen los ordenadores: ZX Spectrum, ZX81, Amstrad CPC, Commodore 64, MSX, Amiga y Sharp X68000. Por qué es así: [[D64 Un teclado debajo del juego]].
 
 ## Los botones
 | Botón | Con el teclado abierto |
@@ -48,6 +48,11 @@ En la pestaña «Teclas» de los [[Ajustes de los emuladores]], o más fácil co
 
 ## Lo que se escribe solo
 Un juego de ZX81 en `.p` puede cargarse y quedarse quieto, esperando a que se escriba `RUN`. La app lo mira en el propio archivo (`unstarted`): si el programa no arrancaba solo, espera a que termine de cargar y lo escribe (`typing`, en `Loaded`). Al «Empezar de nuevo», también.
+
+En MSX se escribe igual la orden que carga cada cinta (`order`, en `Msx.kt`). Espera más, porque ese ordenador tarda más en encenderse (`pause`, en `Loaded`).
+
+## El ratón
+Muchos juegos de Amiga y X68000 se manejaban con él. Lo mueve el joystick derecho, y sus dos botones son L2 y R2: [[D68 El joystick derecho hace de ratón]].
 
 ## Añadir un ordenador
 Su `Keyboard` en `ALL`, con los números de tecla que espera **su** emulador, que no siempre son los de la letra que se ve: en VICE la tecla `+` es la del menos. Se saca de su código y se comprueba con un programa que enseñe qué tecla ha llegado.

@@ -24,6 +24,8 @@ actualizada: 2026-12-26
 | Los `.chd` antiguos se dan por malos en Neo Geo CD, PC Engine CD y 3DO | Al leerlos, les añade detrás una nota de 25 bytes con lo que mide cada sector, y hace que el principio apunte a ella. El archivo no se toca |
 | LibretroDroid solo sabe de mandos, y los ordenadores necesitan un teclado | Le cuenta al emulador qué teclas están apretadas, y se encarga de que duren lo bastante: [[Teclado]] |
 | Los discos y cintas de Commodore 64 tardan mucho en cargar, y el emulador pide ir deprisa de una forma que LibretroDroid no conoce | Mientras lo pide, hace todas las vueltas que caben entre dos imágenes, sin sonido |
+| Los juegos de ratón de X68000 no se pueden manejar: el emulador solo entiende un ratón, y LibretroDroid no lo tiene | Le cuenta cuánto se ha movido el joystick derecho y si están apretados L2 y R2 |
+| Al cambiar de disco en X68000, el juego se cerraba. El emulador entrega sus funciones de disco en una hoja que tira después, y LibretroDroid se queda apuntando a ella | Guarda su propia copia de la hoja |
 | Cuando un emulador falla, Android a veces cierra también Inmedroid | El proceso del juego termina él solo |
 
 ## Medir la velocidad

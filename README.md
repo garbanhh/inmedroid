@@ -28,9 +28,9 @@ Descarga el archivo `.apk` de la [última versión](https://github.com/garbanhh/
 
 NES, Game Boy, Game Boy Color, Game Boy Advance, Super Nintendo, Nintendo 64, GameCube y Wii, Nintendo DS, Nintendo 3DS, Virtual Boy, SG-1000, Master System, Mega Drive, Mega-CD, 32X, Game Gear, Saturn, Dreamcast, PlayStation, PlayStation 2, PSP, Atari 2600, 5200 y 7800, Atari Lynx, PC Engine y SuperGrafx, PC Engine CD, Neo Geo CD, Neo Geo Pocket, 3DO, WonderSwan, Arcade, NAOMI y Atomiswave, Atari Jaguar, Game & Watch, Pokémon Mini, ColecoVision, Intellivision, Odyssey 2, Channel F, Vectrex, Supervision y Uzebox.
 
-Y ordenadores: ZX Spectrum, ZX81, Amstrad CPC (con la consola GX4000) y Commodore 64.
+Y ordenadores: ZX Spectrum, ZX81, Amstrad CPC (con la consola GX4000), Commodore 64, MSX (los dos primeros modelos), Amiga (con la consola CD32) y Sharp X68000.
 
-Las más modernas necesitan una consola potente. PlayStation 2 solo funciona en consolas de 64 bits. PlayStation 2, Saturn, Mega-CD, PC Engine CD, Neo Geo CD, ColecoVision, Intellivision y Odyssey 2 piden la BIOS de la consola, que tienes que poner tú: hay un botón para eso.
+Las más modernas necesitan una consola potente. PlayStation 2 solo funciona en consolas de 64 bits. PlayStation 2, Saturn, Mega-CD, PC Engine CD, Neo Geo CD, ColecoVision, Intellivision, Odyssey 2 y Sharp X68000 piden la BIOS de la consola, que tienes que poner tú: hay un botón para eso. También los discos y cintas de MSX, y muchos juegos de Amiga.
 
 ## Tus juegos en Telegram
 
@@ -74,11 +74,14 @@ Las imágenes no llevan la licencia del código:
 - Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo las de Super Nintendo (SNES-Mod1-Console-Set), Dreamcast (Dreamcast-Console-Set), SG-1000 (Sega-SG-1000-Console-Set), Atari 7800 (Atari-7800-Console-Set), PC Engine CD (TurboDuo-Console-Set), 3DO (3DO-FZ1-Console-Set), Atari Jaguar (Atari-Jaguar-Console-Set), Odyssey 2 (Magnavox-Odyssey-2-Console-Set), Intellivision (Intellivision-Console-Set), Vectrex (Vectrex-Console-Set) y ZX81 (Sinclair-ZX81), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel, la de ColecoVision, OliverGalvin, y a las de NES, Nintendo 3DS, 32X y Supervision se les ha quitado el fondo.
 - Foto de Pokémon Mini: Sesu Prime, en Wikimedia Commons (Pokemon mini), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se ha reducido.
 - Fotos de ZX Spectrum y Amstrad CPC: Bill Bertram, en Wikimedia Commons (ZXSpectrum48k y Amstrad CPC464), con licencia [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5). Se han reducido y se les ha quitado el fondo.
+- Foto de Amiga: Bill Bertram, en Wikimedia Commons (Amiga500 system), con licencia [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5). Se ha reducido y se le ha quitado el fondo.
+- Foto de Sharp X68000: htomari, en Wikimedia Commons (Sharp X68000 XVI), con licencia [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0). Se ha reducido y se le ha quitado el fondo.
+- Foto de MSX: Doppelgangland y Ubcule, en Wikimedia Commons (Sony HitBit HB-10P). Es de dominio público.
 - La imagen de Uzebox es un dibujo propio.
 - Foto de NAOMI: Coentor, en Wikimedia Commons (Del Tilt al Byte - 13), con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Se ha recortado.
 - Logotipos de Nintendo, Sega, Sony, Atari, NEC, SNK y 3DO: Wikimedia Commons ([Nintendo](https://commons.wikimedia.org/wiki/File:Nintendo_red_logo.svg), [Sega](https://commons.wikimedia.org/wiki/File:SEGA_logo.svg), [Sony](https://commons.wikimedia.org/wiki/File:Sony_logo.svg), [Atari](https://commons.wikimedia.org/wiki/File:Atari_logo.svg), [NEC](https://commons.wikimedia.org/wiki/File:NEC_logo.svg), [SNK](https://commons.wikimedia.org/wiki/File:SNK_logo.svg), [3DO](https://commons.wikimedia.org/wiki/File:3DO_Logo.svg)), de dominio público. Son marcas registradas de sus dueños, que no tienen relación con este proyecto.
 - Ilustración de Arcade: publicdomainq, licencia CC0, sin su fondo.
 
-Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus, los de NAOMI y Atomiswave, de la de Flycast, y los nombres cortos de NES, Game Gear, SG-1000, SuperGrafx, ColecoVision y Channel F, de las de FinalBurn Neo.
+Las carátulas vienen del archivo de [Libretro](https://github.com/libretro-thumbnails) y pertenecen a los dueños de cada juego. Los nombres de los juegos de Arcade salen de las listas de FinalBurn Neo y MAME 2003-Plus, los de NAOMI y Atomiswave, de la de Flycast, y los nombres cortos de NES, Game Gear, SG-1000, SuperGrafx, ColecoVision, Channel F y MSX, de las de FinalBurn Neo.
 
 Inmedroid no tiene relación con los fabricantes de las consolas ni con los autores de los emuladores. Usa la API de Telegram, pero no es una app oficial de Telegram.

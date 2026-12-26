@@ -232,6 +232,36 @@ Con 139.873 archivos en la nube salen en las listas 106.713. En la 0.28 eran 63.
 
 Estos números no se pueden comparar con los de la 0.28 de arriba: aquel día la consola virtual iba más lenta.
 
+## Con MSX, Amiga y X68000 (v0.30)
+De los mismos 139.873 archivos salen ahora en las listas 116.719. Consola virtual, el mismo día, cada versión instalada igual y una detrás de otra. Es lo de en medio de siete u ocho veces:
+
+| | 0.29 | 0.30 |
+|---|---|---|
+| Hasta que sale la pantalla | 386 ms | 402 ms |
+| Juegos de la consola a la vista | 350 ms | 391 ms |
+| Los de la nube a la vista | 827 ms | 882 ms |
+| Memoria, a los pocos segundos | 104–108 MB | 95–99 MB |
+
+- **Se abre casi igual:** cuatro centésimas más hasta ver los juegos, y seis los de la nube. La lista ha crecido un 9 %.
+- Con la 0.30 instalada sin su lista de preparar salía un 20 % más lenta. No era la versión: hay que comparar las dos instaladas del mismo modo. → [[D27 Preparar la app al instalarla]]
+- Los números son más altos que los de la 0.29 de arriba porque ese día la consola virtual iba más cansada. Solo valen entre sí.
+
+### Lo que pide cada emulador
+Procesador que gasta el juego entero durante diez segundos, en la consola virtual. 100 % es un núcleo de los cuatro que tiene:
+
+| Juego | Procesador | Memoria |
+|---|---|---|
+| MSX, Zanac | 11 % | 52 MB |
+| Atari Jaguar, Iron Soldier (la presentación) | 16 % | 61 MB |
+| Super Nintendo, Gradius III | 31 % | 65 MB |
+| Sharp X68000, Street Fighter II | 32 % | 67 MB |
+| Amiga, Agony | 41 % | 101 MB |
+| Nintendo 64, Doom 64 | 49 % | 164 MB |
+| Amiga 1200, Alien Breed 2 | 62 % | 117 MB |
+
+- **El Amiga 1200 es el que más pide,** algo más que Nintendo 64. En la consola real está por ver. Si va justo, en la pestaña «Velocidad» está «Dibujar: al momento».
+- **Se probó también `puae2021`,** la versión anterior del mismo emulador, que tiene fama de más ligera: 33 % en Agony y 64 % en Alien Breed 2. No compensa quedarse con uno sin actualizar.
+
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime
     adb shell dumpsys gfxinfo app.cartucho reset             # antes de moverse

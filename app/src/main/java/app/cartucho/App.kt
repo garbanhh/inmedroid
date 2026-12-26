@@ -36,7 +36,7 @@ internal const val ROLL_MS = 1050
 
 
 /** Cómo se ponen los títulos de la lista guardada. Al cambiarlo, la siguiente versión los vuelve a poner. */
-private const val LIST = 5
+private const val LIST = 6
 
 /**
  * Estado del launcher. Cada pantalla se describe como filas de elementos ([rows]);

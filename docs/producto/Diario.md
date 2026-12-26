@@ -16,6 +16,12 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Otra vez el mando: Amstrad y Commodore abrían y no le hacían caso. → [[Problemas y soluciones]]
 - Medido con la lista más grande hasta ahora: abre igual de rápido. → [[Rendimiento]]
 - Publicada la 0.29 y comprobada la actualización desde la 0.28.
+- De los seis ordenadores que quedaban, se hacen los tres que más compensan: MSX, Amiga y Sharp X68000. Es la [[v0.30 MSX, Amiga y Sharp X68000]].
+- Los archivos que ofrece Libretro para MSX llevan mezcladas las BIOS de los fabricantes. No se bajan: se usa C-BIOS, que es libre. → [[D66 MSX con una BIOS libre]]
+- El joystick derecho mueve el ratón. → [[D68 El joystick derecho hace de ratón]]
+- Street Fighter II de X68000 se quedaba pidiendo el disco 3. Quería dos discos puestos a la vez. → [[D67 Las dos disqueteras a la vista]]
+- Al buscar, «Nintendo DS» y no «DS», y así todas. Se pidió al ver el buscador.
+- Jugados por fin Intellivision y Odyssey 2, con su BIOS.
 
 ## 25 de diciembre de 2026
 - El proyecto tiene un solo autor. Todos los cambios llevaban una línea de coautor, así que se ha rehecho el historial sin ella: los mismos archivos, fechas y versiones publicadas, pero cada cambio tiene otro número. Los que citan las notas ya son los nuevos.

@@ -40,7 +40,7 @@ internal class Head(val at: Long, val device: String, val version: String, val i
 }
 
 /** Lo que los emuladores vuelven a hacer solos: no hay que llevárselo. */
-private val AGAIN = setOf("cache", "caches", "shaders", "shader_cache", "logs", "log", "dump", "screenshots", "textures", "resourcepacks", "flash0", "ipl")
+private val AGAIN = setOf("cache", "caches", "shaders", "shader_cache", "logs", "log", "dump", "screenshots", "textures", "resourcepacks", "flash0", "ipl", "whdload")
 /** Partidas que algunos emuladores dejan entre los archivos del sistema: la memoria de Dreamcast y las tarjetas de PlayStation 2. */
 private val CARD = Regex("""dc/(vmu_save_.*|.*nvmem.*)|(.*/)?memcards/.+|.*\.(ps2|mcd|mcr|srm|sav|eep)""", RegexOption.IGNORE_CASE)
 

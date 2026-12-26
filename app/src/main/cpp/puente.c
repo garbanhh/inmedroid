@@ -23,6 +23,7 @@
 #include <jni.h>
 #include <link.h>
 #include <malloc.h>
+#include <math.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdatomic.h>
@@ -234,7 +235,31 @@ static void type(void) {
         if (core.typed) core.typed(keys.down[k], k, k < 127 ? k : 0, 0);
     }
 }
-static int16_t my_input(unsigned port, unsigned device, unsigned index, unsigned id) { return (device & 0xff) == KEYBOARD ? id < KEYS && keys.down[id] : core.input(port, device, index, id); }
+
+// ---- Ratón ----
+
+// Para los ordenadores que lo llevaban y cuyo emulador solo entiende uno de verdad: lo mueve la palanca derecha, y sus botones son L2 y R2.
+#define MOUSE 2
+#define ANALOG 5
+#define SLACK .12f // Lo que se puede mover la palanca sin que cuente: ninguna vuelve al centro del todo.
+static struct { atomic_int speed; float rest[2]; } mouse;
+
+// Los puntos que se mueve en esta imagen. Al principio va despacio, para poder afinar; lo que no llega a un punto se guarda para la siguiente.
+static int16_t my_mouse(unsigned id) {
+    if (id > 3) return 0;
+    if (id > 1) return core.input(0, JOYPAD, 0, id == 2 ? 12 : 13) != 0;
+    const float v = (float) core.input(0, ANALOG, 1, id) / 32768.f, far = fabsf(v);
+    if (far < SLACK) { mouse.rest[id] = 0; return 0; }
+    const float t = (far - SLACK) / (1 - SLACK), go = mouse.rest[id] + copysignf(t * (.25f + .75f * t), v) * (float) atomic_load(&mouse.speed);
+    const int whole = (int) go; mouse.rest[id] = go - (float) whole; return (int16_t) whole;
+}
+
+static int16_t my_input(unsigned port, unsigned device, unsigned index, unsigned id) {
+    const unsigned d = device & 0xff;
+    if (d == KEYBOARD) return id < KEYS && keys.down[id];
+    if (d == MOUSE && !port && atomic_load(&mouse.speed)) return my_mouse(id);
+    return core.input(port, device, index, id);
+}
 static void my_set_input(Input i) { core.input = i; core.set_input(my_input); }
 
 // ---- Cargas ----
@@ -252,8 +277,9 @@ static bool my_env(unsigned cmd, void *data) {
     if (hasty && cmd == SET_RUSH) { if (data) rush.on = ((const Rush *) data)->on; return true; } // Sin datos, solo pregunta si se puede.
     if (hasty && cmd == GET_RUSH && data) { *(bool *) data = rush.on; return true; }
     if (cmd == SET_KEYBOARD && data) core.typed = *(const Typed *) data;
-    // Dolphin solo ofrece cambiar de disco de la forma moderna, que LibretroDroid no conoce. Empieza por lo mismo que la antigua.
-    if (cmd == SET_DISKS_EXT && data) return core.env(SET_DISKS, data);
+    // Dolphin solo ofrece cambiar de disco de la forma moderna, que LibretroDroid no conoce. Empieza por lo mismo que la antigua, siete funciones.
+    // Se le da una copia: LibretroDroid se queda con la dirección, y la de blueMSX deja de valer en cuanto acaba de decirlo.
+    if ((cmd == SET_DISKS || cmd == SET_DISKS_EXT) && data) { static void *disks[7]; memcpy(disks, data, sizeof disks); return core.env(SET_DISKS, disks); }
     if ((cmd != SET_AV_INFO && cmd != SET_GEOMETRY) || !data) return core.env(cmd, data);
     AvInfo i = {0}; i.g = *(const Geometry *) data;
     if (cmd == SET_AV_INFO) { i = *(const AvInfo *) data; if (i.t.fps > 1) core.now = i.t.fps; if (i.t.rate > 1) core.rate = i.t.rate; }
@@ -540,6 +566,8 @@ JNIEXPORT jfloatArray JNICALL Java_app_cartucho_Puente_times(JNIEnv *env, jclass
 
 // Aprieta o suelta una tecla. [last]: acompaña a otras, y se suelta la última.
 JNIEXPORT void JNICALL Java_app_cartucho_Puente_rush(JNIEnv *env, jclass c, jboolean may) { (void) env; (void) c; hasty = may; }
+
+JNIEXPORT void JNICALL Java_app_cartucho_Puente_mouse(JNIEnv *env, jclass c, jint speed) { (void) env; (void) c; atomic_store(&mouse.speed, speed); }
 
 JNIEXPORT void JNICALL Java_app_cartucho_Puente_key(JNIEnv *env, jclass c, jint k, jboolean down, jboolean last) {
     (void) env; (void) c; if (k < 1 || k >= KEYS) return;

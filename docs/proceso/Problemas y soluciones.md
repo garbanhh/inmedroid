@@ -18,6 +18,12 @@ Antes de investigar algo raro, mira si está aquí.
 | PC Engine abría y no hacía caso a ningún botón | Su emulador empieza con el mando desenchufado | Se le enchufa al empezar, como a GameCube (`plug`) |
 | Amstrad CPC y Commodore 64 abrían el juego y no hacían caso a ningún botón | Lo mismo: sus emuladores empiezan sin mando. Y no se notaba, porque el teclado sí iba | Se les enchufan dos (`padType`) |
 | Los discos de Commodore 64 tardaban mucho en cargar, también con la carga rápida puesta | El emulador pide a la app que corra, y LibretroDroid no lo entiende | Corre el [[Puente]] |
+| MSX, Amiga y Sharp X68000, igual que Amstrad: abrían y no hacían caso al mando | También empiezan sin ninguno | Se les enchufan dos (`padType`) |
+| Al cambiar de disco en X68000, el juego se cerraba | El emulador entrega sus funciones de disco en una hoja que está en la pila y se borra al terminar. LibretroDroid guarda la dirección, no la hoja | El [[Puente]] guarda una copia (`SET_DISKS`) |
+| Street Fighter II de X68000 pedía el disco 3 una y otra vez | Quiere el 3 en la primera disquetera y el 2 en la segunda, a la vez | [[D67 Las dos disqueteras a la vista]] |
+| Con cada juego de Amiga se perdían varios megas | El emulador deja un disquete en blanco de 2 MB por cada disco | Los que siguen en blanco se quitan (`sweepDisks`) |
+| Una Kickstart de Amiga puesta y el emulador decía que no estaba | En algunas colecciones hay archivos minúsculos que se llaman igual | Tienen que medir lo que miden (`weighs`) |
+| La consola virtual se queda parada de 2 a 6 segundos, y a veces Android dice que la app no responde | Es la gráfica simulada: se paran a la vez todas las apps y la barra de estado. Se ve en `logcat`, en los «Skipped frames» de otros procesos | No es la app. Repetir. Si va el doble de lenta, apagar la consola virtual y encenderla |
 | Un juego de ZX81 cargaba y se quedaba quieto | El programa no arranca solo: hay que escribir `RUN` | Se mira en el archivo y lo escribe la app. Espera 150 imágenes: antes, el ordenador aún está cargando y se pierde |
 | Al escribir deprisa faltaban letras | Estos ordenadores miran el teclado pocas veces por segundo | Cada toque dura al menos 4 imágenes, y esperan en cola: [[Teclado]] |
 | Jetpac de Spectrum se quedaba en la primera pantalla | Una protección de 1983: si nadie toca nada en cinco segundos, no sigue | No es un fallo. Pulsar algo al empezar |

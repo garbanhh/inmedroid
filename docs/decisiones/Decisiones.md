@@ -28,6 +28,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D62 Las que solo tienen una, juntas en Otras]]
 - [[D63 Los ordenadores en su propia marca]]
 - [[D64 Un teclado debajo del juego]]
+- [[D67 Las dos disqueteras a la vista]]
 
 ## Emuladores
 - [[D07 Emuladores dentro de la app]]
@@ -45,6 +46,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D47 Satellaview con su BIOS y un solo nombre]]
 - [[D59 Cambiar de disco reabriendo el juego]]
 - [[D60 La memoria de Saturn siempre con sitio]]
+- [[D66 MSX con una BIOS libre]]
+- [[D68 El joystick derecho hace de ratón]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]

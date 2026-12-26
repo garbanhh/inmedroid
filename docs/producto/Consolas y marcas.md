@@ -1,7 +1,7 @@
 ---
 tipo: producto
 tags: [producto, emuladores]
-resumen: "Las 47 consolas y ordenadores, su emulador, por qué ese y qué archivos abre"
+resumen: "Las 50 consolas y ordenadores, su emulador, por qué ese y qué archivos abre"
 creada: 2026-12-23
 actualizada: 2026-12-26
 ---
@@ -48,6 +48,9 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Ordenadores | ZX Spectrum | Fuse | El de siempre. Imita todos los modelos y carga las cintas al momento |
 | Ordenadores | Commodore 64 | VICE | El más fiel, y el que abre más clases de archivo. Se usa su versión rápida (`x64`), no la exacta (`x64sc`), que gasta mucho más |
 | Ordenadores | Amstrad CPC y GX4000 | Caprice32 | Arranca los discos solo, y abre también los cartuchos |
+| Ordenadores | MSX y MSX2 | blueMSX | Abre cartuchos, discos y cintas de todos los modelos, y se le puede dar una BIOS libre |
+| Ordenadores | Amiga y CD32 | PUAE | El de referencia. Abre disquetes y juegos de disco duro, y elige solo el modelo. Pide la BIOS en muchos |
+| Ordenadores | Sharp X68000 | px68k | El único para Libretro. Pide la BIOS |
 | Otras | Channel F | FreeChaF | Arranca sin BIOS, y tiene los gestos de su mando uno a uno |
 | Otras | Odyssey 2 | O2EM | El único para Libretro, con su teclado en pantalla. Pide la BIOS |
 | Otras | Intellivision | FreeIntv | Hecho para Libretro, y enseña en pantalla los números del mando. Pide la BIOS |
@@ -74,7 +77,7 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 
 **Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón. Y en la [[v0.26 Cinco consolas de disco]], Saturn se jugaba bien y se cerraba al guardar. En la [[v0.28 Diez rarezas]], Game & Watch ofrecía guardar y no guardaba nada. En la [[v0.29 Ordenadores con teclado]], Amstrad y Commodore no hacían caso al mando. Así que en cada una: jugar, guardar, salir y volver a abrir.
 
-El menú se pensó para unas 30 consolas y con 47 sigue igual, porque van por marcas. La que más tiene es Nintendo, con 12. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
+El menú se pensó para unas 30 consolas y con 50 sigue igual, porque van por marcas. La que más tiene es Nintendo, con 12. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
 
 ## Extensiones propias y compartidas
 `own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.
@@ -90,7 +93,13 @@ Muchos de ColecoVision vienen con un archivo por cada chip que llevaba el cartuc
 - **Amstrad CPC:** `.dsk`, `.cdt`, `.sna`, `.tap` y los cartuchos `.cpr`, que se abren con el modelo 6128+.
 - **Commodore 64:** `.d64`, `.g64`, `.d71`, `.d81`, `.x64`, `.nib`, `.t64`, `.tap`, `.prg`, `.p00` y `.crt`.
 
-En Amstrad y Commodore, los discos del juego que haya en el `.zip` o sueltos se pasan todos en una lista (`images`, en `Loader`). → [[D65 Las partes de un juego, juntas]]
+- **MSX:** `.rom`, `.mx1`, `.mx2`, `.dsk` y `.cas`. Los cartuchos van sin BIOS: [[D66 MSX con una BIOS libre]].
+- **Amiga:** `.adf`, `.adz`, `.dms`, `.ipf` y `.fdi` en disquete; `.hdf`, `.hdz` y `.lha` en disco duro, y también las carpetas de WHDLoad metidas en un `.zip`. Con «AGA» en el nombre se abre un Amiga 1200.
+- **Sharp X68000:** `.dim`, `.xdf`, `.hdm`, `.2hd`, `.88d`, `.d88`, `.dup` e `.img`.
+
+Valen también las listas `.m3u`, aunque sus discos estén en otra carpeta.
+
+En Amstrad, Commodore, MSX, Amiga y X68000, los discos del juego que haya en el `.zip` o sueltos se pasan todos en una lista (`images`, en `Loader`). → [[D65 Las partes de un juego, juntas]]
 
 ## Los juegos en CD
 Saturn, Mega-CD, PC Engine CD, Neo Geo CD y 3DO abren `.chd` y `.cue` con sus `.bin`. Saturn, Mega-CD y 3DO, también `.iso`. Todas menos Neo Geo CD, listas `.m3u`. No valen `.ccd` ni `.mds`.

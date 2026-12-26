@@ -139,12 +139,14 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
 @Composable internal fun BoardTabs(b: Board, m: Modifier = Modifier) = Steady { BoxWithConstraints(m.fillMaxWidth()) {
     val l = LocalLook.current; val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     // En las pantallas estrechas la letra encoge lo justo para que quepan todas.
-    val fit = (maxWidth.value / ((if (b.tabs.size > 6) 505 else if (b.tabs.size > 5) 450 else 385) * scale)).coerceIn(.7f, 1.15f)
+    // Con ocho, que son las de Amiga y X68000, van además más juntas: si no, la letra quedaría demasiado pequeña.
+    val n = b.tabs.size; val gap = if (n > 7) 5 else 8
+    val fit = (maxWidth.value / ((if (n > 7) 530 else if (n > 6) 505 else if (n > 5) 450 else 385) * scale)).coerceIn(.6f, 1.15f)
     Row(Modifier.fillMaxWidth(), if (maxWidth > 560.dp) Arrangement.spacedBy(6.dp) else Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        @Composable fun cap(t: String, d: Int) = T(t, Modifier.clip(RoundedCornerShape(8.dp)).background(l.card).press { b.turn(d) }.padding((6 * fit).dp, 3.dp), 12.sp * fit, FontWeight.Bold, l.mut)
+        @Composable fun cap(t: String, d: Int) = T(t, Modifier.clip(RoundedCornerShape(8.dp)).background(l.card).press { b.turn(d) }.padding(((gap - 2) * fit).dp, 3.dp), 12.sp * fit, FontWeight.Bold, l.mut)
         cap("L1", -1)
         b.tabs.forEach { t -> val on = t == b.tab
-            T(t.title, Modifier.clip(RoundedCornerShape(9.dp)).background(if (on) l.fg else Color.Transparent).press { b.show(t) }.padding((8 * fit).dp, 3.dp), 14.sp * fit, FontWeight.Bold, if (on) l.bg else l.mut)
+            T(t.title, Modifier.clip(RoundedCornerShape(9.dp)).background(if (on) l.fg else Color.Transparent).press { b.show(t) }.padding((gap * fit).dp, 3.dp), 14.sp * fit, FontWeight.Bold, if (on) l.bg else l.mut)
         }
         cap("R1", 1)
     }

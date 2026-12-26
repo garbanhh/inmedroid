@@ -40,7 +40,7 @@ Dentro de un juego los botones son del juego: ver [[Partida]]. En los ordenadore
   - **Copia de seguridad.** Guardar, y recuperar una de las que hay. «Buscar otra» abre una que esté en otro sitio. → [[D49 La copia de seguridad en la tarjeta]]
   - **Espacio ocupado.** Qué ocupa cada cosa, y quitar lo que se puede recuperar. → [[D51 Solo se quita lo que se puede recuperar]]
 - **Ajustes de un emulador.** En Consolas, con X sobre la consola; o en Ajustes → Juegos → Emuladores, con Y o con su botón «Ajustes». Ahí está también «Instalar BIOS»: [[D36 Instalar la BIOS con un botón]]. Pestañas que se cambian con L1 y R1, las mismas que jugando. → [[Ajustes de los emuladores]]
-- **Buscar.** Un teclado en pantalla, siempre entero, y los resultados al lado, de todas las consolas a la vez. No hace falta escribir el nombre exacto: [[D39 Se busca por palabras]].
+- **Buscar.** Un teclado en pantalla, siempre entero, y los resultados al lado, de todas las consolas a la vez. No hace falta escribir el nombre exacto: [[D39 Se busca por palabras]]. Debajo de cada juego sale su consola con el nombre entero: «Nintendo DS» y no «DS», «Game Boy Advance» y no «GBA». Los nombres cortos se quedan solo donde no caben, en las etiquetas de las fotos.
 
 ## Qué juegos se ven
 Dos botones del panel rápido, que también están en Ajustes:

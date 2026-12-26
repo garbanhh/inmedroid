@@ -17,7 +17,11 @@ class Loaded(val path: String? = null, val files: List<VirtualFile> = emptyList(
     /** Archivo con la memoria del aparato, si este juego la comparte con otros. */
     val common: String? = null,
     /** Lo que hay que teclear para que arranque, en los ordenadores antiguos. */
-    val typing: List<Int> = emptyList())
+    val typing: List<Int> = emptyList(),
+    /** Cuántas imágenes hay que esperar antes de teclearlo. Lo de fábrica es lo que tarda el ZX81 en cargar un juego. */
+    val pause: Int = 150,
+    /** Algo que conviene saber antes de jugar: se dice al abrirlo. */
+    val warn: String = "")
 
 /** Archivos que nombra un índice de disco (.cue, .gdi o .m3u). */
 internal fun sheetFiles(name: String, text: String): List<String> = when (name.substringAfterLast('.').lowercase()) {
@@ -48,12 +52,41 @@ internal val SEGA_BOARDS = setOf("naomi", "naomi2", "naomigd", "awbios", "segasp
 /** Las BIOS de Neo Geo CD, con los nombres que les da MAME. Las demás empiezan por «neocd». */
 private val NEO_CD = setOf("neocd.zip", "neocdz.zip", "neocd.bin", "front-sp1.bin", "top-sp1.bin", "uni-bioscd.rom")
 
+/** Las de Amiga, cada una de un modelo. */
+internal val KICKS = listOf("kick33180.A500", "kick34005.A500", "kick37175.A500", "kick37350.A600", "kick40063.A600", "kick39106.A1200", "kick40068.A1200", "kick39106.A4000", "kick40068.A4000", "kick34005.CDTV", "kick40060.CD32", "kick40060.CD32.ext")
+/** Los juegos de Amiga que venían en un disco duro o se han pasado a uno. */
+private val HARD = setOf("lha", "hdf", "hdz", "slave")
+/**
+ * El archivo con el que arranca un juego de Amiga preparado para disco duro con WHDLoad, que es una carpeta entera: el de más afuera y, si hay
+ * varios, el que se llama como el juego. Null si ahí no hay ninguno.
+ */
+internal fun slaveOf(names: List<String>, game: String): String? {
+    fun plain(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+    val g = plain(game)
+    return names.filter { it.endsWith(".slave", true) }.minWithOrNull(compareBy({ n -> n.count { it == '/' } }, { n -> if (plain(baseName(n).substringBeforeLast('.')).let { it.isNotEmpty() && (g.startsWith(it) || it.startsWith(g)) }) 0 else 1 }, { it.length }, { it }))
+}
+/**
+ * PUAE deja al lado de las partidas un disquete en blanco de 2 MB por cada uno que se mete, para apuntar ahí lo que grabe el juego. Casi ninguno
+ * graba: estos se quitan, y el emulador los vuelve a hacer cuando los necesita. Tras la cabecera van las pistas, a cero si no se ha grabado nada.
+ */
+internal fun sweepDisks(dir: File) = dir.listFiles().orEmpty().filter { it.name.endsWith("_save.adf") && blankDisk(it) }.forEach { it.delete() }
+internal fun blankDisk(f: File): Boolean = runCatching { f.inputStream().buffered(1 shl 16).use { i ->
+    val h = ByteArray(12); if (i.read(h) != 12 || String(h, 0, 8, Charsets.US_ASCII) != "UAE-1ADF") return false
+    repeat((h[10].toInt() and 255 shl 8) + (h[11].toInt() and 255)) { val t = ByteArray(12); if (i.read(t) != 12 || (8..11).any { n -> t[n] != 0.toByte() }) return false }
+    val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; for (x in 0 until n) if (b[x] != 0.toByte()) return false }
+    true
+} }.getOrDefault(false)
+
 /** Las de Odyssey 2: la suya y las de las otras tres versiones de la máquina. */
 internal val O2_BIOS = listOf("o2rom.bin", "c52.bin", "g7400.bin", "jopac.bin")
 
 /** Los discos que estos emuladores cambian sin salir del juego. Las cintas y los cartuchos no: se abren solos. */
-private val SWAPS = mapOf("cpc" to setOf("dsk"), "c64" to setOf("d64", "g64", "d71", "d81", "x64", "nib"))
+private val SWAPS = mapOf("cpc" to setOf("dsk"), "c64" to setOf("d64", "g64", "d71", "d81", "x64", "nib"), "msx" to setOf("dsk"),
+    "amiga" to setOf("adf", "adz", "dms", "ipf", "fdi"), "x68k" to setOf("dim", "xdf", "2hd", "hdm", "88d", "d88", "dup", "img"))
 
+/** Los juegos de Amiga que piden el modelo grande. */
+private val AGA = Regex("""(?<![A-Za-z])AGA(?![A-Za-z])""")
+private val DIGITS = Regex("""\d+""")
 private val CHIP = Regex("""chip(\d+)"""); private val LAST = Regex("""(\d+)$""")
 /**
  * Un cartucho repartido en trozos, uno por cada chip que llevaba dentro: «rockbolt.1» y «rockbolt.2».
@@ -131,6 +164,10 @@ internal fun biosFor(console: String, file: String): String? {
         "o2" -> n.takeIf { it in O2_BIOS }
         "chf" -> n.takeIf { it == "sl31253.bin" || it == "sl90025.bin" || it == "sl31254.bin" }
         "mini" -> n.takeIf { it == "bios.min" }
+        "x68k" -> n.takeIf { it == "iplrom.dat" || it == "cgrom.dat" }?.let { "keropi/$it" }
+        // PUAE distingue las mayúsculas.
+        "amiga" -> KICKS.find { it.equals(n, true) }
+        "msx" -> Msx.ROMS.find { it.equals(n, true) }?.let { "msx/$it" }
         else -> null
     }
 }
@@ -143,6 +180,7 @@ class Loader(private val ctx: Context, private val console: Console, private val
 
     fun load(): Loaded {
         bios()
+        if (console.id == "amiga") sweepDisks(File(ctx.filesDir, "saves/amiga"))
         if (console.id == "sat") runCatching { SaturnMemory.ready(File(ctx.filesDir, "saves/sat/yabasanshiro/backup.bin")) }.onFailure { android.util.Log.w("Cartucho", "memoria de Saturn", it) }
         val ext = name.substringAfterLast('.').lowercase()
         if (console.id == "arcade") {
@@ -154,6 +192,7 @@ class Loader(private val ctx: Context, private val console: Console, private val
         KITS[console.id]?.let(::kit)
         if (lacksBios(PlayActivity.system(ctx), console.id))
             throw NoBios("${console.name} necesita la BIOS de tu consola: ${BIOS.getValue(console.id).file}. Se coloca sola en su sitio, y solo hay que hacerlo una vez.")
+        if (console.id == "amiga" && ext == "zip" && discs.size < 2) installed()?.let { return ready(it) }
         if (console.id in SWAPS) images()?.let { return it }
         if (ext == "zip") return ready(unzip())
         if (ext == "7z") return ready(un7z())
@@ -184,14 +223,20 @@ class Loader(private val ctx: Context, private val console: Console, private val
     /** Un juego de cartucho ya copiado: se le pone la terminación que entiende el núcleo y se mira si pide algo especial. */
     private fun ready(f: File): Loaded {
         val x = extensionFor(console.id, f.name, labelOf(f.name, console.id) + labelOf(name, console.id))
-        val g = if (x == null) f else File(dir, f.name.substringBeforeLast('.') + ".$x").also { if (!f.renameTo(it)) throw Problem("No se puede preparar el juego") }
+        // PUAE guarda lo que se graba en el disquete con el nombre del archivo: dentro de los .zip, muchos se llaman igual.
+        val g = if (console.id == "amiga" && f.extension.lowercase().let { it != "m3u" && it != "slave" }) File(dir, called.substringBeforeLast('.') + "." + f.extension).also { if (f != it && !f.renameTo(it)) throw Problem("No se puede preparar el juego") } else if (x == null) f else File(dir, f.name.substringBeforeLast('.') + ".$x").also { if (!f.renameTo(it)) throw Problem("No se puede preparar el juego") }
         if (console.id == "snes" && g.length() <= 1 shl 20 && satellite(g.readBytes())) { town(); return Loaded(g.path, common = "Satellaview.comun") }
-        return Loaded(g.path, options = when (console.id) {
+        if (console.id == "msx") return Msx.load(g, name, PlayActivity.system(ctx))
+        // Sin la BIOS, el emulador pone una libre: con ella van algunos juegos de disquete, y ninguno de los de disco duro.
+        val aga = AGA.containsMatchIn(name); val kick = console.id != "amiga" || biosFiles(PlayActivity.system(ctx), "amiga").any { it.name.endsWith(if (aga || g.extension.lowercase() in HARD) ".A1200" else ".A500") }
+        if (!kick && g.extension.lowercase() in HARD) throw NoBios("Los juegos de disco duro y de CD32 de Amiga necesitan la BIOS del ordenador: el archivo «kick40068.A1200». Se coloca sola en su sitio, y solo hay que hacerlo una vez.")
+        return Loaded(g.path, warn = if (kick) "" else "Sin la BIOS del Amiga este juego puede no arrancar. Se pone en Consolas, en los ajustes del emulador", options = when (console.id) {
             "ws" -> if (standing(g.readBytes())) mapOf("wswan_rotate_display" to "portrait") else emptyMap()
             // Los cartuchos son de los últimos modelos: la consola GX4000 y los ordenadores que salieron con ella.
             "cpc" -> if (g.name.endsWith(".cpr", true)) mapOf("cap32_model" to "6128+") else emptyMap()
             // El emulador pide una en concreto: se le dice cuál hay.
             "o2" -> O2_BIOS.firstOrNull { File(PlayActivity.system(ctx), it).exists() }?.let { mapOf("o2em_bios" to it) }.orEmpty()
+            "amiga" -> if (aga) mapOf("puae_model" to "A1200") else emptyMap()
             else -> emptyMap()
         }, typing = if (console.id == "zx81" && g.name.endsWith(".p", true) && unstarted(g.readBytes())) RUN else emptyList())
     }
@@ -258,16 +303,33 @@ class Loader(private val ctx: Context, private val console: Console, private val
         if (e == null) none() else write(z, File(dir, e.name.substringAfterLast('/')), e.size)
     }
 
-    /** Amstrad y Commodore 64: todos los discos del juego, también los que vengan juntos en un .zip, y una lista con ellos para poder cambiarlos. Nada, si solo hay uno. */
+    /** Amiga: un juego de WHDLoad que viene como carpeta dentro de un .zip. Se saca entera y se devuelve el archivo con el que arranca. Nada, si no es uno de estos. */
+    private fun installed(): File? {
+        // Los nombres no siempre van en UTF-8. Leídos letra a letra, ninguno falla.
+        fun <T> each(use: (ZipInputStream, Sequence<java.util.zip.ZipEntry>) -> T) = ZipInputStream(open(uri).buffered(), Charsets.ISO_8859_1).use { z -> use(z, generateSequence { z.nextEntry }.filter { !it.isDirectory }) }
+        val s = slaveOf(each { _, l -> l.map { it.name.replace('\\', '/') }.toList() }, called.substringBeforeLast('.')) ?: return null
+        // El nombre del archivo queda en la ruta: por él sabe el emulador si es de un modelo concreto, «AGA» o «CD32».
+        val home = File(dir, called.substringBeforeLast('.')); val total = size(uri)
+        each { z, l -> l.forEach { e -> val p = e.name.replace('\\', '/').split('/').filter { it.isNotEmpty() && it != "." }; if (p.isNotEmpty() && ".." !in p) write(z, File(home, p.joinToString("/")).apply { parentFile!!.mkdirs() }, if (e.size < 0) total else e.size) } }
+        return File(home, s)
+    }
+
+    /** Los ordenadores: todos los discos del juego, también los que vengan juntos en un .zip o los que diga una lista, y otra lista con ellos para poder cambiarlos. Nada, si solo hay uno. */
     private fun images(): Loaded? {
         val kinds = SWAPS.getValue(console.id); val out = ArrayList<String>()
-        fun keep(n: String, i: InputStream, total: Long) { val x = n.substringAfterLast('.').lowercase(); if (x in kinds) { val f = "${out.size + 1}.$x"; write(i, File(dir, f), total); out += f } }
-        for ((n, u) in discs.ifEmpty { listOf(name to uri) }) {
-            if (!n.endsWith(".zip", true)) { if (discs.isEmpty()) return null; open(u).use { keep(n, it, size(u)) }; continue }
-            ZipInputStream(open(u).buffered()).use { z -> generateSequence { z.nextEntry }.filter { !it.isDirectory }.forEach { keep(it.name, z, it.size) } }
+        fun keep(n: String, i: InputStream, total: Long) { val x = n.substringAfterLast('.').lowercase(); if (x in kinds) { val f = (if (console.id == "amiga") called.substringBeforeLast('.') + " " else "") + "${out.size + 1}.$x"; write(i, File(dir, f), total); out += f } }
+        val near by lazy { Library.Near(cr, uri) }
+        val all = if (!name.endsWith(".m3u", true)) discs else sheetFiles(name, open(uri).bufferedReader().use { it.readText() }).map { x -> baseName(x) to (near.find(near.start, x)?.first ?: throw Problem("Falta el archivo «${baseName(x)}», que hace falta para «$name».")) }
+        for ((n, u) in all.ifEmpty { listOf(name to uri) }) {
+            if (!n.endsWith(".zip", true)) { if (all.isEmpty()) return null; open(u).use { keep(n, it, size(u)) }; continue }
+            // Dentro del .zip pueden venir en cualquier orden.
+            val had = out.size; val names = ArrayList<String>()
+            ZipInputStream(open(u).buffered()).use { z -> generateSequence { z.nextEntry }.filter { !it.isDirectory }.forEach { e -> val n0 = out.size; keep(e.name, z, e.size); if (out.size > n0) names += e.name.lowercase().replace(DIGITS) { it.value.padStart(4, '0') } } }
+            val l = out.drop(had); for ((i, k) in l.indices.sortedWith(compareBy { names[it] }).withIndex()) out[had + i] = l[k]
         }
+        if (all !== discs && out.size == 1) return ready(File(dir, out[0]))
         if (out.size < 2) { out.forEach { File(dir, it).delete() }; return null }
-        return Loaded(File(dir, name.substringBeforeLast('.') + ".m3u").apply { writeText(out.joinToString("\n")) }.path)
+        return ready(File(dir, name.substringBeforeLast('.') + ".m3u").apply { writeText(out.joinToString("\n")) })
     }
 
     /** ColecoVision: el juego puede venir en trozos, y el emulador lo quiere entero. Ocupan muy poco: se juntan en la memoria. */
@@ -290,7 +352,7 @@ class Loader(private val ctx: Context, private val console: Console, private val
         if (console.id == "ngcd") File(sys, "neocd/neocd.srm").delete()
         for ((n, u, bytes) in Library.bios(cr, uri) { biosFor(console.id, it) != null }) {
             val to = File(sys, biosFor(console.id, n)!!)
-            if (to.length() != bytes) { to.parentFile!!.mkdirs(); open(u).use { i -> to.outputStream().use { i.copyTo(it) } } }
+            if (to.length() != bytes && weighs(biosFor(console.id, n)!!, bytes)) { to.parentFile!!.mkdirs(); open(u).use { i -> to.outputStream().use { i.copyTo(it) } } }
         }
     }.onFailure { android.util.Log.w("Cartucho", "BIOS", it) }
 }

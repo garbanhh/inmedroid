@@ -331,7 +331,7 @@ internal val SETTING_ICONS = mapOf("theme" to "brush", "look" to "contrast", "te
             LaunchedEffect(r, at) { st.scrollToItem((at - 1).coerceAtLeast(0)) }
             // El nombre, entero: muchos solo cambian en la última palabra. La consola va debajo para dejarle todo el ancho.
             LazyColumn(Modifier.weight(1f).fillMaxHeight(), st) { items(r, key = { it.uri }) { g -> Column(Modifier.item(app, "g:" + g.uri, 9.dp, false).fillMaxWidth().padding(10.dp, 5.dp), Arrangement.spacedBy(3.dp)) {
-                T(g.title, w = FontWeight.Medium, lines = 2); Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { CONSOLES.first { it.id == g.console }.let { T(it.short, Modifier.clip(RoundedCornerShape(10.dp)).background(Color(it.color)).padding(8.dp, 2.dp), 12.sp, FontWeight.Bold, Color.White) }; if (g.remote) Icon("cloud", l.mut, 16.dp) }
+                T(g.title, w = FontWeight.Medium, lines = 2); Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { CONSOLES.first { it.id == g.console }.let { T(it.name, Modifier.weight(1f, false).clip(RoundedCornerShape(10.dp)).background(Color(it.color)).padding(8.dp, 2.dp), 12.sp, FontWeight.Bold, Color.White) }; if (g.remote) Icon("cloud", l.mut, 16.dp) }
             } } }
         }
     }

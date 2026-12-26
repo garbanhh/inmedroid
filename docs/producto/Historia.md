@@ -47,5 +47,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.27 Todo se mueve seguido]] | 25-12-2026 | El tema «Con detalle» se mueve suave y trabaja menos |
 | [[v0.28 Diez rarezas]] | 25-12-2026 | De 33 consolas a 43: Atari Jaguar, ColecoVision, Intellivision, Vectrex, Game & Watch, Pokémon Mini y cuatro más |
 | [[v0.29 Ordenadores con teclado]] | 26-12-2026 | ZX Spectrum, ZX81, Amstrad CPC y Commodore 64, con teclado en pantalla |
+| [[v0.30 MSX, Amiga y Sharp X68000]] | 26-12-2026 | Tres ordenadores más, con ratón, y cada consola con su nombre entero al buscar |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

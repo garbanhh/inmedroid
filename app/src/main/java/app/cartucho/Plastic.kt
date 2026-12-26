@@ -83,6 +83,9 @@ internal val FACTS = mapOf(
     "zx" to Facts(1982, "8 bits", Band('t', .09f, false, W, 0f to 0xFF101114, .6f to 0xFF101114, .601f to 0xFFD2322B, .7f to 0xFFD2322B, .701f to 0xFFE8C22A, .8f to 0xFFE8C22A, .801f to 0xFF3D9A55, .9f to 0xFF3D9A55, .901f to 0xFF2FA6CE, 1f to 0xFF2FA6CE)),
     "c64" to Facts(1982, "8 bits", Band('t', .09f, true, 0xFF3A2C1C, 0f to 0xFFD9CDB4, .86f to 0xFFC7B998, .861f to 0xFF3E50B8, 1f to 0xFF3E50B8)),
     "cpc" to Facts(1984, "8 bits", Band('t', .09f, true, W, 0f to 0xFF1D1F24, .7f to 0xFF1D1F24, .701f to 0xFFD2322B, .8f to 0xFFD2322B, .801f to 0xFF3D9A55, .9f to 0xFF3D9A55, .901f to 0xFF3A62C8, 1f to 0xFF3A62C8)),
+    "msx" to Facts(1983, "8 bits", Band('t', .09f, true, W, 0f to 0xFF1D1F26, .8f to 0xFF1D1F26, .801f to 0xFF2F6FC2, 1f to 0xFF2F6FC2)),
+    "amiga" to Facts(1985, "16 bits", Band('t', .09f, false, W, 0f to 0xFF7A1F1C, .6f to 0xFFC23A2E, 1f to 0xFFE08A3A)),
+    "x68k" to Facts(1987, "16 bits", Band('l', .125f, true, W, 0f to 0xFF3A3D45, 1f to 0xFF15161A)),
 )
 
 /** Mezcla dos colores como los mezclan los programas de dibujo: [t] es cuánto hay del segundo. */
@@ -193,6 +196,12 @@ private val RELIEFS = mapOf<String, Relief.() -> Unit>(
     "c64" to { for (r in 0..3) for (i in 0..5) box(74 + i * 29 + r * 7, 8 + r * 26, 24, 20, 5); for (r in 0..3) box(286, 8 + r * 26, 42, 20, 5); line("M-10 270H350", 2); for (i in 0..22) box(4 + i * 15, 282, 7, 30, 2) },
     // Las teclas, los números aparte y la cinta al lado.
     "cpc" to { for (r in 0..3) for (i in 0..4) box(84 + i * 27 + r * 6, 8 + r * 27, 22, 21, 3); for (r in 0..3) for (i in 0..2) box(252 + i * 28, 8 + r * 27, 23, 21, 3); line("M18 246H132V306H18z", 3); ring(50, 276, 11, 3); ring(100, 276, 11, 3) },
+    // Las cuatro flechas en cruz, que estaban en casi todos.
+    "msx" to { for (r in 0..2) for (i in 0..3) box(88 + i * 27 + r * 8, 12 + r * 30, 22, 24, 3); box(262, 6, 30, 38, 4); box(262, 84, 30, 34, 4); box(222, 48, 48, 32, 4); box(286, 48, 48, 32, 4); box(-20, 264, 400, 5, 1); for (i in 0..4) box(8 + i * 34, 282, 28, 12, 2) },
+    // Las rayas de arriba y la disquetera del lado.
+    "amiga" to { for (i in 0..13) box(100 + i * 18, -4, 9, 46, 1); for (r in 0..1) for (i in 0..6) box(104 + i * 32 + r * 10, 58 + r * 28, 26, 22, 4); line("M8 262H190V306H8z", 3); box(24, 276, 128, 7, 2); box(162, 290, 18, 8, 2) },
+    // Las dos torres, con el asa en medio y sus disqueteras.
+    "x68k" to { line("M168 -10V124H238V-10M258 -10V124H328V-10", 4); for (i in 0..1) { box(178, 14 + i * 24, 50, 8, 2); box(268, 60 + i * 10, 50, 4, 1) }; for (i in 0..5) box(176, 72 + i * 8, 54, 3, 1); line("M238 8H258", 6); line("M-10 268H350M-10 280H350", 3) },
     // Lo que tienen todos: teclas, y el cursor esperando a que escribas.
     "Ordenadores" to { for (r in 0..2) for (i in 0..5) box(98 + i * 40 + r * 14, 10 + r * 34, 32, 27, 6); box(150, 112, 130, 22, 6); line("M24 262l16 12l-16 12", 5); box(54, 280, 26, 7, 1) },
     "uze" to { for (i in 0..5) line("M${150 + i * 14} -10V${30 + i * 8}L${190 + i * 22} ${62 + i * 8}H360", 3); for (i in 0..5) dot(150 + i * 14, 106, 4); line("M-10 276H90L110 296H350", 3); line("M-10 288H80L100 308H350", 3) },

@@ -78,10 +78,14 @@ class Core(val lib: String, val ratio: Float, val options: Map<String, String> =
     /** Sabe guardar la partida a mitad. Si no, el menú no lo ofrece: un botón que no puede hacer nada sobra. */
     val keeps: Boolean = true,
     /** Lo que puede hacer la palanca derecha; lo primero, si no se cambia en los ajustes. */
-    val right: List<Right> = listOf(Right.NONE))
+    val right: List<Right> = listOf(Right.NONE),
+    /** El ordenador llevaba ratón, y el emulador solo entiende uno de verdad: lo mueve la palanca derecha. Ver puente.c. */
+    val mouse: Boolean = false)
 
 /** Archivos que un emulador necesita a su lado: un [zip] del servidor de Libretro, o [files] sueltos de su código oficial ([base]) que van en [into]. */
-class Extra(val zip: String = "", val base: String = "", val into: String = "", val files: List<String> = emptyList())
+class Extra(val zip: String = "", val base: String = "", val into: String = "", val files: List<String> = emptyList(),
+    /** Las carpetas que son solo suyas, dentro de la de archivos del sistema: lo que se cuenta como suyo y se quita con él. */
+    val mine: List<String> = listOf(into.ifEmpty { if (zip == "Dolphin") "dolphin-emu/Sys" else zip }))
 
 private val arm = (Build.SUPPORTED_ABIS as Array<String>?)?.contains("arm64-v8a") == true
 
@@ -146,6 +150,12 @@ val CORES: Map<String, Core> = run {
         "zx" to Core("fuse", 4 / 3f, one = true), "zx81" to Core("81", 4 / 3f, one = true), "cpc" to Core("cap32", 24 / 17f, mapOf("cap32_combokey" to "disabled")),
         // Su mando solo tenía un botón, y el emulador lo pone en B. Select enseñaría el teclado de VICE, y dos de sus atajos chocan con teclas del nuestro.
         "c64" to Core("vice_x64", 4 / 3f, mapOf("vice_mapper_select" to "---", "vice_mapper_statusbar" to "---", "vice_mapper_joyport_switch" to "---", "vice_retropad_options" to "jump"), map = mapOf(a to b, b to a)),
+        // Los cartuchos arrancan con una BIOS libre, C-BIOS, que viene en el código oficial del emulador. Su .zip no vale: lleva también las de los fabricantes.
+        "msx" to Core("bluemsx", 4 / 3f, extra = Extra(base = "https://raw.githubusercontent.com/libretro/blueMSX-libretro/master/system/bluemsx/", mine = listOf("Databases", "Machines"), files = Msx.FILES)),
+        // El disparo es su botón 1, que el emulador pone en B. Las palancas mueven el ratón. Lo que guardan los juegos va aparte: el disco es una copia que se tira al salir.
+        "amiga" to Core("puae", 4 / 3f, mapOf("puae_mapper_select" to "---", "puae_mapper_statusbar" to "---", "puae_mapper_mouse_toggle" to "---", "puae_floppy_write_redirect" to "enabled", "puae_analogmouse" to "right"), map = mapOf(a to b, b to a), right = OWN),
+        // Sin esto recordaría los últimos discos y los volvería a poner con otro juego. L2 abriría el menú del emulador.
+        "x68k" to Core("px68k", 4 / 3f, mapOf("px68k_save_fdd_path" to "disabled", "px68k_save_hdd_path" to "disabled", "px68k_j2k_p1_l2" to "none", "px68k_j2k_p1_r2" to "none", "px68k_j2k_p2_l2" to "none"), right = OWN, mouse = true),
         // Azahar es el heredero de Citra, pero su núcleo solo existe para procesadores ARM.
         "3ds" to if (arm) azahar else citra,
         // La memoria rápida de melonDS falla en Android y deja la pantalla en negro.
@@ -182,8 +192,8 @@ class Cores(ctx: Context) {
         val s = seal(k); val t = File(s.path + ".tmp"); s.renameTo(t); spare(s).renameTo(s); t.renameTo(spare(s))
     }
     /** Lo propio de un emulador, aparte del núcleo. En esas mismas carpetas puede haber BIOS y tarjetas de memoria: solo cuenta esto. */
-    private fun own(c: Core) = when { c.extra == null -> null; c.extra.into.isNotEmpty() -> File(system, c.extra.into); c.extra.zip == "Dolphin" -> File(system, "dolphin-emu/Sys"); else -> File(system, c.extra.zip) }
-    private fun all(c: Core): List<File> = listOf(ready(c), file(c), note(c), seal(c), spare(file(c)), spare(note(c)), spare(seal(c))) + listOfNotNull(own(c)) + c.alt?.let(::all).orEmpty()
+    private fun own(c: Core) = c.extra?.mine.orEmpty().filter { it.isNotEmpty() }.map { File(system, it) }
+    private fun all(c: Core): List<File> = listOf(ready(c), file(c), note(c), seal(c), spare(file(c)), spare(note(c)), spare(seal(c))) + own(c) + c.alt?.let(::all).orEmpty()
     /** Lo que ocupa con todo lo suyo. */
     fun weight(c: Core) = all(c).sumOf { f -> f.walk().filter { it.isFile }.sumOf { it.length() } }
     /** Lo quita. Las partidas, la BIOS y los ajustes se quedan: al volver a descargarlo, todo sigue como estaba. */
@@ -213,7 +223,7 @@ class Cores(ctx: Context) {
         }
         val to = File(system, e.into)
         e.files.forEachIndexed { i, n ->
-            val b = Web.bytes(e.base + n); progress((i + 1f) / e.files.size)
+            val b = Web.bytes(e.base + n.replace(" ", "%20")); progress((i + 1f) / e.files.size)
             // Si una versión nueva deja de traer un archivo suelto, no pasa nada; el primero es el imprescindible.
             if (b != null) File(to, n).run { parentFile!!.mkdirs(); writeBytes(b) } else if (i == 0) throw IOException("falta $n")
         }
