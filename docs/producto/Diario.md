@@ -15,6 +15,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Commodore 64 tardaba mucho en cargar cada disco. El emulador sabe ir deprisa, pero lo pide de una forma que LibretroDroid no entiende: lo hace el [[Puente]].
 - Otra vez el mando: Amstrad y Commodore abrían y no le hacían caso. → [[Problemas y soluciones]]
 - Medido con la lista más grande hasta ahora: abre igual de rápido. → [[Rendimiento]]
+- Publicada la 0.29 y comprobada la actualización desde la 0.28.
 
 ## 25 de diciembre de 2026
 - El proyecto tiene un solo autor. Todos los cambios llevaban una línea de coautor, así que se ha rehecho el historial sin ella: los mismos archivos, fechas y versiones publicadas, pero cada cambio tiene otro número. Los que citan las notas ya son los nuevos.
