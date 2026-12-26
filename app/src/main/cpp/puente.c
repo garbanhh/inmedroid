@@ -9,6 +9,8 @@
 //
 // 5. El de Saturn guarda la partida pasando por un archivo temporal, y Android no deja a las apps usar la carpeta donde se crean. Se le da otra.
 // 6. Los de Neo Geo CD, PC Engine CD y 3DO rechazan los discos .chd antiguos: les falta un dato que los nuevos sí llevan. Se les enseña el disco con él puesto.
+// 7. LibretroDroid solo sabe de mandos. Los ordenadores antiguos necesitan un teclado: aquí se les cuenta qué teclas están apretadas, de las dos formas en que lo preguntan.
+// 8. Los discos y las cintas de aquellos ordenadores tardaban minutos en cargar. El emulador avisa de cuándo está cargando, y entonces se corre todo lo que se puede.
 //
 // Para todo ello se sustituyen unas pocas funciones en la tabla de enlaces (GOT) de cada biblioteca.
 #define _GNU_SOURCE // Por funopen64.
@@ -140,20 +142,26 @@ typedef struct {
     int type; void (*reset)(void); uintptr_t (*screen)(void); void *(*proc)(const char *); bool depth, stencil, bottom_left; unsigned major, minor;
 } HwRender;
 enum { GLES2 = 2, GLES3 = 4, GLES_VERSION = 5 };
+#define SET_KEYBOARD 12
 #define SET_DISKS 13
 #define SET_HW_RENDER 14
 #define SET_AV_INFO 32
 #define SET_GEOMETRY 37
 #define SET_DISKS_EXT 58
+#define SET_RUSH 64
+#define GET_RUSH (49 | 0x10000)
 #define CLEAR_WAITS (3 | 0x800000)
 #define DRAWN ((const void *) -1)
 #define JOYPAD 1
+#define KEYBOARD 3
+
+typedef int16_t (*Input)(unsigned, unsigned, unsigned, unsigned); typedef void (*Typed)(bool, unsigned, uint32_t, uint16_t);
 
 static struct {
     void (*set_env)(Env); void (*set_video)(Video); bool (*load)(const void *); void (*run)(void); void (*av_info)(AvInfo *);
     void (*set_pad)(unsigned, unsigned); Env env; Video video; uintptr_t (*screen)(void); void *(*proc)(const char *);
     unsigned w, h, last_w, last_h; float aspect; double fps, now, due, last, late, cost; bool skip, missed;
-    void (*set_sound)(Sound); Sound sound; double rate;
+    void (*set_sound)(Sound); Sound sound; double rate; void (*set_input)(Input); Input input; Typed typed;
 } core;
 
 // Pantalla donde dibuja el emulador. LibretroDroid destruye la suya y crea otra cada vez que cambia el tamaño, y hay emuladores
@@ -202,12 +210,48 @@ static bool hw_render(HwRender *h) {
     return true;
 }
 
+// ---- Teclado ----
+
+// Cada tecla lleva el número que le da libretro.h. Las aprieta el hilo de la pantalla y las lee el que mueve el juego.
+#define KEYS 342
+#define HELD 4 // Imágenes que dura apretada, como poco: estos ordenadores miraban el teclado unas pocas veces por segundo y un toque rápido se les escapaba.
+#define APART 3 // Y las que pasa suelta antes de volver a apretarse. Si no, dos toques seguidos parecerían uno.
+static struct { atomic_bool used, want[KEYS], last[KEYS]; atomic_uint taps[KEYS]; unsigned seen[KEYS]; int wait[KEYS]; bool down[KEYS]; } keys;
+
+static bool tapped(unsigned k) { return atomic_load(&keys.taps[k]) != keys.seen[k]; }
+// Se llama antes de cada imagen del juego. Ningún toque se pierde: si llegan más deprisa de lo que el juego puede verlos, esperan su turno.
+static void type(void) {
+    if (!atomic_load(&keys.used)) return;
+    bool busy = false; for (unsigned k = 1; k < KEYS && !busy; k++) busy = !atomic_load(&keys.last[k]) && (keys.down[k] || tapped(k));
+    for (unsigned k = 1; k < KEYS; k++) {
+        if (keys.wait[k] > 0) { keys.wait[k]--; continue; }
+        const bool more = tapped(k);
+        if (!keys.down[k] ? !more : !more && atomic_load(&keys.want[k])) continue;
+        // La mayúscula se suelta después de la letra a la que acompaña. Si no, saldría la letra sin ella.
+        if (keys.down[k] && busy && atomic_load(&keys.last[k])) continue;
+        keys.down[k] = !keys.down[k]; keys.wait[k] = keys.down[k] ? HELD : APART;
+        if (keys.down[k]) keys.seen[k]++;
+        if (core.typed) core.typed(keys.down[k], k, k < 127 ? k : 0, 0);
+    }
+}
+static int16_t my_input(unsigned port, unsigned device, unsigned index, unsigned id) { return (device & 0xff) == KEYBOARD ? id < KEYS && keys.down[id] : core.input(port, device, index, id); }
+static void my_set_input(Input i) { core.input = i; core.set_input(my_input); }
+
+// ---- Cargas ----
+
+typedef struct { float ratio; bool on, notice, fixed; } Rush;
+static bool hasty; // Este emulador puede pedir que se corra. A los demás se les contesta lo mismo de siempre.
+static struct { bool on; double cost; } rush;
+
 static bool nothing(unsigned a, void *b) { (void) a; (void) b; return true; }
 
 static bool my_env(unsigned cmd, void *data) {
     // El de Nintendo 64, si dibuja aparte, llama a esta función al guardar y al cargar sin mirar si se la han dado. Aquí no hay nada que hacer en ella.
     if (cmd == CLEAR_WAITS && data) { *(bool (**)(unsigned, void *)) data = nothing; return true; }
     if (cmd == SET_HW_RENDER && data) return hw_render(data);
+    if (hasty && cmd == SET_RUSH) { if (data) rush.on = ((const Rush *) data)->on; return true; } // Sin datos, solo pregunta si se puede.
+    if (hasty && cmd == GET_RUSH && data) { *(bool *) data = rush.on; return true; }
+    if (cmd == SET_KEYBOARD && data) core.typed = *(const Typed *) data;
     // Dolphin solo ofrece cambiar de disco de la forma moderna, que LibretroDroid no conoce. Empieza por lo mismo que la antigua.
     if (cmd == SET_DISKS_EXT && data) return core.env(SET_DISKS, data);
     if ((cmd != SET_AV_INFO && cmd != SET_GEOMETRY) || !data) return core.env(cmd, data);
@@ -229,10 +273,11 @@ static struct { atomic_int runs, wall, heard, images, lost; } pulse; // wall, en
 static struct { atomic_uint n; double last; float took[SHOWN]; } shown;
 static int visible(void) { return atomic_load(&pulse.images) - atomic_load(&pulse.lost); }
 
-static size_t my_sound(const int16_t *data, size_t n) { atomic_fetch_add(&pulse.heard, (int) n); return core.sound(data, n); }
+static size_t my_sound(const int16_t *data, size_t n) { if (rush.on) return n; atomic_fetch_add(&pulse.heard, (int) n); return core.sound(data, n); }
 static void my_set_sound(Sound s) { core.sound = s; core.set_sound(my_sound); }
 
 static void my_video(const void *data, unsigned w, unsigned h, size_t pitch) {
+    if (rush.on && core.skip) return;
     if (data) { atomic_fetch_add(&pulse.images, 1); if (core.missed) atomic_fetch_add(&pulse.lost, 1); }
     if (core.skip && core.screen && (!data || data == DRAWN)) { if (data) { core.missed = true; core.last_w = w; core.last_h = h; } return; }
     if (data == DRAWN && core.screen && box.id && w && h) {
@@ -303,13 +348,28 @@ static void run_race(void) {
     race.heard = atomic_load(&pulse.heard) - race.heard; atomic_store(&race.mode, STILL);
 }
 
+// El juego está cargando: tantas vueltas como quepan entre una imagen de la pantalla y la siguiente. Solo se enseña la última, y sin sonido, que sería un pitido.
+#define MOST 60
+static void hurry(void) {
+    const double room = .7 / (core.now > 1 ? core.now : 60); int n = rush.cost > 0 ? (int) (room / rush.cost) : 4;
+    if (n < 1) n = 1;
+    if (n > MOST) n = MOST;
+    const double start = seconds(); int i = 0;
+    for (; i < n; i++) { core.skip = i < n - 1; type(); core.run(); if (!rush.on) { i++; break; } }
+    core.skip = false; const double each = (seconds() - start) / i; rush.cost += rush.cost > 0 ? (each - rush.cost) / 4 : each;
+}
+
 // LibretroDroid llama una vez por cada imagen que enseña la pantalla, al ritmo que tenía el juego al abrirse. Aquí se corrigen dos cosas:
 // si el juego cambia de ritmo, se salta o se repite alguna llamada; y si la pantalla no llega a tiempo, se hace alguna de más sin pintarla,
 // para que el juego y el sonido no vayan a cámara lenta.
 static void my_run(void) {
     const int mode = atomic_load(&race.mode);
     if (mode != PLAY) { if (mode == RACE) run_race(); else core.video(NULL, core.last_w, core.last_h, 0); core.last = 0; core.late = 0; return; }
-    const double start = seconds(), gone = start - core.last; int runs = 0; const int before = visible();
+    const double start = seconds(), gone = start - core.last; int runs = 0;
+    if (rush.on) {
+        if (core.last > 0 && gone < .25) { atomic_fetch_add(&pulse.wall, (int) (gone * 1e4)); atomic_fetch_add(&pulse.runs, 1); }
+        hurry(); core.last = start; core.late = 0; return;
+    } const int before = visible();
     core.due += core.fps > 1 && core.now > 1 ? core.now / core.fps : 1;
     while (core.due >= .999 && runs < 3) { core.due -= 1; runs++; }
     if (core.now > 1 && core.last > 0 && gone < .25) {
@@ -322,7 +382,7 @@ static void my_run(void) {
     core.last = start; core.missed = false;
     if (!runs) core.video(NULL, core.last_w, core.last_h, 0);
     for (int i = 0; i < runs; i++) {
-        core.skip = i < runs - 1; const double a = seconds(); core.run();
+        core.skip = i < runs - 1; type(); const double a = seconds(); core.run();
         if (core.skip) core.cost += (seconds() - a - core.cost) / 8; else if (runs == 1) core.cost *= .98; // Solo se mide sin pintar.
     }
     core.skip = false;
@@ -337,11 +397,11 @@ static void my_run(void) {
 static void *my_dlsym(void *lib, const char *name) {
     void *real = dlsym(lib, name); if (!real) return NULL;
 #define WRAP(n, field, mine) if (!strcmp(name, n)) { *(void **) &core.field = real; return (void *) mine; }
-    if (!strcmp(name, "retro_cheat_reset")) { memset(&core, 0, sizeof core); memset(&box, 0, sizeof box); } // Es la primera que pide al cargar un emulador.
+    if (!strcmp(name, "retro_cheat_reset")) { memset(&core, 0, sizeof core); memset(&box, 0, sizeof box); memset(&keys, 0, sizeof keys); memset(&rush, 0, sizeof rush); } // Es la primera que pide al cargar un emulador.
     if (!strcmp(name, "retro_set_controller_port_device")) *(void **) &core.set_pad = real;
     WRAP("retro_set_environment", set_env, my_set_env) WRAP("retro_set_video_refresh", set_video, my_set_video)
     WRAP("retro_load_game", load, my_load) WRAP("retro_run", run, my_run) WRAP("retro_get_system_av_info", av_info, my_av_info)
-    WRAP("retro_set_audio_sample_batch", set_sound, my_set_sound)
+    WRAP("retro_set_audio_sample_batch", set_sound, my_set_sound) WRAP("retro_set_input_state", set_input, my_set_input)
     return real;
 }
 
@@ -476,6 +536,14 @@ JNIEXPORT jfloatArray JNICALL Java_app_cartucho_Puente_times(JNIEnv *env, jclass
     const int n = race.done; const jfloat head[2] = {(jfloat) core.now, core.rate > 1 ? (jfloat) (race.heard / core.rate) : 0}; if (n < 1) return NULL;
     jfloatArray a = (*env)->NewFloatArray(env, n + 2); if (!a) return NULL;
     (*env)->SetFloatArrayRegion(env, a, 0, 2, head); (*env)->SetFloatArrayRegion(env, a, 2, n, race.took); return a;
+}
+
+// Aprieta o suelta una tecla. [last]: acompaña a otras, y se suelta la última.
+JNIEXPORT void JNICALL Java_app_cartucho_Puente_rush(JNIEnv *env, jclass c, jboolean may) { (void) env; (void) c; hasty = may; }
+
+JNIEXPORT void JNICALL Java_app_cartucho_Puente_key(JNIEnv *env, jclass c, jint k, jboolean down, jboolean last) {
+    (void) env; (void) c; if (k < 1 || k >= KEYS) return;
+    atomic_store(&keys.used, true); atomic_store(&keys.last[k], last); atomic_store(&keys.want[k], down); if (down) atomic_fetch_add(&keys.taps[k], 1);
 }
 
 // Jugando: vueltas del juego, décimas de milisegundo que han pasado de verdad, ritmo del juego por mil, imágenes nuevas, las que no se han llegado a ver, muestras de sonido y cuántas hay en un segundo.

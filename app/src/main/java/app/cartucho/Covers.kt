@@ -51,6 +51,7 @@ private val SHELVES = mapOf(
     "sat" to listOf("Sega_-_Saturn"), "mcd" to listOf("Sega_-_Mega-CD_-_Sega_CD"), "pcecd" to listOf("NEC_-_PC_Engine_CD_-_TurboGrafx-CD"), "ngcd" to listOf("SNK_-_Neo_Geo_CD"), "3do" to listOf("The_3DO_Company_-_3DO"),
     "jag" to listOf("Atari_-_Jaguar"), "cv" to listOf("Coleco_-_ColecoVision"), "chf" to listOf("Fairchild_-_Channel_F"), "o2" to listOf("Magnavox_-_Odyssey2"), "intv" to listOf("Mattel_-_Intellivision"),
     "vec" to listOf("GCE_-_Vectrex"), "sv" to listOf("Watara_-_Supervision"), "gw" to listOf("Handheld_Electronic_Game"), "mini" to listOf("Nintendo_-_Pokemon_Mini"),
+    "zx" to listOf("Sinclair_-_ZX_Spectrum"), "zx81" to listOf("Sinclair_-_ZX_81"), "cpc" to listOf("Amstrad_-_CPC"), "c64" to listOf("Commodore_-_64"), // La de GX4000 está vacía.
     "uze" to emptyList(), // Nadie las ha reunido.
 )
 

@@ -15,7 +15,9 @@ class Loaded(val path: String? = null, val files: List<VirtualFile> = emptyList(
     /** Ajustes que pide este juego en concreto. Mandan los que haya elegido quien juega. */
     val options: Map<String, String> = emptyMap(),
     /** Archivo con la memoria del aparato, si este juego la comparte con otros. */
-    val common: String? = null)
+    val common: String? = null,
+    /** Lo que hay que teclear para que arranque, en los ordenadores antiguos. */
+    val typing: List<Int> = emptyList())
 
 /** Archivos que nombra un índice de disco (.cue, .gdi o .m3u). */
 internal fun sheetFiles(name: String, text: String): List<String> = when (name.substringAfterLast('.').lowercase()) {
@@ -48,6 +50,9 @@ private val NEO_CD = setOf("neocd.zip", "neocdz.zip", "neocd.bin", "front-sp1.bi
 
 /** Las de Odyssey 2: la suya y las de las otras tres versiones de la máquina. */
 internal val O2_BIOS = listOf("o2rom.bin", "c52.bin", "g7400.bin", "jopac.bin")
+
+/** Los discos que estos emuladores cambian sin salir del juego. Las cintas y los cartuchos no: se abren solos. */
+private val SWAPS = mapOf("cpc" to setOf("dsk"), "c64" to setOf("d64", "g64", "d71", "d81", "x64", "nib"))
 
 private val CHIP = Regex("""chip(\d+)"""); private val LAST = Regex("""(\d+)$""")
 /**
@@ -149,6 +154,7 @@ class Loader(private val ctx: Context, private val console: Console, private val
         KITS[console.id]?.let(::kit)
         if (lacksBios(PlayActivity.system(ctx), console.id))
             throw NoBios("${console.name} necesita la BIOS de tu consola: ${BIOS.getValue(console.id).file}. Se coloca sola en su sitio, y solo hay que hacerlo una vez.")
+        if (console.id in SWAPS) images()?.let { return it }
         if (ext == "zip") return ready(unzip())
         if (ext == "7z") return ready(un7z())
         if (console.id == "3ds" && open(uri).use { sealed(it.head()) })
@@ -182,10 +188,12 @@ class Loader(private val ctx: Context, private val console: Console, private val
         if (console.id == "snes" && g.length() <= 1 shl 20 && satellite(g.readBytes())) { town(); return Loaded(g.path, common = "Satellaview.comun") }
         return Loaded(g.path, options = when (console.id) {
             "ws" -> if (standing(g.readBytes())) mapOf("wswan_rotate_display" to "portrait") else emptyMap()
+            // Los cartuchos son de los últimos modelos: la consola GX4000 y los ordenadores que salieron con ella.
+            "cpc" -> if (g.name.endsWith(".cpr", true)) mapOf("cap32_model" to "6128+") else emptyMap()
             // El emulador pide una en concreto: se le dice cuál hay.
             "o2" -> O2_BIOS.firstOrNull { File(PlayActivity.system(ctx), it).exists() }?.let { mapOf("o2em_bios" to it) }.orEmpty()
             else -> emptyMap()
-        })
+        }, typing = if (console.id == "zx81" && g.name.endsWith(".p", true) && unstarted(g.readBytes())) RUN else emptyList())
     }
 
     /** Si la BIOS está junto a los juegos, como en las colecciones de nombres cortos, se coloca sola. */
@@ -248,6 +256,18 @@ class Loader(private val ctx: Context, private val console: Console, private val
         if (console.id == "cv") return whole(generateSequence { z.nextEntry }.filter { !it.isDirectory }.associate { it.name to z.readBytes() })
         var e = z.nextEntry; while (e != null && (e.isDirectory || !fits(e.name))) e = z.nextEntry
         if (e == null) none() else write(z, File(dir, e.name.substringAfterLast('/')), e.size)
+    }
+
+    /** Amstrad y Commodore 64: todos los discos del juego, también los que vengan juntos en un .zip, y una lista con ellos para poder cambiarlos. Nada, si solo hay uno. */
+    private fun images(): Loaded? {
+        val kinds = SWAPS.getValue(console.id); val out = ArrayList<String>()
+        fun keep(n: String, i: InputStream, total: Long) { val x = n.substringAfterLast('.').lowercase(); if (x in kinds) { val f = "${out.size + 1}.$x"; write(i, File(dir, f), total); out += f } }
+        for ((n, u) in discs.ifEmpty { listOf(name to uri) }) {
+            if (!n.endsWith(".zip", true)) { if (discs.isEmpty()) return null; open(u).use { keep(n, it, size(u)) }; continue }
+            ZipInputStream(open(u).buffered()).use { z -> generateSequence { z.nextEntry }.filter { !it.isDirectory }.forEach { keep(it.name, z, it.size) } }
+        }
+        if (out.size < 2) { out.forEach { File(dir, it).delete() }; return null }
+        return Loaded(File(dir, name.substringBeforeLast('.') + ".m3u").apply { writeText(out.joinToString("\n")) }.path)
     }
 
     /** ColecoVision: el juego puede venir en trozos, y el emulador lo quiere entero. Ocupan muy poco: se juntan en la memoria. */

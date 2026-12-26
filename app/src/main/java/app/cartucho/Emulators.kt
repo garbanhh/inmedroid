@@ -142,6 +142,10 @@ val CORES: Map<String, Core> = run {
         "intv" to Core("freeintv", 4 / 3f, right = OWN), "cv" to Core("gearcoleco", 4 / 3f, right = OWN),
         // Los cuatro botones iban en fila, del 1 al 4, y se disparaba con el último: aquí va en A.
         "vec" to Core("vecx", 330 / 410f, analog = true, map = mapOf(a to y, b to x, x to b, y to a)),
+        // Los ordenadores. Las cintas y los discos sueltos de un juego de Spectrum se abren de uno en uno.
+        "zx" to Core("fuse", 4 / 3f, one = true), "zx81" to Core("81", 4 / 3f, one = true), "cpc" to Core("cap32", 24 / 17f, mapOf("cap32_combokey" to "disabled")),
+        // Su mando solo tenía un botón, y el emulador lo pone en B. Select enseñaría el teclado de VICE, y dos de sus atajos chocan con teclas del nuestro.
+        "c64" to Core("vice_x64", 4 / 3f, mapOf("vice_mapper_select" to "---", "vice_mapper_statusbar" to "---", "vice_mapper_joyport_switch" to "---", "vice_retropad_options" to "jump"), map = mapOf(a to b, b to a)),
         // Azahar es el heredero de Citra, pero su núcleo solo existe para procesadores ARM.
         "3ds" to if (arm) azahar else citra,
         // La memoria rápida de melonDS falla en Android y deja la pantalla en negro.

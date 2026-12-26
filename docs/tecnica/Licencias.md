@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Qué licencia lleva cada pieza y a qué obliga"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Licencias
 
@@ -25,6 +25,8 @@ actualizada: 2026-12-25
 - NAOMI: Coentor («Del Tilt al Byte - 13»), CC BY-SA 3.0, recortada. **También hay que citarlo.**
 - Pokémon Mini: Sesu Prime («Pokemon mini»), CC BY-SA 3.0. **También hay que citarlo.**
 - ColecoVision: de Evan-Amos, de dominio público, recortada por OliverGalvin (CC0).
+- ZX81 y Commodore 64: de Evan-Amos. La del ZX81 es CC BY-SA 3.0 y **hay que citarlo**; la otra, de dominio público.
+- ZX Spectrum y Amstrad CPC: de Bill Bertram («ZXSpectrum48k» y «Amstrad CPC464»), CC BY-SA 2.5, sin su fondo. **También hay que citarlo.**
 - Uzebox: es un dibujo nuestro. No se encontró una foto libre que sirviera.
 - Arcade: publicdomainq, CC0.
 - Logotipos de Nintendo, Sega, Sony, Atari, NEC, SNK y 3DO: de Wikimedia Commons, de dominio público por ser solo letras y formas sencillas. **Siguen siendo marcas registradas** de sus dueños. → [[D37 Las marcas con su logotipo]]

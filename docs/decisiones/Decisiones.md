@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice, decision]
 resumen: "Todas las decisiones importantes, con enlace a su porqué"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Decisiones
 
@@ -26,6 +26,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D57 Que se lea bien]]
 - [[D61 Nada salta ni desaparece de golpe]]
 - [[D62 Las que solo tienen una, juntas en Otras]]
+- [[D63 Los ordenadores en su propia marca]]
+- [[D64 Un teclado debajo del juego]]
 
 ## Emuladores
 - [[D07 Emuladores dentro de la app]]
@@ -51,6 +53,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D30 Las marcas de los nombres se aprenden]]
 - [[D54 Solo en español]]
 - [[D56 El tiempo de juego]]
+- [[D65 Las partes de un juego, juntas]]
 
 ## Mantenimiento
 - [[D49 La copia de seguridad en la tarjeta]]

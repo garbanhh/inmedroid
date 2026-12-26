@@ -220,8 +220,9 @@ class Checkup(private val ctx: Context, private val scope: CoroutineScope, priva
     /** Los juegos de varios discos a los que les falta alguno. */
     private fun discs(here: List<Game>): List<Finding> = here.mapNotNull { app.headOf(it.uri) }.distinctBy { it.uri }.flatMap { head ->
         app.discsAt(head).mapNotNull { (have, known) ->
-            val l = gaps(have, known); if (l.isEmpty()) return@mapNotNull null; val cloud = l.all { it in known }
-            Finding("disc:" + head.uri + have, 1, "Le falta un disco a «${head.title}»", (if (have == setOf(1) && !cloud) "Solo está el 1. Si tiene más, no podrás acabarlo" else (if (l.size == 1) "Falta el ${l[0]}" else "Faltan el " + l.dropLast(1).joinToString(", ") + " y el " + l.last()) + if (cloud) ", y está en tu nube: ábrelo y descárgalo" else ""), "VER", head) { app.showGame(head) }
+            // En los ordenadores las partes se abren sueltas, y no siempre hay una cara B: solo falta lo que se sabe que existe.
+            val old = head.console in PIECED; val l = gaps(have, known).filter { !old || it in known }; if (l.isEmpty()) return@mapNotNull null; val cloud = l.all { it in known }
+            Finding("disc:" + head.uri + have, 1, if (old) "A «${head.title}» le falta una parte" else "Le falta un disco a «${head.title}»", (if (have == setOf(1) && !cloud) "Solo está el 1. Si tiene más, no podrás acabarlo" else (if (l.size == 1) "Falta el ${l[0]}" else "Faltan el " + l.dropLast(1).joinToString(", ") + " y el " + l.last()) + if (cloud) ", y está en tu nube: ábrelo y descárgalo" else ""), "VER", head) { app.showGame(head) }
         }
     }
 }

@@ -74,7 +74,12 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
         options.forEachIndexed { i, o -> if (choices.value(o) != old[i]) changed(o) }
         if (choices.lost) say(UNSAVED)
     }
-    private fun set(o: Opt, v: String) { if (o !== RESET) edit { choices.set(o, v) } else if (v == "yes") { edit { choices.clear(options) }; if (!choices.lost) say(if (choices.alone) "Este juego está como venía" else "Todo está como venía") } }
+    /** Algunos mandos de los ordenadores son un puñado de teclas: al elegirlos se ponen en sus botones, y al quitarlos vuelven las de fábrica. */
+    private fun write(o: Opt, v: String) {
+        val old = Keyboard.PRESETS[value(o)].takeIf { o.key == "app_pad" }; val new = Keyboard.PRESETS[v].takeIf { o.key == "app_pad" }; choices.set(o, v)
+        if (old != null || new != null) for (n in (old.orEmpty() + new.orEmpty()).keys) options.find { it.key == Keyboard.option(n) }?.let { k -> choices.set(k, new?.get(n)?.toString() ?: k.def) }
+    }
+    private fun set(o: Opt, v: String) { if (o !== RESET) edit { write(o, v) } else if (v == "yes") { edit { choices.clear(options) }; if (!choices.lost) say(if (choices.alone) "Este juego está como venía" else "Todo está como venía") } }
     private fun step(o: Opt, d: Int) { if (o !== RESET && o.key != BIOS_KEY) { val i = o.values.indexOfFirst { it.first == value(o) }; set(o, o.values[(i + d + o.values.size) % o.values.size].first) } }
     /** Con dos valores se cambia directamente; con más, se abre la lista. */
     private fun choose(o: Opt) { if (o.key == BIOS_KEY) install() else if (o.values.size == 2 && o !== RESET) step(o, 1) else pick = o.values.indexOfFirst { it.first == value(o) }.coerceAtLeast(0) }
@@ -82,6 +87,8 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
     fun fresh() { tick++ }
     /** Cambia un ajuste desde fuera, para toda la consola: lo pide la BIOS, que es de todos los juegos. */
     fun put(o: Opt, v: String) = edit { choices.set(o, v, false) }
+    /** Cambia un ajuste desde fuera para quien esté elegido, este juego o todos. */
+    fun give(o: Opt, v: String) { val t = touched; edit { choices.set(o, v) }; touched = t }
     /** Pone o quita algo de Inmedroid sin abrir el menú, que luego se abre por donde le toque. */
     fun flip(key: String) { val o = options.find { it.key == key } ?: return; val t = touched; step(o, 1); touched = t }
     fun tap(i: Int) { sel = i; rows.getOrNull(i)?.let(::choose) }
@@ -120,7 +127,7 @@ class Board(val choices: Choices, options: List<Opt>, private val inGame: Boolea
             Key.DOWN -> sel = (sel + 1) % l.size
             Key.LEFT -> o?.let { step(it, -1) }; Key.RIGHT -> o?.let { step(it, 1) }
             Key.A -> o?.let(::choose)
-            Key.X -> if (o != null && o !== RESET) edit { choices.set(o, o.def) }
+            Key.X -> if (o != null && o !== RESET) edit { write(o, o.def) }
             Key.Y -> scope()
             else -> return false
         }
@@ -218,7 +225,7 @@ private fun lines(space: Dp, n: Int): Pair<Int, Dp> { val fit = (space / LOW).to
     val open = b.pick >= 0; val at = if (open) b.pick else b.sel.coerceAtMost(list.lastIndex); val n = if (open) o.values.size else list.size; val fit = if (open) b.room else b.fit
     val place = listOfNotNull("▲".takeIf { at >= fit }, "▼".takeIf { (at / fit + 1) * fit < n }, "${at + 1} de $n").joinToString(" ")
     if (big) T(o.name, Modifier.padding(bottom = 6.dp), 20.sp, FontWeight.Black, lines = 2)
-    T(o.hint, if (big) Modifier else Modifier.height(if (more) 41.dp else 33.dp), if (big) 15.sp else 13.sp, lines = if (big) 7 else 2)
+    T(o.hint, if (big) Modifier else Modifier.height(if (more) 43.dp else 33.dp), if (big) 15.sp else 13.sp, lines = if (big) 7 else 2)
     if (big) notes.forEach { T("• $it", Modifier.padding(top = 6.dp), 13.sp, c = l.mut, lines = 2) }
     else Row(Modifier.height(if (more) 20.dp else 17.dp), verticalAlignment = Alignment.CenterVertically) {
         T(notes.joinToString(" • "), Modifier.weight(1f), 11.5.sp, c = l.mut)

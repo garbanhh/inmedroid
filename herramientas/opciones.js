@@ -13,7 +13,7 @@ const PREFIX = {
   flycast: 'reicast_', dolphin: 'dolphin_', armsx2: 'armsx2_', azahar: 'citra_', melondsds: 'melonds_', picodrive: 'picodrive_',
   mednafen_pce: 'pce_', mednafen_ngp: 'ngp_', mednafen_wswan: 'wswan_', stella: 'stella_', a5200: 'a5200_', prosystem: 'prosystem_', handy: 'handy_',
   virtualjaguar: 'virtualjaguar_', gearcoleco: 'gearcoleco_', freechaf: 'freechaf_', o2em: 'o2em_', freeintv: '', vecx: 'vecx_', potator: 'potator_', pokemini: 'pokemini_', gw: 'gw_', uzem: 'uzem_',
-  yabasanshiro: 'yabasanshiro_', opera: 'opera_',
+  yabasanshiro: 'yabasanshiro_', opera: 'opera_', fuse: 'fuse_', 81: '81_', cap32: 'cap32_', vice_x64: 'vice_',
 }
 
 // El de Neo Geo CD hace su lista al arrancar, y en el archivo no está. Copiada de lo que dice él mismo con el juego abierto.
@@ -90,9 +90,16 @@ function options(file, prefix) {
   return out
 }
 
+// El de Commodore 64 rellena al arrancar la lista de lo que puede hacer cada botón. Aquí solo están los que cambia la app, con lo que traen y con «nada».
+const VICE = `vice_mapper_joyport_switch	RETROK_RCTRL	RETROK_RCTRL|---
+vice_mapper_select	TOGGLE_VKBD	TOGGLE_VKBD|---
+vice_mapper_statusbar	RETROK_F12	RETROK_F12|---`
+
 const [dir, to] = process.argv.slice(2), lines = []
 for (const f of fs.readdirSync(dir).filter(f => /\.so(\.zip)?$/.test(f)).sort()) {
-  const core = f.split('_libretro')[0]; if (core === 'neocd') lines.push(...NEOCD.split('\n').map(l => 'neocd\t' + l)); if (PREFIX[core] === undefined) continue
+  const core = f.split('_libretro')[0]; if (core === 'neocd') lines.push(...NEOCD.split('\n').map(l => 'neocd\t' + l));
+  if (core === 'vice_x64') lines.push(...VICE.split('\n').map(l => 'vice_x64\t' + l))
+  if (PREFIX[core] === undefined) continue
   const l = options(path.join(dir, f), PREFIX[core]); console.log(core, l.size)
   for (const [k, o] of [...l].sort((a, b) => a[0] < b[0] ? -1 : 1)) lines.push([core, k, o.def, o.values.join('|')].join('\t'))
 }

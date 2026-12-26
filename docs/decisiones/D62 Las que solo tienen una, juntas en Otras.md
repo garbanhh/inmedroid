@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, diseño]
 resumen: "Las marcas de una sola consola que casi nadie recuerda van juntas en «Otras», al final de la lista"
 creada: 2026-12-25
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 estado: vigente
 ---
 # D62 · Las que solo tienen una, juntas en «Otras»
@@ -28,7 +28,7 @@ Es una marca más en `BRANDS` (`Model.kt`). No tiene logotipo: sale la foto de s
 
 ## Consecuencias
 - Una consola nueva de una marca sin más consolas va aquí.
-- Los ordenadores no: son muchos juegos, y se manejan de otra manera. Eso se decidirá con ellos. → [[Consolas por añadir]]
+- Los ordenadores no: son muchos juegos, y se manejan de otra manera. Tienen la suya. → [[D63 Los ordenadores en su propia marca]]
 - Si a una de estas marcas se le añade otra consola, se puede sacar y darle la suya.
 
 Relacionado: [[D21 Menú por marcas]], [[D37 Las marcas con su logotipo]], [[Consolas y marcas]].

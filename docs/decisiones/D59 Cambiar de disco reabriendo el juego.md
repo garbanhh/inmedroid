@@ -3,7 +3,7 @@ tipo: decision
 tags: [decision, emuladores]
 resumen: "En Saturn, PC Engine CD y 3DO, poner otro disco abre el juego otra vez con él y guarda lo de antes en un hueco"
 creada: 2026-12-25
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 estado: vigente
 ---
 # D59 · Cambiar de disco reabriendo el juego
@@ -38,5 +38,7 @@ Su emulador sí dice que sabe, pero la versión del 23 de diciembre de 2026 rech
 
 ## Cuándo repensarlo
 Si alguno de los tres aprende a hacerlo, se le quita `one` y se prueba con un juego de dos discos.
+
+Desde la 0.29 pasa lo mismo con las partes y las cintas de ZX Spectrum: [[D65 Las partes de un juego, juntas]].
 
 Relacionado: [[Partida]], [[Emuladores]], [[D60 La memoria de Saturn siempre con sitio]].

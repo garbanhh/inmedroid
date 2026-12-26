@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Cómo se descargan, dónde quedan y qué ajustes se les pone"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Emuladores
 
@@ -37,6 +37,12 @@ Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrar
 | Beetle Cygne (WonderSwan) | `wswan_rotate_display` de pie, según el juego | La imagen sale tumbada |
 | Virtual Jaguar | `virtualjaguar_enhancement_profile` en `performance` | Sube la definición a los juegos que conoce, y van lentos |
 | O2EM | `o2em_bios`, con la que haya puesta | Pide solo la americana, aunque esté la europea |
+| VICE (Commodore 64) | A y B cambiados, y sin sus atajos de Select ni de la barra | Dispara con B, y Select saca su propio teclado encima del nuestro |
+| VICE | `vice_autoloadwarp` en `mute`, y la carga rápida del [[Puente]] | Los discos tardan lo que tardaban entonces |
+| VICE y Caprice32 | Dos mandos enchufados al empezar (`padType`) | Abren el juego y solo hacen caso al teclado |
+| Caprice32 | `cap32_combokey` apagado | Select saca su propio teclado |
+| Caprice32 (GX4000) | `cap32_model` en `6128+` con los `.cpr` | Los cartuchos no arrancan |
+| Fuse | `fuse_auto_machine`, y una sola cinta cada vez (`one`) | Los juegos de 128K se abren en el de 48K |
 | Azahar y Citra | Mismos ajustes, valores con distinto nombre | Se cierra al abrir |
 | Genesis Plus GX (Mega-CD) | `system_bram` y `cart_bram` en `per game` | Todos los juegos comparten 8 KB, y se llenan |
 | NeoCD | `neocd_per_content_saves`, y se borra `neocd.srm` al abrir | Un juego nuevo empieza con la memoria de otro |

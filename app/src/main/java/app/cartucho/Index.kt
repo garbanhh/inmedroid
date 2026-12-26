@@ -57,6 +57,8 @@ class Index(val here: List<Game> = emptyList(), val all: List<Game> = here, priv
     fun files(g: Game): List<Game> = family(g)?.asList() ?: listOf(g)
     /** Qué número de disco es; 0 si va en uno solo. */
     fun disc(g: Game) = Edition.of(origins[g.uri] ?: g).disc
+    /** Cómo se llama ese disco, o la cara o la parte, en un juego que va en varios: «Disco 2», «Cara B». */
+    fun piece(g: Game) = Edition.of(origins[g.uri] ?: g).piece
     fun versions(g: Game): List<Version> = versionsOf(files(g)) { origins[it.uri] ?: it }
     /** Alguna versión del juego de [g] dice en su nombre que está en español. */
     fun spanish(g: Game): Boolean = family(g)?.any { (origins[it.uri] ?: it).rank < IN_SPANISH } ?: ((origins[g.uri] ?: g).rank < IN_SPANISH)

@@ -3,11 +3,18 @@ tipo: indice
 tags: [indice, proceso]
 resumen: "Lo que se hizo cada día, por orden"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Diario
 
 Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlazadas.
+
+## 26 de diciembre de 2026
+- Empiezan los ordenadores, que son casi todo lo que falta. Primero los cuatro que no piden BIOS, con un teclado que se maneja con los botones: [[v0.29 Ordenadores con teclado]]. → [[D63 Los ordenadores en su propia marca]], [[D64 Un teclado debajo del juego]]
+- Sus juegos vienen en caras, partes y cintas sueltas. Ahora salen como uno solo: 973 en el grupo de prueba. → [[D65 Las partes de un juego, juntas]]
+- Commodore 64 tardaba mucho en cargar cada disco. El emulador sabe ir deprisa, pero lo pide de una forma que LibretroDroid no entiende: lo hace el [[Puente]].
+- Otra vez el mando: Amstrad y Commodore abrían y no le hacían caso. → [[Problemas y soluciones]]
+- Medido con la lista más grande hasta ahora: abre igual de rápido. → [[Rendimiento]]
 
 ## 25 de diciembre de 2026
 - El proyecto tiene un solo autor. Todos los cambios llevaban una línea de coautor, así que se ha rehecho el historial sin ella: los mismos archivos, fechas y versiones publicadas, pero cada cambio tiene otro número. Los que citan las notas ya son los nuevos.

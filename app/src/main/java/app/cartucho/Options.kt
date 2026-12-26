@@ -1,7 +1,7 @@
 package app.cartucho
 
 /** Las pantallas del menú de un juego, que se pasan con L1 y R1. La primera, la de la partida, no sale fuera del juego. */
-enum class Tab(val title: String) { GAME("Partida"), PICTURE("Imagen"), SPEED("Velocidad"), SOUND("Sonido"), PAD("Mando"), SYSTEM("Consola"), PANEL("Panel") }
+enum class Tab(val title: String) { GAME("Partida"), PICTURE("Imagen"), SPEED("Velocidad"), SOUND("Sonido"), PAD("Mando"), KEYS("Teclas"), SYSTEM("Consola"), PANEL("Panel") }
 
 /**
  * Un ajuste. Los que empiezan por "app_" los aplica Inmedroid; los demás son del emulador, con sus nombres y valores exactos.
@@ -35,6 +35,7 @@ class Sheet(private val prefix: String = "") {
     fun speed(f: Sheet.() -> Unit) = on(Tab.SPEED, f)
     fun sound(f: Sheet.() -> Unit) = on(Tab.SOUND, f)
     fun pad(f: Sheet.() -> Unit) = on(Tab.PAD, f)
+    fun keys(f: Sheet.() -> Unit) = on(Tab.KEYS, f)
     fun system(f: Sheet.() -> Unit) = on(Tab.SYSTEM, f)
     fun panel(f: Sheet.() -> Unit) = on(Tab.PANEL, f)
     private fun on(t: Tab, f: Sheet.() -> Unit) { tab = t; f() }
@@ -113,9 +114,9 @@ fun optionsOf(c: Console, k: Core, wide: Boolean, shakes: Boolean, gone: Set<Dat
         "mednafen_pce" -> pcEngine(c.id == "pcecd"); "neocd" -> neoGeoCd(); "yabasanshiro" -> saturn(); "opera" -> threeDo(); "mednafen_ngp" -> neoGeoPocket(); "mednafen_wswan" -> wonderSwan(); "stella" -> atari2600(); "a5200" -> atari5200(); "prosystem" -> atari7800(); "handy" -> lynx()
         "virtualjaguar" -> jaguar(); "pokemini" -> pokemonMini(); "potator" -> supervision(); "vecx" -> vectrex(); "o2em" -> odyssey2(); "freeintv" -> intellivision(); "freechaf" -> channelF(); "gearcoleco" -> colecoVision() // Los de Game & Watch y Uzebox no tienen ninguno.
         "fbneo" -> fbneo(); "mame2003_plus" -> mame(); "mednafen_vb" -> virtualBoy(); "mupen64plus_next_gles3" -> nintendo64(); "pcsx_rearmed" -> playStation()
-        "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
+        "ppsspp" -> psp(); "flycast" -> dreamcast(c.id == "naomi"); "dolphin" -> gameCube(); "armsx2" -> playStation2(); "fuse" -> spectrum(); "81" -> zx81(); "cap32" -> amstrad(); "vice_x64" -> commodore64(); "azahar" -> nintendo3ds(wide); "citra" -> citra(wide); "melondsds" -> nintendoDs(wide)
     }
-    common(c, k, shakes); data(gone)
+    Keyboard.ALL[c.id]?.let(::keyboard); common(c, k, shakes); data(gone)
 }.all.sortedBy { it.tab } // Las propias del emulador quedan delante de las de la app, que son las mismas en todas.
 
 fun optionsOf(c: Console, k: Core, ctx: android.content.Context) = optionsOf(c, k, ctx.resources.displayMetrics.run { widthPixels > heightPixels * 1.5f }, ctx.getSystemService(android.os.Vibrator::class.java)?.hasVibrator() == true, Gauges.gone(ctx))
@@ -128,7 +129,8 @@ internal val PREFIXES = mapOf("nestopia" to "nestopia_", "gambatte" to "gambatte
     "mame2003_plus" to "mame2003-plus_", "mednafen_vb" to "vb_", "mupen64plus_next_gles3" to "mupen64plus-", "pcsx_rearmed" to "pcsx_rearmed_", "ppsspp" to "ppsspp_", "flycast" to "reicast_",
     "dolphin" to "dolphin_", "armsx2" to "armsx2_", "azahar" to "citra_", "citra" to "citra_", "melondsds" to "melonds_", "picodrive" to "picodrive_", "mednafen_pce" to "pce_", "mednafen_ngp" to "ngp_", "mednafen_wswan" to "wswan_",
     "stella" to "stella_", "a5200" to "a5200_", "prosystem" to "prosystem_", "handy" to "handy_", "neocd" to "neocd_", "yabasanshiro" to "yabasanshiro_", "opera" to "opera_",
-    "virtualjaguar" to "virtualjaguar_", "pokemini" to "pokemini_", "potator" to "potator_", "vecx" to "vecx_", "o2em" to "o2em_", "freechaf" to "freechaf_", "gearcoleco" to "gearcoleco_")
+    "virtualjaguar" to "virtualjaguar_", "pokemini" to "pokemini_", "potator" to "potator_", "vecx" to "vecx_", "o2em" to "o2em_", "freechaf" to "freechaf_", "gearcoleco" to "gearcoleco_",
+    "fuse" to "fuse_", "81" to "81_", "cap32" to "cap32_", "vice_x64" to "vice_")
 
 // ---- Consolas clásicas ----
 
@@ -497,6 +499,102 @@ private fun Sheet.colecoVision() {
         pick("video_chip", "Chip de imagen", "Unos pocos juegos caseros piden uno más moderno, el F18A.", "Auto", "Auto=Automático", "TMS9918A=El suyo", "F18A", reopen = true)
     }
 }
+
+// ---- Ordenadores ----
+
+private val VOLUME = steps(100 downTo 0 step 10, " %", "Nada")
+
+private fun Sheet.spectrum() {
+    picture {
+        pick("size_border", "Borde", "El marco de color que rodeaba el juego. Cuanto más pequeño, más grande se ve lo demás.", "full", "full=Entero", "medium=Mediano", "small=Pequeño", "minimum=Muy pequeño", "none=Sin borde")
+        pick("palette", "Colores", "Los del Spectrum, o los de una tele o un monitor de un solo color.", "Fuse Standard", "Fuse Standard=Normales", "ZX Standard=Más suaves", "B&W TV=Tele en blanco y negro", "Green Monochrome=Monitor verde", "Ambar Monochrome=Monitor ámbar", "Inverted colours=Al revés")
+    }
+    sound {
+        pick("volume_beeper", "Volumen de los efectos", "El altavoz del ordenador, que es todo lo que suena en los juegos de 48K.", "100", VOLUME)
+        pick("volume_ay", "Volumen de la música", "El chip de música de los juegos de 128K.", "100", VOLUME)
+        pick("ay_stereo_separation", "Música en estéreo", "Reparte las tres voces entre los dos lados, como hacían algunos cacharros. Solo en juegos de 128K.", "none", "none=No", "abc=Como en España", "acb=Como en el este")
+        pick("speaker_type", "Altavoz", "Cómo suenan los efectos: por la tele, por el altavoz del ordenador o tal como salen.", "tv speaker", "tv speaker=La tele", "beeper=El del ordenador", "unfiltered=Sin filtrar")
+        flag("load_sound", "Ruido de la cinta", "El chirrido que hacían las cintas mientras cargaban.", true)
+    }
+    pad {
+        pick("app_pad", "Mando", "Elige el mismo que en el menú del juego. Si no tiene ninguno, «Teclas Q A O P» o las que tú pongas.", "Kempston", "Kempston", "Cursor", "Sinclair 1", "Sinclair 2", "qaop=Teclas Q A O P", own = true)
+    }
+    system {
+        pick("machine", "Modelo", "Casi todo va en el de 48K. Los que piden 128K cambian solos.", "Spectrum 48K", "Spectrum 16K=16K", "Spectrum 48K=48K", "Spectrum 128K=128K", "Spectrum +2=+2", "Spectrum +2A=+2A", "Spectrum +3=+3 (con disco)", "Pentagon 128K=Pentagon (ruso)", "Scorpion 256K=Scorpion (ruso)", "Timex TC2048=Timex 2048", "Timex TS2068=Timex 2068", reopen = true)
+        flag("auto_machine", "Cambiar a 128K solo", "Cuando la cinta o su nombre dicen que el juego es de 128K, lo abre en ese modelo.", true, reopen = true, ours = true)
+        flag("fast_load", "Cintas al momento", "Si un juego se queda a medias al cargar, quítalo: tardará lo que tardaba entonces.", true)
+        flag("auto_load", "Poner la cinta sola", "Escribe por ti la orden de cargar y le da al botón de la cinta.", true, fresh = true)
+        pick("emulation_speed", "Velocidad del ordenador", "Más despacio, para los juegos que no hay quien los pase.", "100", "50=La mitad", "100=Normal", "150=Vez y media", "200=El doble", reopen = true)
+        flag("issue2", "Teclado de los primeros", "Algún juego de 1982 o 1983 no hace caso a las teclas si no se pone.", false)
+        flag("melodik", "Música en el de 48K", "Le enchufa el chip de música del 128K. Unos pocos juegos de 48K lo aprovechan.", false, fresh = true)
+        flag("uspeech", "Aparato de voz", "El Currah µSpeech, que hacía hablar a algunos juegos.", false, fresh = true)
+    }
+}
+
+private fun Sheet.zx81() {
+    picture {
+        pick("border_size", "Borde", "El marco blanco que rodeaba el juego. Cuanto más pequeño, más grande se ve lo demás.", "normal", "normal=Entero", "small=Pequeño", "none=Sin borde")
+        pick("video_presets", "Tele", "«Antigua» y «Con nieve» imitan una tele de las de entonces.", "clean", "clean=Limpia", "tv=Antigua", "noisy=Con nieve")
+        pick("chroma_81", "Color", "Un aparato moderno que da color a los juegos hechos para él.", "auto", "auto=Automático", "disabled=No", "enabled=Sí", reopen = true)
+        pick("highres", "Dibujos finos", "Unos pocos juegos hacían dibujos con más detalle del que daba el ordenador.", "auto", "auto=Automáticos", "none=No", "WRX=Sí (WRX)", reopen = true)
+    }
+    sound { pick("sound", "Aparato de sonido", "El ZX81 era mudo. Algunos juegos sonaban con un aparato que se le enchufaba.", "auto", "none=Ninguno", "auto=Automático", "Zon X-81", reopen = true, ours = true) }
+    system {
+        flag("fast_load", "Cargar al momento", "Si un juego se queda a medias al cargar, quítalo: tardará lo que tardaba entonces.", true, fresh = true)
+        pick("8_16_contents", "Memoria de más", "Lo que hay en un hueco que casi ningún juego usa. Cámbialo solo si uno no va.", "auto", "auto=Automática", "ROM shadow=Copia de la ROM", "RAM", "dK'tronics 4K Graphics ROM + 4K RAM=Gráficos dK'tronics", reopen = true)
+    }
+}
+
+private fun Sheet.amstrad() {
+    picture {
+        pick("scr_tube", "Monitor", "Se vendía con uno en color o con otro, más barato, en verde.", "color", "color=En color", "green=Verde", "white=Blanco y negro")
+        pick("advanced_green_phosphor", "Tono del verde", "Cuánto tira a azul.", "15", listOf("5=Muy poco", "10=Poco", "15=Normal", "20=Bastante", "30=Mucho"), needs = "scr_tube" to listOf("green"))
+        pick("scr_intensity", "Brillo", "Súbelo si los juegos se ven oscuros.", "8", steps(5..15))
+        flag("scr_crop", "Quitar el borde", "Recorta el marco que rodeaba el juego, que así se ve más grande.", false, reopen = true)
+        pick("statusbar", "Barra de abajo", "Dice el modelo y enciende una luz cuando lee el disco.", "onloading", "onloading=Al cargar", "enabled=Siempre", "disabled=Nunca")
+    }
+    sound { flag("floppy_sound", "Ruido del disco", "El de la disquetera al leer.", true) }
+    pad {
+        pick("app_pad", "Mando", "Los juegos que no miraban el mando suelen ir con «Teclas Q A O P» o con las de cursor.", "auto", "auto=El del Amstrad", "qaop=Teclas Q A O P", "arrows=Teclas de cursor", own = true)
+        flag("db_mapkeys", "Botones según el juego", "Reconoce algunos juegos y pone sus teclas en los botones que tengas en automático.", true, reopen = true)
+    }
+    system {
+        pick("model", "Modelo", "Los cartuchos de la GX4000 eligen solos el 6128+.", "6128", "464=CPC 464", "464DDI=CPC 464 con disco", "664=CPC 664", "6128=CPC 6128", "6128+=CPC 6128+ y GX4000", reopen = true)
+        pick("lang_layout", "Idioma del teclado", "Cambia de sitio alguna tecla y pone las letras de ese idioma, como la Ñ.", "english", "english=Inglés", "french=Francés", "spanish=Español", reopen = true)
+        pick("ram", "Memoria", "Algunas demos y juegos modernos piden más de la que traía.", "128", "64=64 K", "128=128 K", "192=192 K", "576=576 K", reopen = true)
+        flag("autorun", "Arrancar solo", "Escribe por ti la orden que abre el juego. Sin él, la escribes tú con el teclado.", true, fresh = true)
+        pick("tape_fastload", "Cintas al momento", "Si una cinta se queda a medias, ponlo más despacio.", "maximum", "disabled=No", "4=4 veces más", "8=8 veces más", "maximum=Lo más rápido")
+    }
+}
+
+private fun Sheet.commodore64() {
+    picture {
+        pick("external_palette", "Colores", "Nunca se vieron igual en dos teles. Cada uno es la idea que alguien tiene de los de verdad.", "default", "default=Los del emulador", "colodore=Colodore", "pepto-pal=Pepto", "community-colors=De los aficionados", "c64hq=Vivos", "deekay=Suaves", "palette_C64_green=Monitor verde", "palette_C64_amber=Monitor ámbar")
+        pick("crop", "Borde", "El marco de color que rodeaba el juego. Cuanto más pequeño, más grande se ve lo demás.", "disabled", "disabled=Entero", "small=Mediano", "medium=Pequeño", "maximum=Sin borde", "auto=Automático")
+        pick("vicii_filter", "Mezclar colores", "Imita el cable de la tele, que mezclaba los puntos vecinos.", "disabled", "disabled=No", "enabled_noblur=Sin emborronar", "enabled_lowblur=Un poco borrosa", "enabled_medblur=Borrosa")
+        pick("vicii_color_saturation", "Color", "Cuánto color tiene la imagen.", "1000", TONES)
+        pick("vicii_color_brightness", "Brillo", "Súbelo si los juegos se ven oscuros.", "1000", TONES)
+        pick("vicii_color_contrast", "Contraste", "La diferencia entre lo claro y lo oscuro.", "1000", TONES)
+    }
+    sound {
+        pick("sid_engine", "Chip de sonido", "Cómo se imita el SID. El sencillo gasta menos, pero la música pierde.", "ReSID", "FastSID=Sencillo", "ReSID=Bueno")
+        pick("sid_model", "Versión del chip", "El de los primeros sonaba más sucio y con voces más altas; el de los últimos, más limpio.", "default", "default=La del modelo", "6581=De los primeros", "8580=De los últimos")
+        pick("drive_sound_emulation", "Ruido del disco", "El de la disquetera al leer.", "20%", "disabled=Nada", "10%=Bajo", "20%=Normal", "50%=Alto")
+        pick("datasette_sound", "Ruido de la cinta", "El chirrido que hacían las cintas mientras cargaban.", "disabled", "disabled=Nada", "10%=Bajo", "30%=Normal", "60%=Alto")
+    }
+    pad {
+        pick("joyport", "Enchufe del mando", "El ordenador tenía dos. Si el juego no hace caso al mando, prueba con el otro.", "2", "1=El 1", "2=El 2", own = true)
+        pick("retropad_options", "Botón B", "Solo había un botón, y se saltaba empujando el mando hacia arriba.", "jump", "disabled=Segundo botón", "jump=Arriba, para saltar", ours = true)
+        pick("userport_joytype", "Más de 2 jugadores", "Unos pocos juegos modernos usan un aparato para enchufar cuatro mandos.", "disabled", "disabled=No", "CGA=El de Protovision")
+    }
+    system {
+        pick("c64_model", "Modelo", "Casi todo va en el europeo. Si un juego americano va mal, prueba con el suyo.", "C64 PAL auto", "C64 PAL auto=Europeo", "C64 NTSC auto=Americano", "C64C PAL auto=Europeo de los últimos", "C64C NTSC auto=Americano de los últimos", "C64 GS PAL=C64 GS", reopen = true)
+        pick("autoloadwarp", "Cargar deprisa", "El disco tardaba minutos. Así va a toda velocidad mientras el juego está cargando.", "mute", "disabled=No", "enabled=Sí, con sonido", "mute=Sí, en silencio", ours = true)
+        flag("drive_true_emulation", "Imitar la disquetera", "Quítalo solo si un juego se queda cargando: sin ella, muchos no pasan de ahí.", true, reopen = true)
+        pick("ram_expansion_unit", "Memoria de más", "Solo la usan algunas demos y juegos modernos.", "none", "none=Ninguna", "512kB=512 KB", "2048kB=2 MB", "16384kB=16 MB", reopen = true)
+    }
+}
+private val TONES = listOf("600=Muy poco", "800=Poco", "1000=Normal", "1200=Bastante", "1400=Mucho")
 
 private fun Sheet.virtualBoy() {
     picture {

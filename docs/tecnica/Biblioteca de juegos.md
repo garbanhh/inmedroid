@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Cómo se lee la carpeta de juegos y cómo se sabe de qué consola es cada uno"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Biblioteca de juegos
 
@@ -16,7 +16,7 @@ actualizada: 2026-12-25
 El título sale del nombre del archivo sin lo que va entre paréntesis. Antes se limpia: [[Nombres de los juegos]]. En Arcade y NAOMI sale de una lista: `dkong` es «Donkey Kong». En NES, Game Gear, SG-1000 y SuperGrafx, también, si el nombre es de los cortos.
 
 ## Casos que se cuidan
-- **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta. Solo los que nombra, por su ruta: otro que se llame igual en otro sitio sigue saliendo. Sin `.m3u` también sale una vez, y los discos se pasan juntos al emulador (`Loader` fabrica la lista) en PlayStation, PlayStation 2, Dreamcast, GameCube y Wii, Mega-CD, Saturn, PC Engine CD y 3DO. → [[D59 Cambiar de disco reabriendo el juego]]
+- **Varios discos:** si hay un `.m3u`, el juego sale una vez y sus discos se esconden, aunque estén en otra carpeta. Solo los que nombra, por su ruta: otro que se llame igual en otro sitio sigue saliendo. Sin `.m3u` también sale una vez, y los discos se pasan juntos al emulador (`Loader` fabrica la lista) en PlayStation, PlayStation 2, Dreamcast, GameCube y Wii, Mega-CD, Saturn, PC Engine CD, 3DO, Amstrad CPC y Commodore 64. En ZX Spectrum y ZX81 se abre una parte cada vez: [[D65 Las partes de un juego, juntas]]. → [[D59 Cambiar de disco reabriendo el juego]]
 - **Varias versiones:** el juego sale una vez. → [[Versiones de un juego]]
 - **Carpeta BIOS:** no se busca ningún juego dentro.
 - **BIOS de placas de Arcade** entre los juegos: no salen en la lista.

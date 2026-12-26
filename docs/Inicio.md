@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice]
 resumen: "Puerta de entrada a toda la documentación de Inmedroid"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-26
 ---
 # Inicio
 
@@ -25,7 +25,7 @@ Todo lo que se sabe de Inmedroid está aquí: qué es, cómo se ha hecho, por qu
 ## Cómo está hecho
 - [[Arquitectura]] y [[Mapa del código]]
 - [[Biblioteca de juegos]] · [[Carátulas]] · [[Nombres de los juegos]] · [[Versiones de un juego]]
-- [[Emuladores]] · [[Ajustes de los emuladores]] · [[Optimizar un juego]] · [[Panel de datos]] · [[Puente]] · [[Partida]] · [[Mandos]]
+- [[Emuladores]] · [[Ajustes de los emuladores]] · [[Optimizar un juego]] · [[Panel de datos]] · [[Puente]] · [[Partida]] · [[Mandos]] · [[Teclado]]
 - [[Nube]] · [[Telegram]] · [[Descargas de la nube]]
 - [[Actualizaciones]] · [[Datos que guarda la app]] · [[Privacidad y seguridad]]
 - [[Rendimiento]] · [[Licencias]]

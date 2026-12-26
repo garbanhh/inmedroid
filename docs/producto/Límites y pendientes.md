@@ -3,12 +3,12 @@ tipo: producto
 tags: [producto]
 resumen: "Lo que falta, lo que no se ha podido probar y lo que se decidió no hacer"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Límites y pendientes
 
 ## Lo siguiente
-- **Más consolas, por tandas.** Solo quedan los ordenadores, y antes hace falta un teclado en pantalla: [[Consolas por añadir]]. Las rarezas están en la [[v0.28 Diez rarezas]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
+- **Más ordenadores.** Quedan seis: Atari ST, Atari 800, Amiga, X68000, MSX y Apple II. Lo primero, ver si sus BIOS están en el grupo: [[Consolas por añadir]]. Los cuatro primeros y el teclado están en la [[v0.29 Ordenadores con teclado]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
 
 ## Sin probar en una consola de verdad
 En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede con todo:
@@ -31,6 +31,8 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Intellivision y Odyssey 2, de la [[v0.28 Diez rarezas]] | Falta su BIOS (`exec.bin` y `grom.bin`, y `o2rom.bin`), así que no se ha jugado a ningún juego. Se ha visto que el emulador arranca y que la app la pide |
 | La velocidad de Atari Jaguar | En la virtual va bien, pero pide el doble o el triple que Nintendo 64: [[Rendimiento]] |
 | Los botones de las diez consolas de la [[v0.28 Diez rarezas]] | Se ha jugado con ocho en la virtual, con un mando simulado: [[Mandos]] |
+| Los cuatro ordenadores de la [[v0.29 Ordenadores con teclado]] | Se ha jugado con todos en la virtual, con un mando simulado. Falta ver en la real si el teclado se lee y se maneja cómodo, y si Commodore 64 carga tan deprisa |
+| Commodore 64 con más de dos jugadores | Necesita un juego hecho para el aparato de cuatro mandos |
 | La temperatura del procesador y el uso de la parte gráfica en el [[Panel de datos]] | La consola virtual no tiene esos sensores. En la real puede que Android no los deje leer: entonces no salen en la lista, y la temperatura es la de la batería |
 | «Quitar borrados» con un grupo enorme | Probado con uno de mentira de tres archivos. Con 140.000 tendría que tardar como la primera lectura |
 | Llevar la copia de seguridad a otra consola de verdad | Se ha recuperado en la virtual con la app como recién instalada: vuelve todo. Falta hacerlo entre dos consolas, con la tarjeta de una a otra: [[D49 La copia de seguridad en la tarjeta]] |
@@ -86,6 +88,14 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - **Los plásticos de colores de Vectrex** no se ven. Se puede elegir el color de las líneas.
 - **Uzebox no tiene carátulas.**
 
+## Lo que no hacen los ordenadores
+- **Lo que un juego graba en su disco se pierde al salir,** en Amstrad y Commodore: los discos son una copia, porque la carpeta de juegos no se toca ([[D12 La carpeta de juegos solo se lee]]). Se guarda la partida entera, como en todas, y al volver sigue ahí. Se pierde si se empieza de nuevo. Lo mismo, con lo que se grabe en una cinta de Spectrum.
+- **En ZX Spectrum, pasar a otra parte empieza el juego de nuevo.** Lo de antes queda en un hueco: [[D65 Las partes de un juego, juntas]].
+- **Hay copias malas.** Son archivos de hace cuarenta años, sacados de cintas. Un juego de ZX81 del grupo de prueba se queda en blanco: suele haber otra versión.
+- **Algún juego espera una tecla suya.** R-Type de Amstrad no pasa de una pantalla de datos hasta que se pulsa una de las de arriba del teclado, y no lo dice.
+- **Una copia de Jetpac de 1983 solo empieza si se pulsa algo en los primeros cinco segundos.** Es la protección que llevaba el juego.
+- **Un teclado Bluetooth de verdad** no escribe en el ordenador: hace de botones, como en las demás consolas.
+
 ## Lo que no hacen las consolas de disco
 - **No abren `.ccd` ni `.mds`.** Hay que pasarlos a `.chd` o a `.cue`.
 - **En Saturn, PC Engine CD y 3DO, cambiar de disco empieza el juego de nuevo** con lo que se guardó desde dentro de él: [[D59 Cambiar de disco reabriendo el juego]].
@@ -128,6 +138,8 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - En PlayStation 2 los discos se pasan juntos al emulador, que dice aceptarlo, pero no se ha podido probar.
 
 ## Ideas apuntadas
+- Escribir en los ordenadores con un teclado Bluetooth.
+- Elegir entre dos o tres emuladores en las consolas que los tengan.
 - Perfiles para varias personas, cada una con sus partidas y sus favoritos.
 - Más temas. Hay tres pensados que cambian el menú entero: una habitación, un manual y una aventura.
 - Perfiles de ajustes, «rápido» y «bonito», de una sola pulsación.

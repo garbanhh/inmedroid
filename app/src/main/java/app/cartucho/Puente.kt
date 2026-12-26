@@ -27,6 +27,12 @@ object Puente {
     /** El ancho y el alto de la imagen del juego y los milisegundos que se han visto las últimas [count] imágenes, como mucho 240. */
     @JvmStatic external fun view(count: Int): FloatArray
 
+    /** Aprieta o suelta una tecla del ordenador que se imita. [code] es el número que le da Libretro, y [last] dice que acompaña a otras, como Shift, y se suelta la última. */
+    @JvmStatic external fun key(code: Int, down: Boolean, last: Boolean)
+
+    /** Si el emulador puede pedir que se corra mientras carga un disco o una cinta. Hay que decirlo antes de cargarlo. */
+    @JvmStatic external fun rush(may: Boolean)
+
     /** Devuelve a Android la memoria que ya no se usa. Sin esto se la queda la app por si la vuelve a necesitar. */
     @JvmStatic external fun trim()
     @JvmStatic private external fun prepare(): Int

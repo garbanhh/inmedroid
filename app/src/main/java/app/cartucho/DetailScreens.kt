@@ -247,7 +247,7 @@ internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at -
                         } }
                     } else {
                         BrandSign(BRANDS[x])
-                        T(app.shownConsoles(x).size.let { if (it == 1) "1 consola" else "$it consolas" }, Modifier.weight(1f), 16.sp, FontWeight.Medium, by = tone.ink({ l.mut }, { mix(l.fg, l.bg, flip(lit.value)) }), min = 13.sp)
+                        T(BRANDS[x].count(app.shownConsoles(x).size), Modifier.weight(1f), 16.sp, FontWeight.Medium, by = tone.ink({ l.mut }, { mix(l.fg, l.bg, flip(lit.value)) }), min = 13.sp)
                     }
                 }
             }
@@ -266,6 +266,8 @@ internal fun follow(top: Int, at: Int, rows: Int, all: Int) = top.coerceIn((at -
     val s = SIGNS[b.name]
     Tile(s?.let { Color(it.color) } ?: vivid(b.color), 36.dp, 10.dp, width = 108.dp) {
         if (s != null) Logotype(b, 82.dp, 22.dp, Color.White)
+        // Un nombre largo no deja sitio para la foto, y cortado no se lee.
+        else if (b.name.length > 8) T(b.name, Modifier.padding(horizontal = 7.dp), 17.sp, FontWeight.Black, Color.White, italic = true, min = 12.sp)
         else Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Toy(CONSOLES[b.consoles[0]].id, Modifier.size(24.dp, 32.dp), 8); T(b.name, size = 18.sp, w = FontWeight.Black, c = Color.White, italic = true) }
     }
 }

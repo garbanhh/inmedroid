@@ -61,7 +61,7 @@ class NamesTest {
     }
     @Test fun todasLasListasEstanDentro() {
         val names = File("src/main/java/app/cartucho/Covers.kt").readText().substringAfter("val SHELVES").substringBefore("\n)").let { Regex("\"([A-Za-z0-9_-]+_-_[^\"]+|MAME|Atomiswave|Handheld_Electronic_Game)\"").findAll(it).map { m -> m.groupValues[1] }.toSet() }
-        assertEquals(53, names.size)
+        assertEquals(57, names.size)
         // De las maquinitas solo hay cajas: ni una pantalla de título.
         for (n in names) for (k in listOf("", ".titulos")) File("src/main/assets/listas/$n$k.txt").let { assertTrue("$n$k", it.exists() && (it.length() > 0 || n == "Handheld_Electronic_Game" && k != "")) }
     }

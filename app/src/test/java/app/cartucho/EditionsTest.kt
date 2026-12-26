@@ -26,6 +26,23 @@ class EditionsTest {
         assertTrue(of("Juego (Spain).zip").rank < of("Juego (J) [T+Spa].zip").rank)
     }
 
+    /** En los ordenadores los juegos van en caras, partes y cintas, y no siempre lo dicen entre paréntesis. */
+    @Test fun carasPartesYCintas() {
+        fun p(file: String, c: String) = of(file, c).let { "${it.disc} ${it.by}: ${it.piece}" }
+        assertEquals("3 cara de disco: Disco 2, cara A", p("Juego (USA) (Disk 2 Side A).zip", "c64")); assertEquals("2 cara: Cara B", p("Juego (Europe) (Side B).zip", "c64")); assertEquals("2 disco: Disco 2", p("Juego (USA) (Disk 2).zip", "c64"))
+        assertEquals("1 parte: Parte 1", p("Juego (1987)(Casa)[Part 1 of 2].z80", "zx")); assertEquals("4 cara de cinta: Cinta 2, cara B", p("Juego (1987)(Casa)(Tape 2 Side B).tzx", "zx")); assertEquals("1 parte: Parte 1-2", p("Juego (1984)(Casa)[Part 1-2 of 5].tzx", "zx"))
+        assertEquals("3 cara de cinta: Cinta 2, cara C", p("Juego (1987)(Casa)(Tape 2 Side C).tzx", "zx")); assertEquals("2 disco: Disco 2", p("Juego (F) (1988) (Disk 2 of x) [h1].zip", "cpc")); assertEquals("1 cara de disco: Disco 1, cara A/B", p("Juego (Europe) (Disk 1 Side A/B).zip", "c64"))
+        // Ni una revista de discos ni el nombre de la casa son un trozo del juego.
+        for (n in listOf("Juego (CP Verlag - Magic Disk 4) (Germany).zip", "Juego (Program One, Inc.) (USA).zip", "Juego (C. Disc) (USA).zip")) assertEquals(n, 0, of(n, "c64").disc)
+        // En las demás consolas no cambia nada.
+        assertEquals(0, of("Juego (USA) (Side A).zip", "snes").disc); assertEquals(2, of("Juego (USA) (Disc 2).chd", "ps1").disc)
+
+        fun v(c: String, vararg n: String) = versionsOf(n.map { Game(c, Classifier.title(it, c), "tg:$it", it) }).map { it.about.substringAfterLast("• ") + " x" + it.games.size }
+        assertEquals(listOf("4 caras x4"), v("c64", "J (USA) (Disk 2 Side B).zip", "J (USA) (Disk 1 Side A).zip", "J (USA) (Disk 2 Side A).zip", "J (USA) (Disk 1 Side B).zip")); assertEquals(listOf("2 partes x2"), v("zx", "J (1987)(Casa)[Part 2 of 2].z80", "J (1987)(Casa)[Part 1 of 2].z80"))
+        // La cara B de una versión no completa las partes de otra.
+        assertEquals(2, v("zx", "J (1987)(Casa)[Part 1 of 2].z80", "J (1987)(Casa)(Side B).tzx").size); assertEquals(listOf("Cara B x1"), v("c64", "J (USA) (Side B).zip")); assertEquals(listOf("3 caras, no todas x3"), v("c64", "J (USA) (Disk 1 Side B).zip", "J (USA) (Disk 2 Side A).zip", "J (USA) (Disk 2 Side B).zip"))
+    }
+
     @Test fun lasCopias() {
         assertEquals(Edition.BROKEN, of("Juego (U) [b1].zip").kind); assertEquals(Edition.CHANGED, of("Juego (U) [h1C].zip").kind); assertEquals(Edition.TRIAL, of("Juego (USA) (Beta).zip").kind); assertEquals(Edition.TRIAL, of("Juego (Europe) (Demo) (Kiosk).nds", "nds").kind)
         assertEquals(0, of("Juego (U) [!].zip").kind); assertEquals(0, of("Juego (U) [a1].zip").kind); assertEquals("Revisión 1", of("Juego (Europe) (Rev 1).zip").about.substringAfter("• ")); assertEquals(1, of("Juego (Europe) (Rev A).zip").rev)

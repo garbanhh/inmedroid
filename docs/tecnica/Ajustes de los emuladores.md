@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Qué ajustes hay, cómo se describen, dónde se guardan y cuándo se notan"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Ajustes de los emuladores
 
@@ -20,6 +20,7 @@ Cada emulador tiene los suyos, repartidos en pestañas. Por qué son así: [[D28
 | Velocidad | Saltar imágenes, potencia, cargas rápidas |
 | Sonido | Calidad, canales, micrófono, sonido del juego y retraso |
 | Mando | Joysticks, zona muerta, vibración, botones cambiados y botón automático |
+| Teclas | Qué tecla aprieta cada botón. Solo en los ordenadores: [[Teclado]] |
 | Consola | «Instalar BIOS» en las consolas que la usan, idioma, región, modelo y volver a lo de fábrica |
 | Panel | Los datos que salen encima del juego. Son los mismos en todas las consolas: [[Panel de datos]] |
 
@@ -44,7 +45,7 @@ Un punto marca lo que se ha cambiado. Debajo se explica para qué sirve lo marca
 «Optimizar», en la pestaña «Partida», prueba los que cambian la velocidad o la definición y deja los mejores en ese juego. → [[Optimizar un juego]]
 
 ## Cómo se describen (`Options.kt`)
-Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay unos 450, y 13 que aplica la propia app en todas las consolas (`common`).
+Una función por emulador, con una línea por ajuste: clave, nombre, explicación, valor de fábrica y valores con su nombre en castellano. Hay unos 500, y 13 que aplica la propia app en todas las consolas (`common`).
 
 | Marca | Qué significa |
 |---|---|

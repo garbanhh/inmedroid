@@ -228,7 +228,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
     }
     private var disc: Triple<Index, String, String>? = null
     /** Qué disco de [g] es el de la dirección [u]; vacío si va en uno solo. */
-    fun discIn(g: Game, u: String) = lib.versions(g).firstOrNull { v -> v.games.any { it.uri == u } }?.takeIf { it.games.size > 1 }?.let { v -> "Disco ${v.games.indexOfFirst { it.uri == u } + 1} de ${v.games.size}" } ?: ""
+    fun discIn(g: Game, u: String) = lib.versions(g).firstOrNull { v -> v.games.any { it.uri == u } }?.takeIf { it.games.size > 1 }?.let { v -> v.edition.by.substringBefore(' ').replaceFirstChar { it.uppercase() } + " ${v.games.indexOfFirst { it.uri == u } + 1} de ${v.games.size}" } ?: ""
     /** Cuántas versiones hay de un juego, contando como una las que van en varios discos. */
     fun versionCount(g: Game): Int = if (lib.files(g).size == 1) 1 else counted?.takeIf { it.first === lib && it.second == g }?.third ?: lib.versions(g).size.also { counted = Triple(lib, g, it) }
     private var counted: Triple<Index, Game, Int>? = null
@@ -603,7 +603,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
         val r = cloud.remotes[from]?.game ?: return; val c = r.console; val file = android.provider.DocumentsContract.getDocumentId(Uri.parse(to)).substringAfterLast('/')
         // Con el primer disco ya se puede empezar, pero el juego no está entero.
         val v = (lib[from] ?: lib[to])?.takeIf { lib.files(it).size > 1 }?.let { g -> lib.versions(g).firstOrNull { g in it.games } }
-        say("${r.title}: " + if (v != null && v.games.any { it.remote && it.uri != from }) "ya está el disco ${v.games.indexOfFirst { it.uri == from || it.uri == to } + 1} de ${v.games.size}" else "listo para jugar", 4000)
+        say("${r.title}: " + if (v != null && v.games.any { it.remote && it.uri != from }) "ya está ${if (v.edition.by == "disco") "el disco" else "la " + v.edition.by.substringBefore(' ')} ${v.games.indexOfFirst { it.uri == from || it.uri == to } + 1} de ${v.games.size}" else "listo para jugar", 4000)
         swapFav(from, to); scope.launch {
             put(if (local.any { it.uri == to }) local else (local + Game(c, r.title, to, file, name = r.file)).sortedWith(Library.ORDER))
             // Si ya se tenía otra versión, se juega a la que se acaba de pedir. La lista guardada aún no lo lleva.
@@ -1130,7 +1130,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
             if (tune) i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
             if (tune && tuning == null) return@launch // Lo han dejado mientras se cerraba.
             // Un juego en varios discos se abre con todos, para poder cambiarlos sin salir.
-            if ("m3u" in c.shared) discsOf(g).let { l -> if (l.size > 1) i.putExtra("discs", l.map { it.uri }.toTypedArray()).putExtra("names", l.map { it.file }.toTypedArray()) }
+            if (c.parts) discsOf(g).let { l -> if (l.size > 1) i.putExtra("discs", l.map { it.uri }.toTypedArray()).putExtra("names", l.map { it.file }.toTypedArray()) }
             // Mientras se juega, la memoria es para el juego.
             if (host.play(i)) { covers.paused = true; covers.free() }
         }

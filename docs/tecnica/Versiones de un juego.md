@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, nube]
 resumen: "Cómo se sabe que dos archivos son el mismo juego y qué idioma lleva cada uno"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Versiones de un juego
 
@@ -33,6 +33,22 @@ El porqué está en [[D34 Un juego, todas sus versiones]]. Aquí, cómo funciona
 Las mismas señas sin paréntesis y con guiones bajos («`Juego_USA_Rev_1`») se entienden igual.
 
 Lo que no se entiende no se pierde: queda en `odd`, y solo se enseña si hace falta para distinguir dos versiones que se leerían igual.
+
+## Las partes de un juego de ordenador
+En ZX Spectrum, ZX81, Amstrad CPC y Commodore 64 (`PIECED`), estas señas dicen qué trozo es, y no otra versión. Por qué: [[D65 Las partes de un juego, juntas]].
+
+| En el nombre | Cómo sale |
+|---|---|
+| `(Disk 2)`, `(Disk 2 of 3)` | Disco 2 |
+| `(Side A)`, `(Side 1)` | Cara A |
+| `(Disk 2 Side B)` | Disco 2, cara B |
+| `(Part 1 of 3)` | Parte 1 |
+| `(Tape 2 Side A)` | Cinta 2, cara A |
+
+- Solo cuenta si la seña no dice nada más: «Magic Disk 4» es una revista.
+- Las caras se numeran seguidas: la A del segundo disco es la tercera.
+- «Disco» y «parte» no se mezclan: un juego que está en dos partes y también en dos discos son dos versiones.
+- En Spectrum, `(48k)`, `(128k)`, `(+2a)` y `(+3)` salen como «Para el de 128K».
 
 ## Nombres cortos
 En Arcade, NAOMI, NES, Game Gear, SG-1000 y SuperGrafx hay colecciones con nombres de ocho letras («`aliensynj.zip`»). `ShortNames`, en `Names.kt`, los traduce con tres listas que van dentro de la app. La de NAOMI sale del código de Flycast, y las otras dos, de FinalBurn Neo:

@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Qué pasa desde que se pulsa Jugar hasta que se sale"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Partida
 
@@ -18,13 +18,15 @@ actualizada: 2026-12-25
 - **A algunos juegos se les cambia la terminación** (SG-1000, SuperGrafx), y otros piden un ajuste propio, como girar la pantalla (`Loaded.options`). Lo que elija quien juega manda más.
 - Un juego de 3DS cifrado se avisa antes de intentarlo.
 
+- **Los ordenadores** arrancan solos: el emulador escribe la orden de cargar, y en algunos juegos de ZX81 la app escribe además `RUN` (`Loaded.typing`). → [[Teclado]]
+
 ## El menú
 Se abre con Atrás o con **Select + Start**, y es igual en todas las consolas. Tiene pestañas, que se cambian con L1 y R1:
 - **Partida:** seguir, guardar y cargar en huecos con miniatura, disco, velocidad, optimizar, emulador, panel de datos, empezar de nuevo y salir.
 - **Imagen, Velocidad, Sonido, Mando y Consola:** los [[Ajustes de los emuladores]].
 - **Panel:** qué datos salen encima del juego. Se pone y se quita con Select y R1. → [[Panel de datos]]
 
-**Lo que el emulador no sabe hacer no sale.** El de Game & Watch no puede guardar a mitad de partida (`keeps` en `CORES`): no hay «Guardar» ni «Cargar», el último botón dice «Salir», y al lado se explica. Las mejores puntuaciones sí se quedan. «Disco» solo se pregunta a las consolas que los usaban (`Console.discs`).
+**Lo que el emulador no sabe hacer no sale.** El de Game & Watch no puede guardar a mitad de partida (`keeps` en `CORES`): no hay «Guardar» ni «Cargar», el último botón dice «Salir», y al lado se explica. Las mejores puntuaciones sí se quedan. «Disco» solo se pregunta a las consolas que los usaban (`Console.discs`). En los ordenadores lleva el nombre de cada parte, «Disco 1, cara B», y hay un botón más, «Teclado».
 
 Con el menú abierto los avisos salen abajo, para no tapar las pestañas. Si la última vez se cambió un ajuste, se abre en esa misma pestaña.
 

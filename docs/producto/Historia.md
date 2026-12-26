@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice, version]
 resumen: "Cómo ha crecido la app, versión a versión"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Historia
 
@@ -46,5 +46,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.26 Cinco consolas de disco]] | 25-12-2026 | De 28 consolas a 33: Saturn, Mega-CD, Neo Geo CD, PC Engine CD y 3DO |
 | [[v0.27 Todo se mueve seguido]] | 25-12-2026 | El tema «Con detalle» se mueve suave y trabaja menos |
 | [[v0.28 Diez rarezas]] | 25-12-2026 | De 33 consolas a 43: Atari Jaguar, ColecoVision, Intellivision, Vectrex, Game & Watch, Pokémon Mini y cuatro más |
+| [[v0.29 Ordenadores con teclado]] | 26-12-2026 | ZX Spectrum, ZX81, Amstrad CPC y Commodore 64, con teclado en pantalla |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

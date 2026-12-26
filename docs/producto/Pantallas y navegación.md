@@ -3,7 +3,7 @@ tipo: producto
 tags: [producto]
 resumen: "Qué pantallas hay y qué hace cada botón"
 creada: 2026-12-23
-actualizada: 2026-12-24
+actualizada: 2026-12-26
 ---
 # Pantallas y navegación
 
@@ -23,7 +23,7 @@ Arriba hay cinco pestañas: **Inicio, Consolas, Favoritos, Apps y Ajustes**, má
 | Start | Panel rápido: qué juegos se ven, idioma, wifi, Bluetooth, volumen, brillo y modo avión |
 | Select | Vuelve a Inicio |
 
-Dentro de un juego los botones son del juego: ver [[Partida]].
+Dentro de un juego los botones son del juego: ver [[Partida]]. En los ordenadores, Select saca el teclado: [[Teclado]].
 
 ## Las pantallas
 - **Inicio.** El último juego en grande, los siguientes debajo, «Al azar», «Favoritos», las partidas de las dos últimas semanas y el espacio: lo que queda, lo que ocupan los juegos y lo que ocupan las carátulas.

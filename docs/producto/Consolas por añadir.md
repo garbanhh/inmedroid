@@ -1,15 +1,15 @@
 ---
 tipo: producto
 tags: [producto, emuladores, nube]
-resumen: "Las tres primeras tandas ya están. Qué consolas de la nube faltan, con qué emulador se abrirían y en qué orden conviene añadirlas"
+resumen: "Las tres primeras tandas y media ya están. Faltan seis ordenadores: con qué emulador se abrirían y qué BIOS piden"
 creada: 2026-12-24
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Consolas por añadir
 
 Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 temas. Entonces, 62.496 eran de consolas que ya estaban ([[Consolas y marcas]]), y los otros 77.377, en 51 temas, no salían en la app.
 
-Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. Con la [[v0.26 Cinco consolas de disco]], otros 1.736, de 5 temas. Con la [[v0.28 Diez rarezas]], otros 1.220, de 11 temas. **Faltan 67.899, en 21 temas.** Casi todos son de ordenadores.
+Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. Con la [[v0.26 Cinco consolas de disco]], otros 1.736, de 5 temas. Con la [[v0.28 Diez rarezas]], otros 1.220, de 11 temas. Con la [[v0.29 Ordenadores con teclado]], otros 42.951, de 7 temas. **Faltan 24.948, en 14 temas.** Casi todos son de ordenadores.
 
 ## Cómo se ha mirado
 - La lista del grupo, por temas: cuántos archivos, cuánto ocupan y en qué formato.
@@ -17,7 +17,7 @@ Con la [[v0.22 Diez consolas más]] se han añadido 6.522, de 14 temas. Con la [
 - La lista de emuladores del servidor de Libretro para el procesador de la [[Consola de referencia]], y la ficha de cada uno: qué abre y si pide BIOS.
 - Cuántas carátulas hay en libretro-thumbnails.
 
-**De la tanda 4 no se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien: en las tres primeras hubo que resolver algo en casi todas.
+**De los seis ordenadores que faltan no se ha abierto todavía ningún juego.** Que exista el emulador y abra ese formato no asegura que vaya bien: hasta ahora hubo que resolver algo en casi todas.
 
 ## Tanda 1: fáciles, sin BIOS (3.694 archivos) · hecha
 En la [[v0.22 Diez consolas más]], junto con las tres Atari de la tanda 3 que no piden BIOS. Así se había mirado:
@@ -60,24 +60,34 @@ En la [[v0.28 Diez rarezas]]. Así se había mirado. Al final, ColecoVision va c
 | Uzebox, Vectrex, Supervision, Game & Watch y Pokémon Mini | 89, 71, 69, 64 y 43 | Uzem, vecx, Potator, GW y PokeMini | no |
 
 ## Tanda 4: ordenadores (66.989 archivos)
+
+### Hechos (42.951 archivos)
+En la [[v0.29 Ordenadores con teclado]], junto con lo que necesitan todos: el [[Teclado]] y [[D65 Las partes de un juego, juntas]].
+
 | Ordenador | Archivos | Emulador | BIOS |
 |---|---|---|---|
 | ZX Spectrum, en tres temas | 23.589 | Fuse | no |
 | Amstrad CPC y GX4000 | 11.231 y 25 | Caprice32 | no |
-| Atari ST | 6.989 | hatariB | recomendable |
 | Commodore 64 | 6.935 | VICE | no |
+| ZX81 | 1.171 | EightyOne | no |
+
+### Faltan (24.038 archivos)
+Irán en la versión siguiente.
+
+| Ordenador | Archivos | Emulador | BIOS |
+|---|---|---|---|
+| Atari ST | 6.989 | hatariB | recomendable |
 | Atari 800 | 5.394 | Atari800 | recomendable |
 | Amiga 500 y CD32 | 4.277 y 83 | PUAE | sí en la mayoría |
 | Sharp X68000 | 3.246 | PX68k | sí |
 | MSX y MSX2 | 1.685 y 798 | blueMSX | sus archivos de apoyo |
 | Apple II | 1.566 | AppleWin | no |
-| ZX81 | 1.171 | EightyOne | no |
 
-Son casi nueve de cada diez archivos que faltan, y lo más trabajoso:
-- **Hace falta un teclado en pantalla.** Muchos juegos piden pulsar una tecla para empezar.
-- **Los discos vienen sueltos,** a veces ocho o nueve de un mismo juego, y con la señal escrita de otra manera («_Disk2»). Hay que juntarlos.
-- **Doblan la lista.** Hay que volver a medir la memoria: [[Rendimiento]].
-- El tema «Z80SPECTRUM - Sinclair ZX80» lleva juegos de ZX Spectrum.
+Lo que hay que mirar en ellos:
+- **Las BIOS.** Antes de empezar, ver si están en el grupo, como se hizo con la tanda 3.
+- **El ratón.** Atari ST, Amiga y X68000 lo usaban para casi todo. El joystick tendrá que moverlo.
+- **Los discos sueltos,** a veces ocho o nueve de un mismo juego, y con la señal escrita de otra manera («_Disk2»). Ya se juntan las formas de los cuatro primeros.
+- **El teclado de cada uno:** cómo se añade está en [[Teclado]].
 
 ## Las que no, por ahora (910 archivos)
 | Qué | Archivos | Por qué |
@@ -95,7 +105,7 @@ Los pasos están en [[Consolas y marcas]], en «Cómo se añade una consola». A
 - **Tanda 1:** hecha el 24-12-2026, con las Atari 2600, 5200 y 7800.
 - **Tanda 2:** hecha el 25-12-2026.
 - **Tanda 3:** hecha el 25-12-2026. Intellivision y Odyssey 2 están, pero no se ha podido jugar: falta su BIOS.
-- **Tanda 4:** sin empezar. La primera sería ZX Spectrum, que es la que más juegos tiene y no pide BIOS. Antes hace falta el teclado en pantalla.
+- **Tanda 4:** cuatro ordenadores hechos el 26-12-2026, que son los que más archivos tienen de los que no piden BIOS. Apple II tampoco la pide, y va en la siguiente.
 
 ## Para retomarlo
 Todos los emuladores de las tandas que faltan están también para la consola virtual, así que se pueden probar en el ordenador antes de pasarlos a la consola real.
@@ -103,9 +113,7 @@ Todos los emuladores de las tandas que faltan están también para la consola vi
 ### Qué llevan dentro los archivos
 | Tema | Formato |
 |---|---|
-| ZX Spectrum · ZX81 | `.tzx`, `.z80` y `.tap` · `.p` |
-| Amstrad CPC · GX4000 | `.dsk` · `.cpr` |
-| Commodore 64 · Amiga · CD32 | `.t64` y `.d64` · `.adf` · `.lha` |
+| Amiga · CD32 | `.adf` · `.lha` |
 | MSX y MSX2 · Atari ST · Atari 800 | `.rom` y `.dsk` · `.st` y `.stx` · `.atr` y algún `.bas` |
 | X68000 · Apple II | `.dim` · `.dsk`, `.nib`, `.po` y `.do` |
 

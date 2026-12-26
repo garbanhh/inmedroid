@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "La pieza propia en C que arregla lo que LibretroDroid no hace con los emuladores grandes"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Puente
 
@@ -22,12 +22,21 @@ actualizada: 2026-12-25
 | En Nintendo 64 se perdían imágenes ya dibujadas: si la vuelta siguiente no trae nada nuevo, el emulador no lo dice | Enseña la que estaba esperando |
 | Saturn se cierra al guardar: el emulador pide un archivo temporal (`tmpfile`), Android no deja crearlos donde los pone, y no lo comprueba | Se lo da en la carpeta de paso de la app |
 | Los `.chd` antiguos se dan por malos en Neo Geo CD, PC Engine CD y 3DO | Al leerlos, les añade detrás una nota de 25 bytes con lo que mide cada sector, y hace que el principio apunte a ella. El archivo no se toca |
+| LibretroDroid solo sabe de mandos, y los ordenadores necesitan un teclado | Le cuenta al emulador qué teclas están apretadas, y se encarga de que duren lo bastante: [[Teclado]] |
+| Los discos y cintas de Commodore 64 tardan mucho en cargar, y el emulador pide ir deprisa de una forma que LibretroDroid no conoce | Mientras lo pide, hace todas las vueltas que caben entre dos imágenes, sin sonido |
 | Cuando un emulador falla, Android a veces cierra también Inmedroid | El proceso del juego termina él solo |
 
 ## Medir la velocidad
 Para [[Optimizar un juego]], el puente puede parar el juego en la imagen que tiene (`still`), correr todo lo que puede y apuntar lo que tarda cada imagen (`race` y `times`), y contar mientras se juega cuántas se han hecho, cuántas no se han llegado a ver y cuánto sonido ha salido (`pulse`).
 
 Para el [[Panel de datos]], `view` da el tamaño de la imagen y lo que ha durado cada una de las últimas 240. Se apunta al enseñar una imagen nueva; más de un segundo no cuenta, porque es que el juego ha estado parado.
+
+## Cargar deprisa
+VICE avisa de cuándo está cargando un disco o una cinta (`SET_FASTFORWARDING_OVERRIDE`) y pregunta si se le está haciendo caso. Mientras dura (`rush`), el puente mide lo que cuesta cada vuelta del emulador y hace las que caben en siete décimas partes del tiempo entre dos imágenes, hasta 60 (`hurry`). Solo se enseña la última, y sin sonido, que sería un pitido.
+
+Solo se contesta en los ordenadores (`Puente.rush`). A los demás emuladores se les dice lo de siempre, para no cambiar cómo van.
+
+Un disco que a los 25 segundos seguía cargando arranca ahora en unos 6, en la consola virtual. Los otros tres ordenadores tienen además su propia carga rápida, en la pestaña «Consola».
 
 ## Lo que hay que saber antes de tocarlo
 - Los fallos se vigilan (`watch_faults`) **antes** de cargar el emulador y una sola vez. Dolphin, PPSSPP, Flycast y otros usan esos mismos fallos para ir más rápido: tienen que atenderlos ellos primero.

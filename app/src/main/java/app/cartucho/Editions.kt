@@ -11,13 +11,17 @@ internal fun origin(g: Game): String? = Edition.of(g).let { e -> if (e.places.is
  * [places] y [tongues] van con sus letras («ES», «es»); [many] es cuántos idiomas trae cuando no dice cuáles («M5»).
  * [late] es lo atrasada que va una traducción de aficionados: lo que le falta por traducir y si hay otra más nueva.
  */
-class Edition(val places: Set<String>, val tongues: Set<String>, val many: Int, val fan: Boolean, val kind: Int, val notes: List<String>, val odd: List<String>, val disc: Int, val rev: Int, val sure: Boolean, private val late: Int = 0) {
+class Edition(val places: Set<String>, val tongues: Set<String>, val many: Int, val fan: Boolean, val kind: Int, val notes: List<String>, val odd: List<String>, val disc: Int, val rev: Int, val sure: Boolean, private val late: Int = 0,
+    /** Qué trozo del juego es, si no es un disco: «cara», «parte» o «cinta»; y cómo se llama ese en concreto: «Disco 2, cara A». */
+    val by: String = "disco", private val part: String = "") {
+    /** El nombre de este trozo, si el juego va en varios. */
+    val piece get() = part.ifEmpty { "Disco $disc" }
     /** Se sabe que está en español. */
     val spanish get() = "es" in tongues
     /** En qué apartado de la lista sale: ver [SHELF]. */
     val shelf get() = if (kind >= TRIAL) 4 else if (spanish) 0 else if (places.isEmpty() && tongues.isEmpty()) 3 else if (tongues.isEmpty() && "EU" in places || many > 3) 1 else 2
     /** Lo que las distingue, para saber si dos discos son de la misma versión. */
-    fun same(o: Edition) = places == o.places && tongues == o.tongues && fan == o.fan && kind == o.kind && notes == o.notes
+    fun same(o: Edition) = places == o.places && tongues == o.tongues && fan == o.fan && kind == o.kind && notes == o.notes && by == o.by
 
     /** Cuanto más bajo, antes sale: el español primero, y las pruebas y las copias con fallos al final. */
     val rank: Int get() {
@@ -86,14 +90,22 @@ private val LONG_TONGUES = table("es" to "spanish español espanol castellano", 
 private val WORDS = mapOf("beta" to "Beta", "alpha" to "Alfa", "proto" to "Prototipo", "prototype" to "Prototipo", "demo" to "Demo", "sample" to "Muestra", "kiosk" to "Demo de tienda", "preview" to "Avance", "promo" to "Promocional", "pre-release" to "Anterior a la venta", "debug" to "De pruebas", "taikenban" to "Demo", "possible" to "",
     "hack" to "Modificado", "pirate" to "Pirata", "bootleg" to "Pirata", "hacked" to "Modificado")
 
+/** Para qué Spectrum es: los de 128K suenan mejor y a veces traen más. */
+private val SPECTRUMS = mapOf("128k" to "Para el de 128K", "48k" to "Para el de 48K", "48-128k" to "Para el de 48K y el de 128K", "16k" to "Para el de 16K", "+2a" to "Para el +2A", "+3" to "Para el +3")
+/** Los ordenadores: sus juegos iban en caras de disco o de cinta, y a veces en partes que se abren por separado. */
+internal val PIECED = setOf("zx", "zx81", "cpc", "c64")
+/** «Disk 2 Side A», «Side B», «Part 1 of 3», «Tape 2 Side A». Solo si la seña no dice nada más: «Magic Disk 4» es el nombre de una revista. */
+private val PIECE = Regex("""(?:(disk|disc|tape|part) (\d+|[a-h])((?:[-/]\d+)*)(?: of \S+)?)? ?(?:side ([a-h1-9])([-/][a-h1-9])?(?: of \S+)?)?""", RegexOption.IGNORE_CASE)
+
 private class Reader(val console: String) {
+    var by = "disco"; var part = ""
     val places = LinkedHashSet<String>(4); val tongues = LinkedHashSet<String>(4); val notes = ArrayList<String>(2); val odd = ArrayList<String>(2)
     var many = 0; var fan = false; var kind = 0; var disc = 0; var rev = 0; var sure = false; var spoken = false; var late = 0
 
     fun done(): Edition {
         // Si no dice los idiomas, los del país. En Europa y en todo el mundo no se puede saber.
         if (tongues.isEmpty() && many == 0 && !fan && "EU" !in places) for (p in places) SPOKEN[p]?.let { tongues += it }
-        return Edition(places.sortedBy(ORDER::indexOf).toSet(), tongues.sortedBy(SPEECH::indexOf).toSet(), many, fan, kind, notes.distinct(), odd, disc, rev, sure, late)
+        return Edition(places.sortedBy(ORDER::indexOf).toSet(), tongues.sortedBy(SPEECH::indexOf).toSet(), many, fan, kind, notes.distinct(), odd, disc, rev, sure, late, by, part)
     }
     private fun note(s: String, k: Int = 0) { if (s.isNotEmpty()) notes += s; if (k > kind) kind = k }
 
@@ -112,11 +124,22 @@ private class Reader(val console: String) {
     fun tag(t: String, square: Boolean) {
         // «bootleg?»: quien le puso el nombre no estaba seguro.
         val s = t.trim().removeSuffix("?"); if (s.isEmpty() || STAMP.containsMatchIn(s)) return
+        if (console in PIECED && pieced(s)) return
         if (square) return copies(s)
         if (piece(s)) return
         val l = s.split(',', '+', '/').flatMap { it.split(" - ") }.map { it.trim() }.filter { it.isNotEmpty() }
         if (l.size > 1 && l.all { place(it) != null || tongue(it) != null }) { l.forEach(::piece); return }
         words(s)
+    }
+
+    private fun pieced(s: String): Boolean {
+        val (what, n, more, side, both) = (PIECE.matchEntire(s) ?: return false).destructured; if (what.isEmpty() && side.isEmpty()) return false
+        val a = number(n.uppercase()); val b = number(side.uppercase()); val w = when (what.lowercase()) { "tape" -> "cinta"; "part" -> "parte"; else -> "disco" }
+        // Las caras se numeran seguidas: la A del segundo disco es la tercera. Hay quien ya las llama C y D.
+        disc = if (b == 0) a else if (a == 0 || b > 2) b else a * 2 - 2 + b
+        by = if (b == 0) w else if (a == 0) "cara" else "cara de $w"
+        part = listOf(if (a == 0) "" else "$w $a$more", if (b == 0) "" else "cara " + (side + both).uppercase()).filter { it.isNotEmpty() }.joinToString(", ").replaceFirstChar { it.uppercase() }
+        return true
     }
 
     /** Una seña con varias palabras: «Rev 1», «Disc 2 of 3», «Beta 1993-06-27», «World 910522». */
@@ -127,13 +150,14 @@ private class Reader(val console: String) {
             val pair = if (next == null) null else LONG_PLACES["$low ${next.lowercase()}"]
             when {
                 pair != null -> { places += pair; i++; known = true }
-                (low == "disc" || low == "disk" || low == "cd") && next != null && number(next) > 0 -> { disc = number(next); i++; if (w.getOrNull(i + 1) == "of") i += 2; known = true }
+                (low == "disc" || low == "disk" || low == "cd") && console !in PIECED && next != null && number(next) > 0 -> { disc = number(next); i++; if (w.getOrNull(i + 1) == "of") i += 2; known = true }
                 low == "rev" || low == "revision" -> { if (next != null && next.length <= 4) { rev = maxOf(rev, number(next)); note("Revisión ${next.uppercase()}"); i++ }; known = true }
                 (low[0] == 'v' && low.length > 1 && low[1].isDigit() && low.any { it == '.' } || low == "version" && next?.get(0)?.isDigit() == true) -> { val v = if (low == "version") next!!.also { i++ } else low.substring(1); if (v != "1.0" && v != "1.000") { note("Versión $v"); rev = maxOf(rev, v.filter(Char::isDigit).take(2).toInt()) }; known = true }
                 x.length in 2..3 && x[0] == 'M' && x.drop(1).all(Char::isDigit) -> { many = x.drop(1).toInt(); known = true }
                 low == "alt" || low == "alternate" -> { note("Otra copia"); known = true; if (next != null && number(next) > 0) i++ }
                 low == "unl" || low == "unlicensed" -> { note("Sin licencia"); known = true }
                 low == "pd" || low == "hb" || low == "aftermarket" || low == "homebrew" -> { note("De aficionados"); known = true }
+                console == "zx" && low in SPECTRUMS -> { note(SPECTRUMS.getValue(low)); known = true }
                 x == "BS" -> { note("De Satellaview"); known = true }
                 x == "ST" -> { note("De Sufami Turbo"); known = true }
                 x == "VC" || low == "virtual" && next?.lowercase() == "console" -> { note("De la Consola Virtual"); if (x != "VC") i++; known = true }
@@ -272,10 +296,10 @@ internal fun versionsOf(l: List<Game>, origin: (Game) -> Game = { it }): List<Ve
     // Un disco puede llevar una señal que los demás no: «(Rev 1) (Disc 1)» y «(Disc 2)». Se juntan si no hay duda de con cuál va.
     for (p in piles.filter { it.e.disc > 0 && !it.whole }) {
         if (p !in piles || p.whole) continue
-        val m = piles.filter { o -> o !== p && o.e.disc > 0 && !o.whole && o.e.kind == p.e.kind && o.e.places == p.e.places && o.e.tongues == p.e.tongues && o.discs.keys.none { it in p.discs } }
+        val m = piles.filter { o -> o !== p && o.e.disc > 0 && !o.whole && o.e.kind == p.e.kind && o.e.by == p.e.by && o.e.places == p.e.places && o.e.tongues == p.e.tongues && o.discs.keys.none { it in p.discs } }
         if (m.size == 1) { val (a, b) = if (piles.indexOf(p) < piles.indexOf(m[0])) p to m[0] else m[0] to p; a.discs += b.discs; piles -= b }
     }
-    fun discs(p: Pile) = if (p.e.disc == 0) "" else if (p.whole) "${p.discs.size} discos" else if (p.discs.size == 1) "Disco ${p.discs.firstKey()}" else "Discos " + p.discs.keys.toList().let { it.dropLast(1).joinToString(", ") + " y " + it.last() }
+    fun discs(p: Pile) = if (p.e.disc == 0) "" else if (p.whole) "${p.discs.size} ${p.e.by.substringBefore(' ')}s" else if (p.discs.size == 1) p.e.piece else if (p.e.by != "disco") "${p.discs.size} ${p.e.by.substringBefore(' ')}s, no todas" else "Discos " + p.discs.keys.toList().let { it.dropLast(1).joinToString(", ") + " y " + it.last() }
     val said = piles.map { p -> listOf(p.e.about, discs(p)).filter { it.isNotEmpty() }.joinToString(" • ") }.toMutableList()
     fun twins() = piles.indices.groupBy { piles[it].e.badge + piles[it].e.name + said[it] }.values.filter { it.size > 1 }
     // Si dos se leerían igual, se añade lo que lleven de raro; y si ni así, se numeran.

@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, rendimiento]
 resumen: "Todo lo que se ha hecho para que vaya rápido, con las medidas y cómo repetirlas"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Rendimiento
 
@@ -213,6 +213,24 @@ Jaguar pide el doble o el triple que Nintendo 64. En la consola real puede ir ju
 | Memoria | 113 MB |
 
 No se ha comparado con la 0.27 el mismo día, así que no dice si ha cambiado algo, solo que sigue abriéndose en menos de medio segundo.
+
+## Con cuatro ordenadores más (v0.29)
+Con 139.873 archivos en la nube salen en las listas 106.713. En la 0.28 eran 63.868. Consola virtual recién encendida, con cada versión, el mismo día y del mismo modo:
+
+| | 0.28 | 0.29 |
+|---|---|---|
+| Hasta que sale la pantalla | 253 · 238 · 262 ms | 240 · 280 · 254 · 228 ms |
+| Juegos de la consola a la vista | 222 · 208 · 239 ms | 216 · 259 · 212 · 204 ms |
+| Los de la nube a la vista | 463 · 467 · 467 ms | 568 · 674 · 571 · 551 ms |
+| Memoria, nada más abrir | 199–207 MB | 253–258 MB |
+| Memoria, ya tranquila | 82 MB | 100 MB |
+
+- **La app se abre igual.** Los juegos de la nube tardan una décima más, y son dos tercios más.
+- **La memoria sube 18 MB** ya tranquila. En una consola de 4 GB no es nada; al abrir un juego, además, se suelta.
+- **La primera vez después de actualizar,** la nube tarda 3,3 segundos en salir: reparte otra vez los 139.873 archivos. Solo pasa una vez.
+- **Moverse por la lista de Commodore 64,** con 5.765 juegos: 2,3 milésimas por pulsación, y la mitad y el 90 % de las imágenes en 17 ms.
+
+Estos números no se pueden comparar con los de la 0.28 de arriba: aquel día la consola virtual iba más lenta.
 
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime

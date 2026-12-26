@@ -1,9 +1,9 @@
 ---
 tipo: producto
 tags: [producto, emuladores]
-resumen: "Las 43 consolas, su emulador, por qué ese y qué archivos abre"
+resumen: "Las 47 consolas y ordenadores, su emulador, por qué ese y qué archivos abre"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Consolas y marcas
 
@@ -44,6 +44,10 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Bandai | WonderSwan | Beetle Cygne | Muy ligero, y gira solo los juegos de pie |
 | Arcade | Arcade y Neo Geo | FinalBurn Neo, y MAME 2003-Plus si no abre | Entre los dos cubren casi todo |
 | Arcade | NAOMI y Atomiswave | Flycast | Eran casi una Dreamcast por dentro |
+| Ordenadores | ZX81 | EightyOne | El único para Libretro. Reconoce muchos juegos y pone sus teclas en los botones |
+| Ordenadores | ZX Spectrum | Fuse | El de siempre. Imita todos los modelos y carga las cintas al momento |
+| Ordenadores | Commodore 64 | VICE | El más fiel, y el que abre más clases de archivo. Se usa su versión rápida (`x64`), no la exacta (`x64sc`), que gasta mucho más |
+| Ordenadores | Amstrad CPC y GX4000 | Caprice32 | Arranca los discos solo, y abre también los cartuchos |
 | Otras | Channel F | FreeChaF | Arranca sin BIOS, y tiene los gestos de su mando uno a uno |
 | Otras | Odyssey 2 | O2EM | El único para Libretro, con su teclado en pantalla. Pide la BIOS |
 | Otras | Intellivision | FreeIntv | Hecho para Libretro, y enseña en pantalla los números del mando. Pide la BIOS |
@@ -52,7 +56,7 @@ Están definidas en `Model.kt`, en la lista `CONSOLES`, y agrupadas en `BRANDS`.
 | Otras | Supervision | Potator | El único para Libretro |
 | Otras | Uzebox | Uzem | El de sus propios autores |
 
-Qué aparatos comparten consola y por qué: [[D46 Qué va en la misma consola]]. Por qué hay una marca «Otras»: [[D62 Las que solo tienen una, juntas en Otras]].
+Qué aparatos comparten consola y por qué: [[D46 Qué va en la misma consola]]. Por qué hay una marca «Otras»: [[D62 Las que solo tienen una, juntas en Otras]]. Y otra «Ordenadores»: [[D63 Los ordenadores en su propia marca]].
 
 La elección salió de comparar guías de emulación y el estado de cada proyecto en diciembre de 2026. Si uno deja de mantenerse, se cambia aquí y se apunta como decisión.
 
@@ -65,12 +69,12 @@ La elección salió de comparar guías de emulación y el estado de cada proyect
 6. Para el tema «Con detalle», en `Plastic.kt`: su año y en qué venían sus juegos (`FACTS`) y su relieve (`RELIEFS`). Si la marca es nueva, puede llevar su logotipo (`SIGNS`); si no, sale la foto de su primera consola con el nombre. → [[D37 Las marcas con su logotipo]]
 7. Sus ajustes en `Options.kt`, comprobados con la lista del emulador (`herramientas/opciones.js`). → [[Ajustes de los emuladores]]
 8. Sus botones, en el propio núcleo de `CORES`: cuáles se cambian y qué hace el joystick derecho. → [[Mandos]]
-9. Si usa BIOS, en `Bios.kt`. Si puede ir justa, su receta en [[Optimizar un juego]].
+9. Si es un ordenador, su [[Teclado]]. Si usa BIOS, en `Bios.kt`. Si puede ir justa, su receta en [[Optimizar un juego]].
 10. Una prueba en `ClassifierTest.kt`, y su línea en esta nota. `PlasticTest.kt` avisa si falta algo del punto 6.
 
-**Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón. Y en la [[v0.26 Cinco consolas de disco]], Saturn se jugaba bien y se cerraba al guardar. En la [[v0.28 Diez rarezas]], Game & Watch ofrecía guardar y no guardaba nada. Así que en cada una: jugar, guardar, salir y volver a abrir.
+**Y jugar con ella.** Abrir un juego no basta: en la [[v0.22 Diez consolas más]] PC Engine abría perfectamente y no hacía caso a ningún botón. Y en la [[v0.26 Cinco consolas de disco]], Saturn se jugaba bien y se cerraba al guardar. En la [[v0.28 Diez rarezas]], Game & Watch ofrecía guardar y no guardaba nada. En la [[v0.29 Ordenadores con teclado]], Amstrad y Commodore no hacían caso al mando. Así que en cada una: jugar, guardar, salir y volver a abrir.
 
-El menú se pensó para unas 30 consolas y con 43 sigue igual, porque van por marcas. La que más tiene es Nintendo, con 12. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
+El menú se pensó para unas 30 consolas y con 47 sigue igual, porque van por marcas. La que más tiene es Nintendo, con 12. Cuáles faltan y en qué orden conviene añadirlas: [[Consolas por añadir]].
 
 ## Extensiones propias y compartidas
 `own` son las que solo usa una consola (`.gba`): bastan para reconocer el juego en cualquier sitio. `shared` son las que usan varias (`.iso`, `.zip`, `.chd`): solo valen dentro de la carpeta o del tema de su consola. Por eso un `.iso` suelto no aparece en ninguna parte.
@@ -79,6 +83,14 @@ En SG-1000 y las Atari de sobremesa muchos juegos vienen como `.bin`. El emulado
 
 ## Los juegos en trozos
 Muchos de ColecoVision vienen con un archivo por cada chip que llevaba el cartucho: «rockbolt.1» y «rockbolt.2». `Loader` los pone en orden y los junta (`chips`), y al emulador le llega uno entero. Si los números no están claros, no se juntan: se coge el primero que valga.
+
+## Los de ordenador
+- **ZX Spectrum:** `.tzx`, `.tap`, `.z80`, `.sna`, `.szx`, `.dsk`, `.trd` y `.scl`. Si el nombre o la cinta dicen «128», se abre en ese modelo.
+- **ZX81:** `.p`, `.p81`, `.t81` y `.tzx`. A los `.p` que no arrancan solos se les escribe `RUN`.
+- **Amstrad CPC:** `.dsk`, `.cdt`, `.sna`, `.tap` y los cartuchos `.cpr`, que se abren con el modelo 6128+.
+- **Commodore 64:** `.d64`, `.g64`, `.d71`, `.d81`, `.x64`, `.nib`, `.t64`, `.tap`, `.prg`, `.p00` y `.crt`.
+
+En Amstrad y Commodore, los discos del juego que haya en el `.zip` o sueltos se pasan todos en una lista (`images`, en `Loader`). → [[D65 Las partes de un juego, juntas]]
 
 ## Los juegos en CD
 Saturn, Mega-CD, PC Engine CD, Neo Geo CD y 3DO abren `.chd` y `.cue` con sus `.bin`. Saturn, Mega-CD y 3DO, también `.iso`. Todas menos Neo Geo CD, listas `.m3u`. No valen `.ccd` ni `.mds`.

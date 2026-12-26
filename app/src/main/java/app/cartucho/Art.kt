@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Fotos de Evan-Amos (Wikimedia Commons), menos la de NAOMI, que es de Coentor, y la de Pokémon Mini, que es de Sesu Prime. La de Uzebox es un dibujo nuestro. Las licencias están en [CREDITS]. */
+/** Fotos de Evan-Amos (Wikimedia Commons), menos la de NAOMI, que es de Coentor, la de Pokémon Mini, que es de Sesu Prime, y las de ZX Spectrum y Amstrad CPC, que son de Bill Bertram. La de Uzebox es un dibujo nuestro. Las licencias están en [CREDITS]. */
 private val PHOTOS = mapOf(
     "psp" to R.drawable.photo_psp, "gba" to R.drawable.photo_gba, "snes" to R.drawable.photo_snes, "md" to R.drawable.photo_md,
     "n64" to R.drawable.photo_n64, "ps1" to R.drawable.photo_ps1, "dc" to R.drawable.photo_dc, "gc" to R.drawable.photo_gc,
@@ -43,10 +43,11 @@ private val PHOTOS = mapOf(
     "a26" to R.drawable.photo_a26, "a52" to R.drawable.photo_a52, "a78" to R.drawable.photo_a78, "lynx" to R.drawable.photo_lynx, "naomi" to R.drawable.photo_naomi,
     "sat" to R.drawable.photo_sat, "mcd" to R.drawable.photo_mcd, "ngcd" to R.drawable.photo_ngcd, "pcecd" to R.drawable.photo_pcecd, "3do" to R.drawable.photo_3do,
     "jag" to R.drawable.photo_jag, "gw" to R.drawable.photo_gw, "mini" to R.drawable.photo_mini, "chf" to R.drawable.photo_chf, "o2" to R.drawable.photo_o2, "intv" to R.drawable.photo_intv, "cv" to R.drawable.photo_cv, "vec" to R.drawable.photo_vec, "sv" to R.drawable.photo_sv, "uze" to R.drawable.photo_uze,
+    "zx" to R.drawable.photo_zx, "zx81" to R.drawable.photo_zx81, "cpc" to R.drawable.photo_cpc, "c64" to R.drawable.photo_c64,
 )
 
-const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo SNES-Mod1, Dreamcast, Sega-SG-1000, Atari-7800, TurboDuo, 3DO-FZ1, Atari-Jaguar, Magnavox-Odyssey-2, Intellivision y Vectrex (…-Console-Set), con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. " +
-    "Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel; a las de NES, 3DS, 32X y Supervision les hemos quitado el fondo. La de ColecoVision la recortó OliverGalvin.\n\nFoto de Pokémon Mini: Sesu Prime, en Wikimedia Commons (Pokemon mini), CC BY-SA 3.0. Foto de NAOMI: Coentor, en Wikimedia Commons (Del Tilt al Byte - 13), CC BY-SA 3.0, recortada. Dibujo de Arcade: publicdomainq, CC0, sin su fondo.\n\n" +
+const val CREDITS = "Fotos de las consolas: Evan-Amos, en Wikimedia Commons. Son de dominio público, salvo SNES-Mod1, Dreamcast, Sega-SG-1000, Atari-7800, TurboDuo, 3DO-FZ1, Atari-Jaguar, Magnavox-Odyssey-2, Intellivision, Vectrex (…-Console-Set) y Sinclair-ZX81, con licencia CC BY-SA 3.0: creativecommons.org/licenses/by-sa/3.0. " +
+    "Se han reducido de tamaño. La de Game Boy Color la recortó Gunnar.offel; a las de NES, 3DS, 32X y Supervision les hemos quitado el fondo. La de ColecoVision la recortó OliverGalvin.\n\nFoto de Pokémon Mini: Sesu Prime, en Wikimedia Commons (Pokemon mini), CC BY-SA 3.0. Foto de NAOMI: Coentor, en Wikimedia Commons (Del Tilt al Byte - 13), CC BY-SA 3.0, recortada. Fotos de ZX Spectrum y Amstrad CPC: Bill Bertram, en Wikimedia Commons (ZXSpectrum48k y Amstrad CPC464), CC BY-SA 2.5: creativecommons.org/licenses/by-sa/2.5, sin su fondo. Dibujo de Arcade: publicdomainq, CC0, sin su fondo.\n\n" +
     "Logotipos de Nintendo, Sega, Sony, Atari, NEC, SNK y 3DO: Wikimedia Commons, dominio público. Son marcas de sus dueños, sin relación con Inmedroid.\n\nCarátulas: Libretro (github.com/libretro-thumbnails), de los dueños de cada juego. Nombres de los juegos: FinalBurn Neo, MAME 2003-Plus y Flycast.\n\nTelegram: TDLib (Boost 1.0), OpenSSL y ZXing (Apache 2.0). No es una app oficial de Telegram. Archivos .rar: libarchive, de Tim Kientzle (BSD)."
 
 /** Las fotos ya preparadas para la tarjeta gráfica. Leerlas mientras se dibuja daba un tirón cada vez que se cambiaba de pantalla. */

@@ -14,11 +14,12 @@ class CloudTest {
             "SFC" to "snes", "SNES" to "snes", "VIRTUALBOY" to "vb",
             "SUFAMI" to "snes", "SATELLAVIEW" to "snes", "PCENGINE" to "pce", "SGX" to "pce", "NGP" to "ngp", "WSWANC" to "ws", "SEGA32X" to "s32x", "SG1000" to "sg", "ATARILYNX" to "lynx", "ATARI2600" to "a26", "ATARI5200" to "a52", "ATARI7800" to "a78", "NAOMI" to "naomi", "ATOMISWAVE" to "naomi",
             "SATURN" to "sat", "SEGACD" to "mcd", "NEOGEOCD" to "ngcd", "PCENGINECD" to "pcecd", "3DO" to "3do",
-            "ATARIJAGUAR" to "jag", "JAGUAR" to "jag", "GAMEANDWATCH" to "gw", "POKEMINI" to "mini", "CHANNELF" to "chf", "ODYSSEY" to "o2", "O2EM" to "o2", "INTELLIVISION" to "intv", "COLECOVISION" to "cv", "VECTREX" to "vec", "SUPERVISION" to "sv", "UZEBOX" to "uze")
+            "ATARIJAGUAR" to "jag", "JAGUAR" to "jag", "GAMEANDWATCH" to "gw", "POKEMINI" to "mini", "CHANNELF" to "chf", "ODYSSEY" to "o2", "O2EM" to "o2", "INTELLIVISION" to "intv", "COLECOVISION" to "cv", "VECTREX" to "vec", "SUPERVISION" to "sv", "UZEBOX" to "uze",
+            "ZXSPECTRUM" to "zx", "Z80SPECTRUM" to "zx", "SPECTRUM" to "zx", "ZX81" to "zx81", "AMSTRADCPC" to "cpc", "GX4000" to "cpc", "C64" to "c64")
         want.forEach { (t, id) -> assertEquals(t, id, Classifier.topic("$t - Un nombre largo")?.id) }
         assertEquals("snes", Classifier.topic("SNES - Super Nintendo Entertainment System")?.id)
         assertEquals("ps1", Classifier.topic("🎮 PlayStation")?.id)
-        "AMIGA500,ATARI800,ATARIST,C64,DOS,GX4000,MSX,N-GAGE,SCUMMVM,SPECTRUM,X68000,General".split(',')
+        "AMIGA500,ATARI800,ATARIST,DOS,MSX,N-GAGE,SCUMMVM,X68000,General".split(',')
             .forEach { assertNull(it, Classifier.topic("$it - Otro nombre")) }
     }
 

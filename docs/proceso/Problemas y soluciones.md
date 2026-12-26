@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Fallos que ya han pasado, su causa de verdad y cómo se arreglaron"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Problemas y soluciones
 
@@ -16,6 +16,12 @@ Antes de investigar algo raro, mira si está aquí.
 | GameCube y Wii sin botones | Dolphin espera a que se le conecte un mando concreto | `setControllerType` al empezar |
 | En PSP la cámara no se movía con el joystick derecho | La PSP no lo tenía: sus juegos usan △ ✕ □ ○ | [[D25 El joystick derecho según la consola]] |
 | PC Engine abría y no hacía caso a ningún botón | Su emulador empieza con el mando desenchufado | Se le enchufa al empezar, como a GameCube (`plug`) |
+| Amstrad CPC y Commodore 64 abrían el juego y no hacían caso a ningún botón | Lo mismo: sus emuladores empiezan sin mando. Y no se notaba, porque el teclado sí iba | Se les enchufan dos (`padType`) |
+| Los discos de Commodore 64 tardaban mucho en cargar, también con la carga rápida puesta | El emulador pide a la app que corra, y LibretroDroid no lo entiende | Corre el [[Puente]] |
+| Un juego de ZX81 cargaba y se quedaba quieto | El programa no arranca solo: hay que escribir `RUN` | Se mira en el archivo y lo escribe la app. Espera 150 imágenes: antes, el ordenador aún está cargando y se pierde |
+| Al escribir deprisa faltaban letras | Estos ordenadores miran el teclado pocas veces por segundo | Cada toque dura al menos 4 imágenes, y esperan en cola: [[Teclado]] |
+| Jetpac de Spectrum se quedaba en la primera pantalla | Una protección de 1983: si nadie toca nada en cinco segundos, no sigue | No es un fallo. Pulsar algo al empezar |
+| R-Type de Amstrad no hacía caso a nada | En una pantalla de datos espera una tecla de la fila de arriba, y no la dice | No es un fallo. Con el teclado en pantalla sigue |
 | NAOMI y Atomiswave: «cannot load BIOS», y la llevaban dentro | Flycast la busca por el nombre del archivo, no dentro del juego | Se le enseña el juego también con ese nombre: [[Emuladores]] |
 | En NAOMI sale «FREE PLAY» y «PRESS START» mientras se juega, y parece que START no va | Es la máquina, que invita al jugador 2 a entrar. En la recreativa se veía igual | No es un fallo. START empieza en los 11 juegos probados, también con toques muy cortos y al volver a una partida guardada |
 | Satellaview en negro | Sin la BIOS de aquel aparato no arranca | [[D47 Satellaview con su BIOS y un solo nombre]] |
@@ -62,6 +68,8 @@ Antes de investigar algo raro, mira si está aquí.
 | Al volver a un juego de GameCube guardado con el disco 2, no había ningún disco puesto, aunque el menú decía «2 de 2» | Dolphin tarda un segundo de juego en meter el disco, y cargar la partida en ese momento lo cancela | Se espera a que entre antes de cargar (`settled`, en `PlayActivity.kt`). El menú no se abre durante ese segundo |
 | Al leer ese `.zip`: «Stream closed» | Quien leía un archivo de dentro cerraba el `.zip` entero | Cada archivo se da con un cierre que no hace nada |
 | Los nombres de las consolas de Sega se pisaban en el Clásico | Con seis consolas salen tres columnas, y «Master System» no cabe | Se acorta. Volvió a pasar con ocho, en la 0.26, y ahora la letra encoge lo justo para que dos nombres vecinos no se toquen (`fitting`, en `Sight.kt`) |
+| Con la letra grande, las explicaciones de los ajustes se quedaban en una línea | Al hueco le faltaban dos puntos de alto, y la segunda no se dibujaba | 43 en vez de 41 (`Board.kt`) |
+| «Ordenadores» salía cortado en el tema «Con detalle» | Compartía sitio con la foto | Los nombres largos van sin foto y encogen lo justo (`BrandSign`) |
 | Los créditos se cortaban por arriba y no se podía subir | Con la letra grande, o al añadir texto, no cabían, y con los botones solo se podía marcar «Volver» | Si no caben, se pasa de un párrafo a otro (`longCredits`) |
 | Al arreglar el teclado en una pantalla cuadrada se cortó en la de 640×480 | El límite de ancho contaba sin los márgenes | Mirar siempre los tres tamaños después de tocar uno: [[Pruebas]] |
 | Se cerraba al abrir, en la 0.8 | Miraba si había versión nueva antes de crear esa parte | Orden de creación en `App` |

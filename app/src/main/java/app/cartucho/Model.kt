@@ -12,6 +12,8 @@ class Console(
 ) {
     /** Si sus juegos pueden venir en varios discos. A las demás no se les pregunta: el emulador de ColecoVision se cierra al contestar. */
     val discs get() = "m3u" in shared || "fds" in own
+    /** Un juego puede ir en varios archivos, que se abren a la vez o uno detrás de otro. */
+    val parts get() = "m3u" in shared || id in PIECED
 }
 
 /** [key] es el título en mayúsculas y sin acentos: sirve para ordenar y buscar rápido entre miles de juegos. */
@@ -185,6 +187,19 @@ val CONSOLES = listOf(
     Console("uze", "Uzebox", "UZEBOX", "Uzebox", 0xFF6A4FA8, 0xFF332453, .73f, "Uzem",
         "El de los propios creadores de esta consola casera y libre.",
         setOf("uze"), ZIP, setOf("uzebox", "belogicuzebox")),
+    // Los ordenadores. Llevan teclado: ver [Keyboard].
+    Console("zx", "ZX Spectrum", "SPECTRUM", "ZX Spectrum", 0xFFB3262B, 0xFF470E11, .73f, "Fuse",
+        "Imita todos los modelos, carga las cintas al momento y elige solo el que pide cada juego.",
+        setOf("tzx", "z80", "szx", "trd", "scl"), ZIP + setOf("tap", "dsk", "sna"), setOf("zxspectrum", "spectrum", "sinclairzxspectrum", "sinclairspectrum", "z80spectrum", "zxspectrum48k", "zxspectrum128k", "speccy", "zx")),
+    Console("zx81", "ZX81", "ZX81", "ZX81", 0xFF4A505C, 0xFF1C1F25, .73f, "EightyOne",
+        "Reconoce muchos juegos y pone solo sus teclas en los botones.",
+        setOf("p81", "t81"), ZIP + setOf("p", "tzx"), setOf("zx81", "sinclairzx81", "timexsinclair1000", "ts1000", "eightyone")),
+    Console("cpc", "Amstrad CPC", "AMSTRAD CPC", "Amstrad CPC", 0xFF2F8F4E, 0xFF123B20, .73f, "Caprice32",
+        "Arranca los discos solo, sin escribir nada, y también abre los cartuchos de la GX4000.",
+        setOf("cdt", "cpr"), ZIP + setOf("dsk", "sna", "tap", "m3u"), setOf("amstradcpc", "amstrad", "cpc", "cpc464", "cpc6128", "amstradcpcplus", "gx4000", "amstradgx4000", "amstradplus", "caprice32")),
+    Console("c64", "Commodore 64", "COMMODORE 64", "Commodore 64", 0xFF5C54C4, 0xFF262257, .73f, "VICE",
+        "El más fiel, y el que abre más clases de archivo: disco, cinta y cartucho.",
+        setOf("d64", "t64", "g64", "d71", "d81", "x64"), ZIP + setOf("prg", "crt", "tap", "p00", "nib", "m3u"), setOf("c64", "commodore64", "commodorec64", "c64commodore64", "commodore", "vicex64")),
 )
 
 /** Consolas en las que el .zip es el propio juego: ni se abre ni se le cambia el nombre, que además es una clave corta como «sf2». */
@@ -193,6 +208,8 @@ internal val WHOLE = setOf("arcade", "naomi")
 /** Una marca y sus consolas (posiciones en [CONSOLES]), de la más antigua a la más nueva. */
 class Brand(val name: String, val color: Long, val dark: Long, vararg ids: String) {
     val consoles = ids.map { id -> CONSOLES.indexOfFirst { it.id == id } }
+    /** «1 consola», «4 ordenadores». */
+    fun count(n: Int) = "$n " + (if (name == "Ordenadores") "ordenador" else "consola") + (if (n == 1) "" else if (name == "Ordenadores") "es" else "s")
 }
 
 val BRANDS = listOf(
@@ -205,6 +222,8 @@ val BRANDS = listOf(
     Brand("3DO", 0xFFB2472F, 0xFF5E2112, "3do"),
     Brand("Bandai", 0xFFD0552A, 0xFF6B2911, "ws"),
     Brand("Arcade", 0xFFD08A12, 0xFF75490A, "arcade", "naomi"),
+    // Por lo que son y no por quién los hizo: el que busca un ordenador antiguo no piensa en su marca, y casi todas harían un solo aparato.
+    Brand("Ordenadores", 0xFF2C8C84, 0xFF123E3A, "zx81", "zx", "c64", "cpc"),
     // Fabricantes que solo hicieron una consola: juntos, la lista de marcas no se alarga con siete de un solo elemento.
     Brand("Otras", 0xFF5F6B7A, 0xFF2A313B, "chf", "o2", "intv", "cv", "vec", "sv", "uze"),
 )

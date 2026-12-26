@@ -54,8 +54,8 @@ class OptionsTest {
     }
     @Test fun todasTienenDeSobra() {
         // Estos emuladores casi no tienen ajustes propios: se enseñan todos los que hacen algo.
-        val few = mapOf("mednafen_ngp" to 8, "handy" to 11, "prosystem" to 10, "mednafen_vb" to 13, "gw" to 6, "uzem" to 7, "freechaf" to 9, "freeintv" to 10, "potator" to 9, "vecx" to 13)
-        for ((c, k, l) in all) if (k.lib != "citra") { l.count { !it.everywhere }.let { n -> assertTrue("${c.id}/${k.lib}: $n", n >= (few[k.lib] ?: 14)) }; assertEquals("${c.id}/${k.lib}", Tab.entries - Tab.GAME, l.map { it.tab }.distinct().let { t -> (t + Tab.SPEED + Tab.SYSTEM).distinct().sorted() }) }
+        val few = mapOf("mednafen_ngp" to 8, "handy" to 11, "prosystem" to 10, "mednafen_vb" to 13, "gw" to 6, "uzem" to 7, "freechaf" to 9, "freeintv" to 10, "potator" to 9, "vecx" to 13, "81" to 8)
+        for ((c, k, l) in all) if (k.lib != "citra") { l.count { !it.everywhere }.let { n -> assertTrue("${c.id}/${k.lib}: $n", n >= (few[k.lib] ?: 14)) }; assertEquals("${c.id}/${k.lib}", Tab.entries - Tab.GAME - (if (c.id in Keyboard.ALL) emptySet() else setOf(Tab.KEYS)), l.map { it.tab }.distinct().let { t -> (t + Tab.SPEED + Tab.SYSTEM).distinct().sorted() }) }
     }
 
     private fun temp() = java.nio.file.Files.createTempDirectory("ajustes").toFile()

@@ -88,7 +88,7 @@ class PlayActivity : ComponentActivity() {
     /** El juego no se abre porque le falta la BIOS de la consola, o puede ser por eso. */
     var lacks by mutableStateOf(false); private set
     private val files = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(), ::biosChosen)
-    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save".takeIf { core.keeps }, "load".takeIf { core.keeps }, "disc".takeIf { discs > 1 }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "panel", "reset", "exit")
+    val items get() = if (error.isNotEmpty()) listOfNotNull("bios".takeIf { lacks }, "exit") else listOfNotNull("resume", "save".takeIf { core.keeps }, "load".takeIf { core.keeps }, "disc".takeIf { discs > 1 }, "keys".takeIf { typer != null }, "speed", "tune".takeIf { recipe.keys.isNotEmpty() }, "emu".takeIf { main.alt != null }, "panel", "reset", "exit")
 
     private var frames = 0
     /** Hasta qué imagen está entrando el disco, y si hay una partida esperando a que entre. */
@@ -96,6 +96,9 @@ class PlayActivity : ComponentActivity() {
     private var waiting = false
     /** Los discos del juego, si el emulador no sabe cambiarlos y solo se le puede dar uno. */
     private var sides = emptyList<Pair<String, Uri>>()
+    /** Cómo se llama cada uno, si no son discos numerados sin más: «Disco 2, cara A». */
+    var pieces = emptyList<String>(); private set
+    private fun pieceName(i: Int) = pieces.getOrNull(i) ?: "Disco ${i + 1}"
     private var state: ByteArray? = null
     private var shot: Bitmap? = null
     private var sram: ByteArray? = null
@@ -122,6 +125,7 @@ class PlayActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val uri = Uri.parse(intent.getStringExtra("uri")); val all = intent.getStringArrayExtra("names").orEmpty() zip intent.getStringArrayExtra("discs").orEmpty().map(Uri::parse)
+                pieces = all.map { (n, _) -> Edition.read(labelOf(n, console.id), console.id) }.let { l -> if (console.id in PIECED && l.all { it.disc > 0 }) l.map { it.piece } else emptyList() }
                 if (core.one) sides = all.ifEmpty { withContext(Dispatchers.IO) { Library.listed(contentResolver, uri) } }
                 if (sides.size > 1) { discs = sides.size; inserted = prefs.getInt(discKey("auto"), 0).coerceIn(sides.indices) }
                 val g = withContext(Dispatchers.IO) { (sides.getOrNull(inserted)?.let { (n, u) -> Loader(this@PlayActivity, console, core, u, n, called = sides[0].first) { progress = it } } ?: Loader(this@PlayActivity, console, core, uri, file, all) { progress = it }).load() }
@@ -137,6 +141,7 @@ class PlayActivity : ComponentActivity() {
         // Al reabrirse por un ajuste o al cambiar de emulador, se sigue cambiando para los mismos.
         val all = if (::choices.isInitialized) !choices.alone else intent.getBooleanExtra("all", false)
         choices = Choices(Choices.dir(this), console.id, c.lib, key).apply { alone = !all }; options = optionsOf(console, c, this)
+        typer = Keyboard.ALL[console.id]?.let { k -> Typer(k) { c, down -> strike(c.code, down, 0, c.stays) } }
         board = Board(choices, options, true, ::say, ::pickBios, ::changed).also { it.bios = biosFiles(system(this), console.id).isNotEmpty() }; tune()
     }
 
@@ -167,6 +172,7 @@ class PlayActivity : ComponentActivity() {
     private var peek = 0
 
     private fun tune() {
+        strokes = if (typer == null) emptyMap() else Keyboard.BUTTONS.mapValues { (_, n) -> app("k_$n")?.toInt() ?: Keyboard.NATIVE }.filterValues { it != Keyboard.NATIVE }
         swap = app("swap") == "yes"; shoulders = app("shoulders") == "yes"; both = app("left") == "both" || app("pad") == "Saturn Pad"
         turbo = TURBO[app("turbo")] ?: 0; dead = (app("dead")?.toInt() ?: 0) / 100f; force = (app("force")?.toInt() ?: 100) / 100f
         aim = app("right")?.let(Right::valueOf) ?: core.right[0]
@@ -181,7 +187,7 @@ class PlayActivity : ComponentActivity() {
             o.key == "app_filter" -> v?.shader = shaderOf(x)
             o.key == "app_size" -> stretch()
             o.key == "app_sound" -> v?.audioEnabled = x == "yes"
-            o.key == "app_pad" -> padType()
+            o.key == "app_pad" -> { padType(); tune() }
             o.key.startsWith("app_") -> tune()
             !o.reopen && !o.fresh -> v?.updateVariables(Variable(o.key, x))
         }
@@ -189,8 +195,15 @@ class PlayActivity : ComponentActivity() {
 
     /** El mando que ve la PlayStation. */
     private fun padType() {
-        val v = game ?: return; val name = app("pad") ?: return; if (frames == 0) return
-        runCatching { v.getControllers().forEachIndexed { port, l -> l.find { it.description?.contains(name, true) == true }?.let { v.setControllerType(port, it.id) } } }
+        val v = game ?: return; if (frames == 0) return
+        // Estos dos empiezan sin ningún mando enchufado, y sin decírselo solo harían caso al teclado.
+        if (console.id in setOf("cpc", "c64")) { runCatching { repeat(2) { v.setControllerType(it, PAD) } }; return }
+        val name = app("pad") ?: return
+        runCatching { v.getControllers().forEachIndexed { port, l ->
+            // En los ordenadores, el jugador 2 lleva otro mando distinto y los demás enchufes son del teclado.
+            val want = if (typer == null || port == 0) name else if (port == 1) (if (name == SINCLAIR) "Sinclair 2" else SINCLAIR) else return@forEachIndexed
+            l.find { it.description?.contains(want, true) == true }?.let { v.setControllerType(port, it.id) }
+        } }
     }
 
     /** Cierra el menú. Si se ha cambiado algo que el emulador solo mira al abrir el juego, lo abre otra vez y sigue donde estaba. */
@@ -430,6 +443,7 @@ class PlayActivity : ComponentActivity() {
         }
         opened = options.filter { it.reopen || it.fresh }.associateWith(choices::value); check = if (choices.untested) PROOF else 0
         if (!Puente.ready()) android.util.Log.w("Cartucho", "puente")
+        Puente.rush(typer != null)
         val v = GLRetroView(this, data); game = v
         owner.reg.addObserver(v)
         lifecycleScope.launch { v.getGLRetroErrors().collect { code -> if (game === v) { android.util.Log.e("Cartucho", "error $code"); if (core !== main) prefs.edit { remove(altKey) }; if (error.isEmpty()) fail(explain(code), code != GLRetroView.ERROR_LOAD_LIBRARY && code != GLRetroView.ERROR_GL_NOT_COMPATIBLE && (console.id == "arcade" || console.id == "naomi" || noDisk() || noZone())) } } }
@@ -477,7 +491,8 @@ class PlayActivity : ComponentActivity() {
             board?.limit(known); options.filter { !it.key.startsWith("app_") && (it.key !in known || !known.getValue(it.key).containsAll(it.values.map { v -> v.first })) }.let { if (it.isNotEmpty()) android.util.Log.i("Cartucho", "ajustes que este emulador no tiene enteros: " + it.joinToString { o -> o.key }) }
         }
         if (frames == check) choices.works()
-        if (auto.isNotEmpty() && frames % 3 == 0) { autoOn = !autoOn; auto.forEach { (p, k) -> send(k, autoOn, p, 1) } }
+        if (auto.isNotEmpty() && frames % 3 == 0) { autoOn = !autoOn; auto.forEach { (p, k) -> push(k, autoOn, p) } }
+        if (lines.isNotEmpty()) dictate()
         if (recipe.steps.isNotEmpty() && !testing) watch()
         if (frames == WARM) {
             if (sides.isEmpty() && console.discs) { discs = runCatching { v.getAvailableDisks() }.getOrDefault(0); inserted = runCatching { v.getCurrentDisk() }.getOrDefault(0) }
@@ -536,7 +551,7 @@ class PlayActivity : ComponentActivity() {
             leaving = false; if (e != null) return say(unsaved(e), 5000)
             if (from == null) {
                 if (s != null) keepDisc("auto"); val free = if (auto.exists()) aside(auto) else null
-                prefs.edit(commit = true) { putString("nota", "Disco ${i + 1} puesto. El juego empieza de nuevo" + if (free == null) "" else ", y lo de antes está en el hueco $free") }
+                prefs.edit(commit = true) { putString("nota", "Puesto: ${pieceName(i)}. El juego empieza de nuevo" + if (free == null) "" else ", y lo de antes está en el hueco $free") }
             }
             inserted = i; again = true; kept = true; finish()
         }
@@ -559,17 +574,17 @@ class PlayActivity : ComponentActivity() {
 
     /** Sigue donde se dejó. Si la última vez el juego se cerró al hacerlo, empieza de cero. */
     private fun resumeAuto() {
-        val f = File("$base.auto"); if (!f.exists()) return
+        val f = File("$base.auto"); if (!f.exists()) return recite()
         // Que se cerrara la otra vez pudo ser casualidad (la batería, por ejemplo): se prueba dos veces, y la partida no se borra.
         val tries = trying().takeIf { it.exists() }?.readText()?.length ?: 0
         if (tries >= 2) {
-            trying().delete(); val free = aside(f)
+            trying().delete(); val free = aside(f); recite()
             return say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "La última partida no se pudo abrir. Está en el hueco $free")
         }
         runCatching { trying().writeText("x".repeat(tries + 1)) }; insert(prefs.getInt(discKey("auto"), inserted))
         settled {
             if (runCatching { game!!.unserializeState(readState(f)) }.getOrDefault(false)) say("Sigues donde lo dejaste") else {
-                trying().delete(); val free = aside(f)
+                trying().delete(); val free = aside(f); recite()
                 say(if (free == null) "Empieza desde el principio: no se pudo recuperar la última partida" else "Con estos ajustes no se puede seguir la partida. Está en el hueco $free")
             }
         }
@@ -607,7 +622,7 @@ class PlayActivity : ComponentActivity() {
 
     // ---- Menú ----
 
-    fun toggleMenu() { if (leaving) return; if (error.isNotEmpty()) return exit(); if (tune != null) return tuneBack(); if (!menu) openMenu() else if (board!!.pick >= 0) board!!.press(Key.B) else close() }
+    fun toggleMenu() { if (leaving) return; if (error.isNotEmpty()) return exit(); if (tune != null) return tuneBack(); if (typing && !menu) return type(false); if (!menu) openMenu() else if (board!!.pick >= 0) board!!.press(Key.B) else close() }
 
     private fun openMenu() {
         val v = game; if (v == null || frames < WARM || frames < busy || menu) { if (v == null) exit(); return }
@@ -624,10 +639,11 @@ class PlayActivity : ComponentActivity() {
         "bios" -> pickBios()
         "save" -> saveSlot()
         "load" -> loadSlot()
-        "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else if (sides.size > 1) turn(disc) else { val i = disc; playing { insert(i); say("Disco ${i + 1} puesto") } }
-        "reset" -> if (news().isNotEmpty()) { again = true; scratch = true; exit() } else { menu = false; run(); game?.reset(); say("Empieza desde el principio") }
+        "disc" -> if (disc == inserted) say("Elige otro disco con ◀ ▶") else if (sides.size > 1) turn(disc) else { val i = disc; playing { insert(i); say("Puesto: ${pieceName(i)}") } }
+        "reset" -> if (news().isNotEmpty()) { again = true; scratch = true; exit() } else { menu = false; run(); game?.reset(); recite(); say("Empieza desde el principio") }
         "exit" -> exit()
         "tune" -> { tune = Tune.Ask; sel = 0 }
+        "keys" -> { close(); if (!menu) type(true) }
         else -> change(id, 1)
     } }
 
@@ -639,6 +655,57 @@ class PlayActivity : ComponentActivity() {
             "emu" -> switchCore()
             "panel" -> { flip(); if (panel?.on == true) say("Elige qué sale en la pestaña «Panel»") }
         }
+    }
+
+    // ---- Teclado ----
+
+    /** Lo que falta por teclear para que el juego arranque, y desde qué imagen. */
+    private var lines = emptyList<Int>()
+    private var cue = 0
+    private fun recite() { lines = loaded.typing; cue = frames + READY }
+    /** Aprieta y suelta una tecla detrás de otra. */
+    private fun dictate() { val n = frames - cue; if (n < 0 || n % 8 != 0) return; val c = lines.getOrNull(n / 16); if (c == null) lines = emptyList() else strike(c, n % 16 == 0, 0) }
+
+    /** El teclado del ordenador, si esta consola lo es. */
+    var typer: Typer? = null; private set
+    /** El teclado está en la pantalla, debajo del juego. */
+    var typing by mutableStateOf(false); private set
+    /** Lo que ocupa, en puntos. */
+    var deck by mutableIntStateOf(0); private set
+    /** Las teclas que aprieta cada botón. Los que no están son del mando del ordenador. */
+    private var strokes = emptyMap<Int, Int>()
+    private val strikes = Presses()
+    /** Aprieta o suelta una tecla. [from]: quién lo hace, porque dos botones pueden llevar la misma. */
+    private fun strike(code: Int, down: Boolean, from: Int, last: Boolean = false) { if (code > 0) strikes.set(0, code, 1 shl from, down)?.let { Puente.key(code, it, last) } }
+    /** El sitio de cada botón en [strike]. El 0 es del teclado en pantalla. */
+    private fun from(k: Int) = Keyboard.BUTTONS.keys.indexOf(k) + 1
+
+    /** Enseña o quita el teclado. El juego sigue, más pequeño, encima de él. */
+    fun type(on: Boolean) { val t = typer ?: return; if (on && frames < WARM) return; release(); t.rest(); drift?.cancel(); typing = on; if (!on) deck = 0; fit() }
+    fun deck(px: Int) { if (typing && px != deck) { deck = px; fit() } }
+    private fun fit() { val v = game ?: return; root.post { v.layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, if (deck > 0) (root.height - deck).coerceAtLeast(1) else MATCH_PARENT, if (deck > 0) Gravity.TOP else Gravity.CENTER) } }
+
+    /** Los botones con el teclado abierto. */
+    private fun typeKey(code: Int, down: Boolean) {
+        val t = typer ?: return; val k = MENU[code]
+        if (t.giving) { if (down) give(code); return }
+        if (!down) { if (k == Key.A || k == Key.L || k == Key.R) t.release(); if (k != null && k <= Key.RIGHT) drift?.cancel(); return }
+        when (k) {
+            Key.UP -> steer(0, -1); Key.DOWN -> steer(0, 1); Key.LEFT -> steer(-1, 0); Key.RIGHT -> steer(1, 0)
+            Key.A -> t.press(); Key.B -> type(false); Key.X -> t.press(t.plan.shift); Key.Y -> t.giving = true
+            Key.L -> t.press(t.plan.erase); Key.R -> t.press(t.plan.enter)
+            else -> {}
+        }
+    }
+    private var drift: Job? = null
+    /** Mueve la marca y, si se deja apretado, la sigue moviendo: hay filas de catorce teclas. */
+    private fun steer(dx: Int, dy: Int) { drift?.cancel(); val t = typer ?: return; if (dx == 0 && dy == 0) return; t.move(dx, dy); drift = lifecycleScope.launch { delay(330); while (typing && !menu) { t.move(dx, dy); delay(85) } } }
+
+    /** Le da la tecla marcada al botón que se acaba de pulsar. */
+    private fun give(code: Int) {
+        val t = typer ?: return; val name = Keyboard.BUTTONS[through(code)] ?: return; val o = options.find { it.key == Keyboard.option(name) } ?: return
+        t.giving = false; val c = t.current; board?.give(o, "${c.code}")
+        say((if (name.length < 3) "El botón ${Keyboard.called(name)}" else Keyboard.called(name)) + " es ahora ${c.said.uppercase()}" + if (choices.alone) ", solo en este juego" else ", en todos los juegos")
     }
 
     /** Llenar la pantalla: el juego se dibuja con su forma original y Android lo estira al mostrarlo. */
@@ -674,12 +741,16 @@ class PlayActivity : ComponentActivity() {
 
     private fun key(code: Int, down: Boolean, port: Int) {
         if (down) { held += port to code; plug(port) } else held -= port to code
-        var k = code
-        if (swap) k = SWAP[k] ?: k
-        if (shoulders) k = SHOULDERS[k] ?: k
-        k = core.map[k] ?: k
+        val k = through(code)
         if (code == turbo) { if (down) { autoOn = true; auto += port to k } else auto -= port to k }
-        send(k, down, port, 1)
+        push(k, down, port)
+    }
+    /** El botón por el que se cambia [code] en los ajustes. */
+    private fun through(code: Int): Int { val k = if (swap) SWAP[code] ?: code else code; return if (shoulders) SHOULDERS[k] ?: k else k }
+    /** Lleva un botón al juego: como tecla, si es un ordenador y tiene una, o como botón del mando. */
+    private fun push(k: Int, down: Boolean, port: Int) {
+        val t = if (port == 0) strokes[k] else null
+        if (t != null) strike(t, down, from(k)) else if (typer == null || k != KeyEvent.KEYCODE_BUTTON_SELECT) send(core.map[k] ?: k, down, port, 1)
     }
 
     /** Botones automáticos que se están manteniendo, y si ahora les toca estar apretados. */
@@ -727,7 +798,7 @@ class PlayActivity : ComponentActivity() {
     /** Suelta todo antes de abrir el menú: lo que se suelte con él abierto ya no llega al juego. */
     private fun release() {
         held.toList().forEach { (p, k) -> key(k, false, p) }
-        sticks.forEachIndexed { p, s -> s.move(0f, 0f); aim(s, p) }
+        sticks.forEachIndexed { p, s -> s.move(0f, 0f); aim(s, p) }; cross(0, 0); typer?.rest()
         val v = game ?: return
         for (p in 0 until Pads.MAX) for (s in listOf(GLRetroView.MOTION_SOURCE_DPAD, GLRetroView.MOTION_SOURCE_ANALOG_LEFT, GLRetroView.MOTION_SOURCE_ANALOG_RIGHT)) v.sendMotionEvent(s, 0f, 0f, p)
     }
@@ -742,6 +813,11 @@ class PlayActivity : ComponentActivity() {
         if (menu || error.isNotEmpty()) { if (down) { hand(e.device); menuKey(k, e.repeatCount > 0) }; return true }
         if (e.repeatCount > 0) return true
         val p = port(e, down) ?: return true
+        if (typer != null) {
+            // Select solo, sin nada más, saca y quita el teclado. Se mira al soltarlo, porque con otros botones es otra cosa.
+            if (k == KeyEvent.KEYCODE_BUTTON_SELECT) { if (down) lone = true else if (lone) { held -= p to k; if (typer!!.giving) typer!!.giving = false else type(!typing); return true } } else if (down) { lone = false; if (typing && p to KeyEvent.KEYCODE_BUTTON_SELECT !in held) { typeKey(k, true); return true } }
+            else if (typing && p to k !in held) { typeKey(k, false); return true }
+        }
         // Al soltarlo no hace falta mirar nada: para el juego no estaba apretado.
         if (down && k == peek && p to KeyEvent.KEYCODE_BUTTON_SELECT in held) { flip(); return true }
         key(k, down, p)
@@ -765,6 +841,17 @@ class PlayActivity : ComponentActivity() {
         }
     }
 
+    /** Select se ha apretado sin ningún otro botón. */
+    private var lone = false
+
+    /** La cruceta, cuando sus direcciones llevan teclas. Devuelve lo que queda para el mando. */
+    private fun cross(dx: Int, dy: Int): Pair<Int, Int> {
+        if (strokes.isEmpty()) return dx to dy
+        fun taken(k: Int, on: Boolean) = strokes[k].let { t -> if (t != null) strike(t, on, from(k) + Keyboard.BUTTONS.size); t != null }
+        val l = taken(KeyEvent.KEYCODE_DPAD_LEFT, dx < 0); val r = taken(KeyEvent.KEYCODE_DPAD_RIGHT, dx > 0); val u = taken(KeyEvent.KEYCODE_DPAD_UP, dy < 0); val d = taken(KeyEvent.KEYCODE_DPAD_DOWN, dy > 0)
+        return (if (dx < 0 && l || dx > 0 && r) 0 else dx) to (if (dy < 0 && u || dy > 0 && d) 0 else dy)
+    }
+
     private var stick = 0 to 0
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
         if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(e)
@@ -784,6 +871,7 @@ class PlayActivity : ComponentActivity() {
             }
             stick = dx to dy; return true
         }
+        if (typing) { if (dx to dy != stick) { if (typer!!.giving) { if (dx != 0 || dy != 0) give(if (dy < 0) KeyEvent.KEYCODE_DPAD_UP else if (dy > 0) KeyEvent.KEYCODE_DPAD_DOWN else if (dx < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT) } else steer(dx, dy) }; stick = dx to dy; return true }
         stick = dx to dy
         val left = maxOf(ax(MotionEvent.AXIS_LTRIGGER), ax(MotionEvent.AXIS_BRAKE)); val right = maxOf(ax(MotionEvent.AXIS_RTRIGGER), ax(MotionEvent.AXIS_GAS))
         // Una palanca que tiembla sin que nadie la toque no cuenta como apretar algo.
@@ -792,6 +880,7 @@ class PlayActivity : ComponentActivity() {
         if (press) plug(p)
         val mode = aim; val s = sticks[p]; s.move(rx, ry)
         if (mode == Right.BUTTONS) aim(s, p) else if (mode == Right.CROSS) { if (dx == 0) dx = s.x; if (dy == 0) dy = s.y }
+        if (p == 0) cross(dx, dy).let { dx = it.first; dy = it.second }
         v.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, dx.toFloat(), dy.toFloat(), p)
         if (core.analog) v.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, lx, ly, p)
         if (mode == Right.OWN) v.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, rx, ry, p)
@@ -841,6 +930,12 @@ class PlayActivity : ComponentActivity() {
 
     companion object {
         const val SLOTS = 4
+        /** Lo que tarda el ZX81 en cargar un juego, en imágenes. */
+        private const val READY = 150
+        /** El mando normal, según los emuladores. */
+        private const val PAD = 1
+        /** El primero de los dos mandos de Sinclair. */
+        private const val SINCLAIR = "Sinclair 1"
         /** Hasta qué hueco se usa para apartar partidas cuando los demás están llenos. */
         private const val MORE = 9
         /** Fotogramas que se dejan pasar antes de tocar la partida: algunos núcleos aún no están listos. */

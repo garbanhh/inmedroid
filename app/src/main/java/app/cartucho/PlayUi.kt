@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +45,13 @@ internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.
                     Bar(p.progress!!, Modifier.padding(top = 14.dp).width(220.dp))
                 }
                 p.menu -> PlayMenu(p)
-                else -> { val k = p.panel; val r = p.reading; if (k?.on == true && r != null) Panel(k, r, Modifier.align(k.align).padding(5.dp)) }
+                else -> {
+                    val k = p.panel; val r = p.reading; val t = p.typer?.takeIf { p.typing }
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxWidth()) { if (k?.on == true && r != null) Panel(k, r, Modifier.align(k.align).padding(5.dp)) }
+                        if (t != null) KeyboardUi(t, androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 400, { p.type(false) }, Modifier.onSizeChanged { p.deck(it.height) })
+                    }
+                }
             }
             // Con el menú abierto sale abajo, para no tapar las pestañas.
             if (p.toast.isNotEmpty()) T(p.toast, Modifier.align(if (p.menu || p.tune != null || p.error.isNotEmpty()) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp, if (p.menu) 5.dp else 12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp, 8.dp), 14.sp, FontWeight.Bold, Color.Black, lines = 2)
@@ -90,7 +97,8 @@ internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.
                 "resume" -> "Seguir jugando" to ""
                 "save" -> "Guardar partida" to "Hueco ${p.slotOf(id)}"
                 "load" -> "Cargar partida" to "Hueco ${p.slotOf(id)}"
-                "disc" -> "Disco" to if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}"
+                "disc" -> p.pieces.getOrNull(p.disc).let { x -> if (x == null) "Disco" to (if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}") else (if (p.disc == p.inserted) "Puesto" else "Poner") to x }
+                "keys" -> "Teclado" to "Con SELECT"
                 "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
                 "tune" -> "Optimizar" to if (p.optimized) "Hecho" else if (p.slow) "Va lento" else ""
                 "emu" -> "Emulador" to p.core.name
@@ -106,7 +114,7 @@ internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.
                 // Sin sitio para la foto, al menos se dice de cuándo es la partida.
                 val slot = id == "save" || id == "load"; val n = p.slotOf(id); val at = if (slot && !wide && on) remember(n, p.saves) { p.savedAt(n) } else -1L
                 if (at >= 0) T(if (at == 0L) "Vacío" else date(at), Modifier.padding(end = 10.dp), 12.sp, c = ink)
-                if (value.isNotEmpty()) T(if (on && id != "tune") "◀  $value  ▶" else value, size = 14.sp, c = if (on) ink else l.mut, w = if (on) FontWeight.Bold else FontWeight.Normal)
+                if (value.isNotEmpty()) T(if (on && id != "tune" && id != "keys") "◀  $value  ▶" else value, size = 14.sp, c = if (on) ink else l.mut, w = if (on) FontWeight.Bold else FontWeight.Normal)
             }
         }
     }

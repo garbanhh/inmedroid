@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica]
 resumen: "Qué hay en cada archivo del repositorio"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Mapa del código
 
@@ -44,6 +44,7 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `Loader.kt` | Prepara el juego para el núcleo: descomprime, busca discos y BIOS | [[Partida]] |
 | `SaturnMemory.kt` | Hace que la memoria de Saturn parezca siempre recién comprada | [[D60 La memoria de Saturn siempre con sitio]] |
 | `PlayActivity.kt`, `PlayUi.kt`, `States.kt` | La partida, su menú y las partidas guardadas | [[Partida]] |
+| `Keyboard.kt` | El teclado de los ordenadores: sus teclas, cómo se dibuja y qué hace cada botón | [[Teclado]] |
 | `Pads.kt` | Qué jugador es cada mando y qué hace el joystick derecho | [[Mandos]] |
 | `Puente.kt`, `cpp/puente.c` | Arreglos entre LibretroDroid y los núcleos | [[Puente]] |
 | `Cloud.kt` | Las reglas de la nube, sin red: qué es un juego, qué grupos valen | [[Nube]] |

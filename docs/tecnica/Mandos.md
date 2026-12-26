@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Cómo llegan los botones y las palancas a los menús y a los juegos, consola por consola"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Mandos
 
@@ -20,7 +20,7 @@ Al optimizar hay una pantalla encima del menú, y la palanca y la cruceta tienen
 - Los teclados y botones sueltos son siempre del jugador 1.
 - Una palanca que tiembla sin que nadie la toque no cuenta como pulsar.
 - En consolas sin palanca, la palanca hace de cruceta.
-- Dolphin y el emulador de PC Engine y PC Engine CD no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`.
+- Dolphin y el emulador de PC Engine y PC Engine CD no escuchan hasta que se les «conecta» un mando (`setControllerType`). Lo dice `plug` en `CORES`. Los de Amstrad y Commodore 64, tampoco: a esos se les enchufan dos al empezar, uno por jugador (`padType`).
 
 ## Si se desconecta el mando
 Si se estaba jugando con él, el juego se para, se abre el menú y se dice por qué. Se sigue con ese mando, con otro o con los botones de la consola.
@@ -76,6 +76,21 @@ Casi todas tenían mandos que no se parecen a ninguno. Donde solo había un bot�
 Las cinco de disco van como sus emuladores los ponen, sin cambiar ninguno. Mega-CD es igual que Mega Drive, y PC Engine CD, que PC Engine.
 - **Saturn:** el mando es el normal, y la palanca hace de cruceta. En «Mando» se puede poner el de joystick, que entienden pocos juegos.
 - **Neo Geo CD, PC Engine CD y 3DO** empiezan con START, aunque en pantalla lo llamen RUN o P.
+
+## Los ordenadores
+El mando de entonces era una palanca con un solo botón: está en A. Lo demás se hacía con el teclado, que sale con Select: [[Teclado]]. Los botones que sobran llevan de fábrica las teclas que más se piden al empezar un juego.
+
+| Ordenador | A | B | X | Y | L1 · R1 | L2 · R2 | START |
+|---|---|---|---|---|---|---|---|
+| ZX Spectrum | Disparo | Arriba, para saltar | 0 | Espacio | 1 · 2 | 3 · 4 | Enter |
+| ZX81 | Automático | Automático | Automático | Espacio | Automático | Automático | New Line |
+| Amstrad CPC | Disparo | Segundo disparo | Automático | Espacio | Control · Enter | F1 · F2 | Return |
+| Commodore 64 | Disparo | Arriba, para saltar | Return | Espacio | F3 · F5 | F7 · Run/Stop | F1 |
+
+- **«Automático»** es lo que diga el emulador. EightyOne y Caprice32 reconocen muchos juegos y ponen sus teclas. Si no conoce el juego, el ZX81 usa las teclas de cursor, 5, 6, 7 y 8, y el 0 para disparar.
+- **Los de Spectrum tenían mandos distintos,** y cada juego entendía unos u otros. Viene puesto Kempston, el más corriente. En el menú del juego hay que elegir el mismo que en la pestaña «Mando», donde también están «Cursor», los dos de Sinclair y «Teclas Q A O P».
+- **Commodore 64 tenía dos enchufes.** Casi todos los juegos de un jugador usan el 2, que es el que viene puesto. El segundo mando va al otro.
+- La cruceta también puede llevar teclas.
 
 ## Lo que se puede cambiar
 En la pestaña «Mando» de los [[Ajustes de los emuladores]]:

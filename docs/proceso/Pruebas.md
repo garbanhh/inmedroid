@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Cómo se prueba sin tener la consola delante, y qué no se puede probar así"
 creada: 2026-12-23
-actualizada: 2026-12-25
+actualizada: 2026-12-26
 ---
 # Pruebas
 
@@ -53,6 +53,9 @@ Cada pantalla nueva se mira también con **letra grande**, con **mucho contraste
 
 ## El tiempo de juego
 Se mira en `files/partida.txt`, la última línea, en milisegundos. Hay que ver que con el menú abierto no sube, que al matar solo el launcher se cuenta igual al volver, y que al reabrir el juego por un ajuste sigue siendo una partida.
+
+## Los ordenadores
+En cada uno: el mando y el teclado por separado, porque uno puede ir y el otro no. Los programas pequeños que enseñan qué ha llegado ahorran mucho: con un juego no se sabe si es que no le llega el botón o es que no lo usa. Si uno no hace caso a nada, se pasa por todas las teclas antes de darlo por roto.
 
 ## Juegos de varios discos
 Que el menú diga «2 de 2» no basta: hay que mirar qué archivo tiene abierto el emulador. Se cambia de disco, se sale, se vuelve, y otra vez se mira:

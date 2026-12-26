@@ -79,6 +79,10 @@ internal val FACTS = mapOf(
     "jag" to Facts(1993, "64 bits", Band('t', .09f, true, W, 0f to 0xFF0E0E12, .86f to 0xFF0E0E12, .87f to 0xFFC8262B, 1f to 0xFFC8262B)),
     "mini" to Facts(2001, "8 bits", Band('l', .125f, true, W, 0f to 0xFF2E7FC2, 1f to 0xFF1C4F86)),
     "uze" to Facts(2008, "8 bits", Band('t', .09f, false, W, 0f to 0xFF2B2144, .5f to 0xFF6A4FA8, 1f to 0xFF2B2144)),
+    "zx81" to Facts(1981, "8 bits", Band('t', .09f, true, W, 0f to 0xFF15161A, .82f to 0xFF15161A, .821f to 0xFFC8302C, 1f to 0xFFC8302C)),
+    "zx" to Facts(1982, "8 bits", Band('t', .09f, false, W, 0f to 0xFF101114, .6f to 0xFF101114, .601f to 0xFFD2322B, .7f to 0xFFD2322B, .701f to 0xFFE8C22A, .8f to 0xFFE8C22A, .801f to 0xFF3D9A55, .9f to 0xFF3D9A55, .901f to 0xFF2FA6CE, 1f to 0xFF2FA6CE)),
+    "c64" to Facts(1982, "8 bits", Band('t', .09f, true, 0xFF3A2C1C, 0f to 0xFFD9CDB4, .86f to 0xFFC7B998, .861f to 0xFF3E50B8, 1f to 0xFF3E50B8)),
+    "cpc" to Facts(1984, "8 bits", Band('t', .09f, true, W, 0f to 0xFF1D1F24, .7f to 0xFF1D1F24, .701f to 0xFFD2322B, .8f to 0xFFD2322B, .801f to 0xFF3D9A55, .9f to 0xFF3D9A55, .901f to 0xFF3A62C8, 1f to 0xFF3A62C8)),
 )
 
 /** Mezcla dos colores como los mezclan los programas de dibujo: [t] es cuánto hay del segundo. */
@@ -181,6 +185,16 @@ private val RELIEFS = mapOf<String, Relief.() -> Unit>(
     // La bisagra por la que se doblaba y su cruceta en rombo.
     "sv" to { for (i in 0..4) box(140, 60 + i * 7, 230, 3.4, 1); line("M150 -10V48H360", 4); shape("M0 -20L20 0L0 20L-20 0Z", 182, 116); for (i in 0..2) box(300, 100 + i * 10, 44, 3, 1); line("M-10 280Q170 316 350 280", 4) },
     // Las pistas de una placa.
+    // Las teclas de goma, y la franja de colores de la esquina.
+    "zx" to { for (r in 0..2) for (i in 0..5) box(96 + i * 41 + r * 12, 10 + r * 33, 29, 20, 4); for (i in 0..3) line("M${-20 + i * 16} 330L${70 + i * 16} 240", 8) },
+    // Un plástico liso con las teclas pintadas.
+    "zx81" to { for (r in 0..3) for (i in 0..6) line("M${92 + i * 36} ${8 + r * 27}h30v20h-30z", 2); line("M-10 262H350", 2); for (i in 0..8) box(-6 + i * 40, 276, 26, 4, 1) },
+    // El teclado con sus cuatro teclas de función a la derecha.
+    "c64" to { for (r in 0..3) for (i in 0..5) box(74 + i * 29 + r * 7, 8 + r * 26, 24, 20, 5); for (r in 0..3) box(286, 8 + r * 26, 42, 20, 5); line("M-10 270H350", 2); for (i in 0..22) box(4 + i * 15, 282, 7, 30, 2) },
+    // Las teclas, los números aparte y la cinta al lado.
+    "cpc" to { for (r in 0..3) for (i in 0..4) box(84 + i * 27 + r * 6, 8 + r * 27, 22, 21, 3); for (r in 0..3) for (i in 0..2) box(252 + i * 28, 8 + r * 27, 23, 21, 3); line("M18 246H132V306H18z", 3); ring(50, 276, 11, 3); ring(100, 276, 11, 3) },
+    // Lo que tienen todos: teclas, y el cursor esperando a que escribas.
+    "Ordenadores" to { for (r in 0..2) for (i in 0..5) box(98 + i * 40 + r * 14, 10 + r * 34, 32, 27, 6); box(150, 112, 130, 22, 6); line("M24 262l16 12l-16 12", 5); box(54, 280, 26, 7, 1) },
     "uze" to { for (i in 0..5) line("M${150 + i * 14} -10V${30 + i * 8}L${190 + i * 22} ${62 + i * 8}H360", 3); for (i in 0..5) dot(150 + i * 14, 106, 4); line("M-10 276H90L110 296H350", 3); line("M-10 288H80L100 308H350", 3) },
     "Otras" to { for (y in 0..4) for (x in 0..5) when ((x + y * 2) % 4) { 0 -> ring(28 + x * 58, 34 + y * 66, 16, 4); 1 -> box(14 + x * 58, 22 + y * 66, 28, 24, 5); 2 -> shape(CROSS, 28 + x * 58, 34 + y * 66, 1.25f); else -> shape("M0 -16L16 12H-16Z", 28 + x * 58, 34 + y * 66) } },
     "3DO" to { for (y in 0..5) for (x in 0..6) when ((x + y) % 3) { 0 -> shape("M0 -14L14 0L0 14L-14 0Z", 22 + x * 50, 28 + y * 56); 1 -> box(10 + x * 50, 18 + y * 56, 24, 20, 6); else -> dot(22 + x * 50, 28 + y * 56, 12) } },
