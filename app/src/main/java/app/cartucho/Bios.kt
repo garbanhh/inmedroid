@@ -78,7 +78,8 @@ internal fun lackingZones(system: File): String { val have = biosFiles(system, "
 
 /** Las que ya están puestas. Las de PS2 llevan al lado archivos pequeños, que solos no sirven. */
 internal fun biosFiles(system: File, console: String): List<File> =
-    File(system, folderOf(console)).listFiles().orEmpty().filter { it.isFile && biosFor(console, it.name)?.let { to -> weighs(to, it.length()) } == true && (console != "ps2" || it.length() >= 4 * MB) }
+    // Una vacía no es ninguna: es lo que queda si la consola se apaga de golpe mientras se guardaba.
+    File(system, folderOf(console)).listFiles().orEmpty().filter { it.length() > 0 && it.isFile && biosFor(console, it.name)?.let { to -> weighs(to, it.length()) } == true && (console != "ps2" || it.length() >= 4 * MB) }
 
 private fun ByteArray.starts(vararg x: Int, at: Int = 0) = size >= at + x.size && x.indices.all { this[at + it].toInt() and 255 == x[it] }
 /** Si [t] aparece en los primeros [until] bytes, en una posición múltiplo de [step]. */
@@ -166,6 +167,67 @@ private fun small(i: InputStream): ByteArray? {
     while (true) { val n = i.read(b); if (n < 0) return o.toByteArray(); if (o.size() + n > MOST) return null; o.write(b, 0, n) }
 }
 
+/** Deja una BIOS en su sitio. Hasta que está entera lleva otro nombre, porque un núcleo no puede encontrarse media, y no lo pierde hasta que está de verdad en el disco. */
+private fun store(system: File, to: String, b: ByteArray) {
+    val f = File(system, to); f.parentFile!!.mkdirs(); val part = File(f.path + ".parte")
+    try { java.io.FileOutputStream(part).use { it.write(b); it.fd.sync() }; if (!part.renameTo(f)) throw java.io.IOException("renombrar") } finally { part.delete() }
+}
+
+/** De estas se acepta cualquier archivo que mida lo que la suya. Si no se sabe de qué consola es, tiene que decirlo también el nombre. */
+private val LOOSE = setOf("nes", "sms", "gg", "dc", "lynx", "a52")
+/** Las de Famicom Disk System: las dos de Nintendo y la de Sharp. */
+private val DISKS = setOf(0x5E607DCFL, 0x1C7AE5D5L, 0x4DF24A6CL)
+
+/** El número que pone el navegador, o Telegram, a un archivo que ya se había bajado: «neogeo (1).zip». */
+private val COPY = Regex("\\s*\\(\\d+\\)(?=\\.\\w+$)")
+
+/** Se llama como se llama siempre la de alguna consola. */
+internal fun biosNamed(file: String) = baseName(file).let { n -> BIOS.keys.any { biosFor(it, n) != null } }
+
+/** Las consolas de las que es un archivo del que no se dice cuál es, y dónde va en cada una. */
+internal fun biosAny(file: String, b: ByteArray): Map<String, List<String>> {
+    val n = baseName(file).lowercase()
+    return BIOS.keys.filter { c -> when (c) {
+        in LOOSE -> biosFor(c, n) != null || c == "nes" && b.size == 8192 && sum(b) in DISKS
+        in SUMS -> b.size <= MB
+        // La misma BIOS vale para las dos: cada una, en la suya.
+        "gb" -> b.size == 256; "gbc" -> b.size == 2304
+        // Estas también las conoce la placa de Arcade, pero son de otra consola. Y la de Neo Geo CD lleva una pieza de la de Neo Geo: sin las demás no es ella.
+        "arcade" -> n !in KITS.values && (biosFor(c, n.replace(COPY, "")) != null || b.packed == "zip" && inside(b).let { l -> "sfix.sfix" in l || l.any { it.startsWith("pgm_") } })
+        else -> true
+    } }.associateWith { biosFrom(it, file, b) }.filterValues { it.isNotEmpty() }
+}
+
+/** En estas, con una basta: el emulador coge la que encuentra, y si ya hay una que va bien no se le pone otra al lado. */
+private val ONE = setOf("ps2", "ngcd")
+
+/** Lo que ha pasado con un archivo del tema de las BIOS. [of]: de qué consolas es; ninguna, si no se conoce. [at]: dónde están; en ningún sitio, si ya había otra distinta. [fresh]: las consolas en las que se acaba de poner. */
+internal class Stocked(val of: Set<String>, val at: Set<String>, val fresh: Set<String>)
+
+/**
+ * Pone en su sitio una BIOS sin que nadie diga de qué consola es: se sabe por lo que lleva dentro. Si viene comprimida, se miran todas las que traiga.
+ * Nunca cambia una que ya esté puesta.
+ */
+internal suspend fun stockBios(system: File, name: String, f: File): Stocked {
+    val of = LinkedHashSet<String>(); val at = LinkedHashSet<String>(); val fresh = LinkedHashSet<String>()
+    val had = ONE.associateWith { c -> biosFiles(system, c).map { it.nameWithoutExtension } }
+    fun keep(n: String, b: ByteArray): Boolean {
+        val l = biosAny(n, b)
+        for ((c, to) in l) { of += c; for (x in to) {
+            val t = File(system, x)
+            // Las de PS2 traen al lado otros archivos pequeños, que se llaman igual que la suya.
+            if (t.length() == 0L) { if (had[c].orEmpty().let { it.isNotEmpty() && t.nameWithoutExtension !in it }) continue; store(system, x, b); fresh += c; at += x }
+            else if (t.length() == b.size.toLong() && t.readBytes().contentEquals(b)) at += x
+        } }
+        return l.isNotEmpty()
+    }
+    val head = f.inputStream().use { val b = ByteArray(8); it.read(b); b }.packed
+    val known = f.length() <= (if (head == "zip") most("naomi") else MOST) && keep(name, f.readBytes())
+    // Una de Arcade es el propio .zip, y dentro no hay nada más que buscar. Menos en la de Neo Geo CD, que además vale para esa consola.
+    if (head.isNotEmpty() && (!known || baseName(name).startsWith("neocd", true))) unpacked(listOf(f), head) { n, i -> small(i())?.let { keep(n, it) } }
+    return Stocked(of, at, fresh)
+}
+
 /**
  * Pone la BIOS que ha elegido el usuario donde la busca el núcleo; si viene comprimida, la saca. Los archivos elegidos no se tocan.
  * Devuelve lo que hay que contarle, y falla con un [Problem] si ninguno sirve.
@@ -175,10 +237,7 @@ internal suspend fun installBios(ctx: Context, console: Console, picked: List<Ur
     fun keep(name: String, b: ByteArray) {
         if (id == "ps2" && ps1(b)) other = true
         for (to in biosFrom(id, name, b)) {
-            val f = File(system, to); f.parentFile!!.mkdirs(); val part = File(f.path + ".parte")
-            // Hasta que está entera lleva otro nombre: un núcleo no puede encontrarse media.
-            try { part.writeBytes(b); if (!part.renameTo(f)) throw java.io.IOException("renombrar") } finally { part.delete() }
-            put += to
+            store(system, to, b); put += to
         }
     }
     for (u in picked) {

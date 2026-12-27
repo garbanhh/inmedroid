@@ -50,6 +50,8 @@ class Telegram private constructor(private val ctx: Context) {
     /** Los juegos que salieron de esa lista, ya con su título y por orden. */
     private val doneFile = File(dir, "preparada.tsv")
     private val gotFile = File(dir, "bajados.tsv")
+    /** Lo que se hizo con cada archivo del tema de las BIOS. */
+    private val kitFile = File(dir, "bios.tsv")
     private val cr = ctx.contentResolver
     private val prefs = ctx.getSharedPreferences("cartucho", Context.MODE_PRIVATE)
 
@@ -108,6 +110,8 @@ class Telegram private constructor(private val ctx: Context) {
     var tell: (String) -> Unit = {}
     var changed: () -> Unit = {}
     var arrived: (from: String, to: String) -> Unit = { _, _ -> }
+    /** Se han puesto las BIOS de estas consolas. */
+    var stocked: (Set<String>) -> Unit = {}
 
     /** Por dónde iba la primera lectura: -1 sin empezar, 0 terminada. */
     private var cursor = -1L
@@ -154,6 +158,7 @@ class Telegram private constructor(private val ctx: Context) {
         cursor = o.optLong("cursor", -1); lastRead = o.optLong("read")
         queue = o.optJSONArray("queue")?.let { a -> List(a.length()) { a.getString(it).let { u -> modern(u, group?.id ?: 0) ?: u } } }.orEmpty()
         failed = o.optJSONObject("failed")?.let { f -> f.keys().asSequence().associateWith(f::getString) }.orEmpty()
+        kits = withContext(Dispatchers.IO) { runCatching { kitFile.readLines() }.getOrDefault(emptyList()) }.mapNotNull(Kit::of)
         own(g); if (!prepared()) sort()
         // Hasta la 0.17 no se apuntaba el nombre: se saca de la lista del grupo.
         if (g.values.any { it.name.isEmpty() }) { own(g.mapValues { (k, v) -> remotes[k]?.takeIf { v.name.isEmpty() }?.let { Got(v.at, v.made, it.game.file) } ?: v }); saveGot() }
@@ -204,6 +209,8 @@ class Telegram private constructor(private val ctx: Context) {
     private var td: Td? = null
     private val state = MutableStateFlow(Link.NONE)
     private val gate = Mutex()
+    /** Telegram espera algo del usuario: que lea el código o que escriba su contraseña. */
+    val asking get() = link == Link.QR || link == Link.PASSWORD
     /** El usuario está en la pantalla de conectar. */
     private var linking = false
     private var users = 0
@@ -239,7 +246,7 @@ class Telegram private constructor(private val ctx: Context) {
                     "use_file_database" to true, "use_chat_info_database" to true, "use_message_database" to false, "use_secret_chats" to false, "api_id" to k.first, "api_hash" to k.second,
                     "system_language_code" to "es", "device_model" to android.os.Build.MODEL.ifEmpty { "Android" }, "system_version" to "", "application_version" to (ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "1"))
             }
-            "authorizationStateWaitPhoneNumber" -> if (linking) call { it.ask("requestQrCodeAuthentication", "other_user_ids" to JSONArray()) } else set(Link.LOST)
+            "authorizationStateWaitPhoneNumber" -> if (linking) { lapsed = group != null; call { it.ask("requestQrCodeAuthentication", "other_user_ids" to JSONArray()) } } else set(Link.LOST)
             "authorizationStateWaitOtherDeviceConfirmation" -> { qr = a.getString("link"); set(if (linking) Link.QR else Link.LOST) }
             "authorizationStateWaitPassword" -> { hint = a.optString("password_hint"); set(if (linking) Link.PASSWORD else Link.LOST) }
             "authorizationStateReady" -> { note = ""; set(Link.READY) }
@@ -271,7 +278,7 @@ class Telegram private constructor(private val ctx: Context) {
             try { withContext(Dispatchers.IO) { dir.mkdirs(); Td.wire.prepare(ctx) { fetching = it }; Td { u -> scope.launch { on(u) } } } } catch (e: IOException) { set(Link.NONE); throw e } catch (e: Problem) { set(Link.NONE); throw e } finally { fetching = null }
         }.also { td = it; it.ask("setLogVerbosityLevel", "new_verbosity_level" to 1) } }
         val l = state.first { it == Link.READY || !linking && it != Link.STARTING }
-        if (l != Link.READY) throw Problem("Telegram ha cerrado la sesión. Vuelve a conectar en Ajustes.")
+        if (l != Link.READY) throw Problem("La sesión de Telegram está cerrada. Vuelve a entrar en Ajustes → Nube → Telegram.")
         return t
     }
 
@@ -310,12 +317,16 @@ class Telegram private constructor(private val ctx: Context) {
     private fun rest() { scope.launch { delay(20_000); if (users == 0 && (!linking || group != null)) shut() } }
 
     private var linkJob: Job? = null
+    /** Se había cerrado la sesión con el grupo ya elegido: al volver a entrar sigue siendo ese, con su lista. */
+    private var lapsed = false
     /** Se entra en la pantalla de Telegram: conecta y, si aún no hay grupo, busca los suyos. */
     fun connect() {
         if (linking || key == null) return
         linking = true; note = ""
         linkJob = scope.launch {
-            try { session { t -> if (group == null) { find(t); awaitCancellation() } } }
+            // Al abrir la app pudo encontrarse la sesión cerrada, y ahí no se podía pedir nada: se empieza de nuevo.
+            if (group != null && state.value == Link.LOST) shut()
+            try { session { t -> if (group == null) { find(t); awaitCancellation() } else if (lapsed) { lapsed = false; read(true) } } }
             catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "conectar", e); note = explain(e); if (group == null) set(Link.LOST) }
         }
     }
@@ -360,7 +371,7 @@ class Telegram private constructor(private val ctx: Context) {
 
     /** Olvida lo leído del grupo; lo ya descargado se queda. */
     private fun forget() {
-        readJob?.cancel(); worker?.cancel(); write { listFile.delete(); doneFile.delete() }; topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); bytes = 0; strange = ""; seen = 0; queue = emptyList(); failed = emptyMap(); still(false); cursor = -1; lastRead = 0; changed()
+        readJob?.cancel(); worker?.cancel(); write { listFile.delete(); doneFile.delete(); kitFile.delete() }; kits = emptyList(); topics = emptyList(); chosen = emptyMap(); remotes = emptyMap(); bytes = 0; strange = ""; seen = 0; queue = emptyList(); failed = emptyMap(); still(false); cursor = -1; lastRead = 0; changed()
     }
 
     /** Borra de la consola todo lo que se guardaba de Telegram y cierra la sesión también allí. Si eso último no se consigue, lo dice: sin contestación, la sesión sigue abierta en la cuenta. */
@@ -378,6 +389,9 @@ class Telegram private constructor(private val ctx: Context) {
     fun consoleOf(t: Topic): Console? = homes[t.id]
     fun assign(t: Topic, c: Console?) { chosen = chosen + (t.id to (c?.id ?: "")); save(); scope.launch { sort() } }
     private fun homesOf() = topics.mapNotNull { t -> consoleOf(t)?.let { t.id to it } }.toMap()
+    /** Los temas donde se dejan las BIOS. Si a uno se le elige consola, pasa a ser de esa consola. */
+    fun holdsBios(t: Topic) = consoleOf(t) == null && biosTopic(t.name)
+    private fun stores() = topics.filter(::holdsBios).map { it.id }.toSet()
     private fun mameOf() = topics.filter { "MAME" in it.name.uppercase() }.map { it.id }.toSet()
 
     /** De qué salió la lista preparada. Si algo de esto cambia, o se actualiza la app, ya no vale. */
@@ -402,7 +416,7 @@ class Telegram private constructor(private val ctx: Context) {
     /** Reparte los archivos entre las consolas. [keep]: ya está entera y se guarda preparada. */
     private suspend fun sort(keep: Boolean = true) {
         val start = System.currentTimeMillis(); val by = homesOf(); val mame = mameOf(); val id = group?.id ?: 0
-        val l = posts { it == 0 || it in by }; val all = seen
+        val stores = stores(); val (l, k) = posts { it == 0 || it in by || it in stores }.partition { it.topic !in stores }; val all = seen - k.size
         val (r, s, n) = withContext(Dispatchers.Default) {
             if (Marks.learn(l.view { it.name })) Marks.save(prefs)
             // Ordenados, para que juntarlos con los de la consola sea rápido.
@@ -415,17 +429,65 @@ class Telegram private constructor(private val ctx: Context) {
 
     private var readJob: Job? = null
     /** Al abrir la app: mira si hay algo nuevo, dos veces al día como mucho. */
-    fun readIfOld() { if (group != null && (cursor != 0L || System.currentTimeMillis() - lastRead > 43_200_000)) read() }
+    fun readIfOld() { if (group != null && (cursor != 0L || System.currentTimeMillis() - lastRead > 43_200_000 || kits.isEmpty() && topics.any(::holdsBios))) read() }
 
     fun read(say: Boolean = false) {
         if (group == null || readJob?.isActive == true && reading) return
         readJob = scope.launch {
             reading = true
             // TDLib guarda en la memoria todo lo que lee y no lo suelta hasta que se cierra: cada tanto se cierra y se sigue.
-            try { while (session { read(it) }) { android.util.Log.i("Cartucho", "tanda de Telegram leída, van $seen" + if (users == 0) "" else " (sigue abierto)"); if (users == 0) shut() }; lastRead = System.currentTimeMillis(); save(); if (say) tell("Lista de Telegram al día") }
+            try {
+                while (session { read(it) }) { android.util.Log.i("Cartucho", "tanda de Telegram leída, van $seen" + if (users == 0) "" else " (sigue abierto)"); if (users == 0) shut() }
+                lastRead = System.currentTimeMillis(); save(); val said = stock(); if (said.isNotEmpty()) tell(said) else if (say) tell("Lista de Telegram al día")
+            }
             catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Cartucho", "leer grupo", e); if (linking) note = explain(e) else if (say) tell(explain(e)) }
             finally { reading = false }
         }
+    }
+
+    // ---- Las BIOS del grupo ----
+
+    /** Los archivos del tema de las BIOS que ya se han mirado. */
+    var kits by mutableStateOf<List<Kit>>(emptyList()); private set
+    /** Cuántas BIOS quedan por mirar. */
+    var stocking by mutableIntStateOf(0); private set
+
+    /**
+     * Trae las BIOS que el usuario ha dejado en su tema y pone cada una en su consola. Solo se baja lo que no se ha mirado ya; lo que no se conocía se vuelve a mirar cuando cambia la app, que puede haber aprendido.
+     * Devuelve lo que hay que contar, o nada si no ha cambiado nada.
+     */
+    private suspend fun stock(): String {
+        val from = stores(); val all = if (from.isEmpty()) emptyList() else posts { it in from }
+        val system = PlayActivity.system(ctx); val now = ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(it).toInt() }
+        val done = kits.associateBy { it.id }; val there = all.mapTo(HashSet()) { it.id }
+        val old = kits.filter { it.id in there }; if (old.size != kits.size) { kits = old; saveKits() }
+        val left = withContext(Dispatchers.IO) { all.filter { p -> done[p.id]?.let { k -> if (k.of.isEmpty()) k.by == now else k.at.all { File(system, it).length() > 0 } } != true } }
+        if (left.isEmpty()) return ""
+        // Si hay varias para el mismo sitio, se queda la primera: antes las que se llaman como siempre y, de las de Satellaview, la que mejor va.
+        val best = bestSatelliteBios(left.map { it.name }); val fresh = LinkedHashSet<String>(); var bad = 0; stocking = left.size
+        try {
+            session { t -> know(t, group!!.id); for (p in left.sortedWith(compareBy({ it.name != best && !biosNamed(it.name) }, { it.name.lowercase() }))) {
+                try {
+                    val k = if (p.size > KIT) Stocked(emptySet(), emptySet(), emptySet()) else fetch(t, p) { f -> withContext(Dispatchers.IO) { stockBios(system, p.name, f) } }
+                    kits = kits.filter { it.id != p.id } + Kit(p.id, p.size, p.name, k.of.toList(), k.at.toList(), now); saveKits(); fresh += k.fresh; if (k.fresh.isNotEmpty()) stocked(k.fresh)
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { if (full(e)) throw Problem("No queda sitio para las BIOS."); bad++; android.util.Log.w("Cartucho", "BIOS ${p.name}: $e"); if (e is TdError && e.wait > 0) throw e }
+                stocking--
+            } }
+        } finally { stocking = 0 }
+        android.util.Log.i("Cartucho", "BIOS del grupo: ${left.size} miradas, $bad mal, nuevas en ${fresh.joinToString()}")
+        val names = CONSOLES.filter { it.id in fresh }.map { it.name }
+        return when { names.isNotEmpty() -> "BIOS puestas: " + names.take(3).joinToString() + if (names.size > 3) " y ${names.size - 3} consolas más" else ""; bad > 0 -> "No se han podido traer $bad BIOS. Se probará otra vez"; else -> "" }
+    }
+    private fun saveKits() { val l = kits; write { dir.mkdirs(); val part = File(dir, "bios.parte"); part.writeText(l.joinToString("") { it.line() + "\n" }); part.renameTo(kitFile) } }
+
+    /** Baja un archivo pequeño sin contar en la cola de descargas, se lo da a [use] y quita esa copia. */
+    private suspend fun <T> fetch(t: Td, p: Post, use: suspend (File) -> T): T {
+        val id = (document(t, p) ?: throw Gone(p.id)).getInt("id")
+        try {
+            val f = patient(t, "downloadFile", "file_id" to id, "priority" to 8, "offset" to 0, "limit" to 0, "synchronous" to true).getJSONObject("local")
+            if (!f.optBoolean("is_downloading_completed")) throw Cut()
+            return use(File(f.getString("path")))
+        } finally { withContext(NonCancellable) { runCatching { t.ask("deleteFile", "file_id" to id) } } }
     }
 
     /** Cuántos archivos se llevan mirados al revisar el grupo entero, o -1 si no se está haciendo. */
@@ -777,6 +839,8 @@ class Telegram private constructor(private val ctx: Context) {
         /** Cuántas páginas de cien archivos se leen antes de cerrar TDLib y abrirla otra vez: son unos 55 MB. */
         private const val LEG = 150
         private const val HOUR = 3_600_000L
+        /** Ninguna BIOS ocupa más, ni comprimida con otras. */
+        private const val KIT = 200_000_000L
         const val PAUSED = "En pausa"
         @Volatile private var one: Telegram? = null
         fun of(ctx: Context) = one ?: synchronized(this) { one ?: Telegram(ctx.applicationContext).also { one = it } }

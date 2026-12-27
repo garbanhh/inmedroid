@@ -98,4 +98,69 @@ class BiosTest {
         }
         assertTrue(optionsOf(CONSOLES.first { it.id == "n64" }, CORES.getValue("n64"), false, false).none { it.key == BIOS_KEY })
     }
+
+    // ---- El tema de las BIOS: nadie dice de qué consola es cada una ----
+
+    private fun pack(vararg l: Pair<String, ByteArray>) = ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { z -> l.forEach { (n, b) -> z.putNextEntry(ZipEntry(n)); z.write(b) } } }.toByteArray()
+    private fun stock(system: File, name: String, b: ByteArray): Stocked { val f = File(system, "bajado.tmp").apply { parentFile!!.mkdirs(); writeBytes(b) }; return kotlinx.coroutines.runBlocking { stockBios(system, name, f) }.also { f.delete() } }
+    private fun place() = java.nio.file.Files.createTempDirectory("bios").toFile()
+    private val saturn = made(mb / 2, 0 to "SEGA SEGASATURN ")
+    private val mega = made(mb / 8, 0x100 to "SEGA", 0x120 to "BOOT", 0x1F0 to "E")
+    private val neo = bytes(mb / 2, 0x00, 0x10, 0xF3, 0x00)
+
+    @Test fun seSabeDeCualEs() {
+        fun of(n: String, b: ByteArray) = biosAny(n, b).keys.toList()
+        assertEquals(listOf("sat"), of("x.bin", saturn)); assertEquals(listOf("mcd"), of("x.bin", mega)); assertEquals(listOf("ps2"), of("x.bin", two)); assertEquals(listOf("ps1"), of("x.bin", one)); assertEquals(listOf("ngcd"), of("x.bin", neo))
+        assertEquals(listOf("gba"), of("x", bytes(16384, 0x18, 0, 0, 0xEA))); assertEquals(listOf("gb"), of("x", bytes(256, 0x31, 0xFE, 0xFF))); assertEquals(listOf("gbc"), of("x", bytes(2304, 0x31, 0xFE, 0xFF)))
+        assertEquals(listOf("intv"), of("exec.bin", ByteArray(8192))); assertEquals(listOf("x68k"), of("cgrom.dat", ByteArray(786432))); assertEquals(listOf("arcade"), of("skns.zip", pack("a" to neo)))
+    }
+
+    @Test fun porElTamañoSoloNoVale() {
+        // Miden lo mismo que la BIOS de varias consolas, pero nada dice que lo sean.
+        for (n in listOf(512, 1024, 2048, 8192, 16384, 32768, 131072, 262144, mb / 2, 2 * mb)) assertEquals("$n", emptyMap<String, List<String>>(), biosAny("copiadora.bin", ByteArray(n)))
+        assertEquals(listOf("nes"), biosAny("disksys.rom", ByteArray(8192)).keys.toList()); assertEquals(listOf("a52"), biosAny("5200.rom", ByteArray(2048)).keys.toList())
+        assertEquals(listOf("sms"), biosAny("bios_U.sms", ByteArray(8192)).keys.toList()); assertEquals(listOf("dc"), biosAny("dc_flash.bin", ByteArray(131072)).keys.toList())
+    }
+
+    @Test fun cadaUnaASuSitio() {
+        val d = place(); val r = stock(d, "todas.zip", pack("a/saturn_bios.bin" to saturn, "b.bin" to mega, "neogeo.zip" to pack("sfix.sfix" to ByteArray(9)), "leeme.txt" to ByteArray(30)))
+        assertEquals(setOf("sat", "mcd", "arcade"), r.of); assertEquals(r.of, r.fresh); assertEquals(setOf("saturn_bios.bin", "bios_CD_E.bin", "fbneo/neogeo.zip"), r.at)
+        r.at.forEach { assertTrue(it, File(d, it).length() > 0) }
+        // Otra vez lo mismo: está todo, y no se ha puesto nada nuevo.
+        val again = stock(d, "todas.zip", pack("a/saturn_bios.bin" to saturn)); assertEquals(setOf("sat"), again.of); assertTrue(again.fresh.isEmpty()); assertEquals(setOf("saturn_bios.bin"), again.at)
+        val none = stock(d, "Wild Card.zip", pack("copiadora.sfc" to ByteArray(32768))); assertTrue(none.of.isEmpty() && none.at.isEmpty())
+        d.deleteRecursively()
+    }
+
+    @Test fun laQueYaEstabaNoSeCambia() {
+        val d = place(); File(d, "saturn_bios.bin").writeBytes(ByteArray(mb / 2) { 7 }); stock(d, "saturn_bios.bin", saturn).let { assertEquals(setOf("sat"), it.of); assertTrue(it.at.isEmpty() && it.fresh.isEmpty()) }; assertEquals(7, File(d, "saturn_bios.bin").readBytes()[0].toInt())
+        // Una vacía no es ninguna.
+        File(d, "bios_CD_E.bin").writeBytes(ByteArray(0)); assertTrue(biosFiles(d, "mcd").isEmpty()); assertEquals(setOf("mcd"), stock(d, "x.bin", mega).fresh); assertEquals(1, biosFiles(d, "mcd").size)
+        d.deleteRecursively()
+    }
+
+    @Test fun conUnaDePlayStation2Basta() {
+        val d = place(); assertEquals(setOf("ps2"), stock(d, "SCPH-70004.bin", two).fresh)
+        val other = stock(d, "SCPH-39001.bin", two); assertEquals(setOf("ps2"), other.of); assertTrue(other.at.isEmpty() && other.fresh.isEmpty()); assertEquals(1, biosFiles(d, "ps2").size)
+        // Lo que va con la suya sí se pone.
+        assertEquals(setOf("pcsx2/bios/scph-70004.nvm"), stock(d, "SCPH-70004.nvm", ByteArray(1024)).at)
+        d.deleteRecursively()
+    }
+
+    @Test fun laDeNeoGeoCdValeParaLasDos() {
+        val d = place(); val r = stock(d, "neocdz.zip", pack("neocd.bin" to neo, "000-lo.lo" to ByteArray(131072))); assertEquals(setOf("arcade", "ngcd"), r.of); assertEquals(setOf("fbneo/neocdz.zip", "neocd/neocd.bin"), r.at)
+        // Lleva una pieza de la de Neo Geo, pero no es la de Neo Geo.
+        val e = place(); val z = stock(e, "neocd.zip", pack("neocd.bin" to neo, "front-sp1.bin" to neo, "000-lo.lo" to ByteArray(131072))); assertEquals(setOf("ngcd"), z.of); assertEquals(setOf("neocd/neocd.bin", "neocd/front-sp1.bin"), z.at)
+        assertEquals(setOf("fbneo/neogeo.zip"), stock(e, "neogeo (1).zip", pack("a" to ByteArray(9))).at); e.deleteRecursively()
+        // La que venía con los juegos de ColecoVision es suya, y no de Arcade.
+        assertEquals(setOf("cv"), stock(d, "coleco.zip", pack("coleco.rom" to ByteArray(8192), "czz50.rom" to ByteArray(16384))).of)
+        d.deleteRecursively()
+    }
+
+    @Test fun elTemaYLoApuntado() {
+        for (n in listOf("neogeo.zip", "SCPH-70004.bin", "kick34005.A500", "MSX.ROM")) assertTrue(n, biosNamed(n)); for (n in listOf("msx.zip", "Super Wild Card BIOS.zip")) assertFalse(n, biosNamed(n))
+        for (n in listOf("BIOS", "Bios", "bios", "🕹 BIOS", "Mis BIOS", "BIOS - Todas")) assertTrue(n, biosTopic(n)); for (n in listOf("Biosfera", "SNES", "General", "PS2 - BIOS")) assertFalse(n, biosTopic(n))
+        val k = Kit(7, 99, "BS-X BIOS (J) [!].zip", listOf("snes"), listOf("BS-X.bin"), 32); val b = Kit.of(k.line())!!
+        assertEquals(k.line(), b.line()); assertEquals(listOf("BS-X.bin"), b.at); assertEquals("BS-X BIOS (J) [!].zip", b.name); assertTrue(Kit.of(Kit(1, 2, "x", emptyList(), emptyList(), 3).line())!!.of.isEmpty()); assertNull(Kit.of("rota"))
+    }
 }

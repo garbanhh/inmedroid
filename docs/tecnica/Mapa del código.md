@@ -40,7 +40,7 @@ El código está en `app/src/main/java/app/cartucho/`.
 | `PanelUi.kt` | Dibuja el panel de datos y su muestra | [[Panel de datos]] |
 | `Tuner.kt` | Qué ajustes se prueban al optimizar y cuáles se eligen. Sin nada de Android | [[Optimizar un juego]] |
 | `Tuning.kt` | Hace cada prueba: repite la escena, la mide y mira la imagen | [[Optimizar un juego]] |
-| `Bios.kt` | Qué consolas usan BIOS, cómo se reconoce y dónde se pone | [[D36 Instalar la BIOS con un botón]] |
+| `Bios.kt` | Qué consolas usan BIOS, cómo se reconoce y dónde se pone, también sin decir de cuál es | [[D36 Instalar la BIOS con un botón]], [[D72 Las BIOS en su propio tema]] |
 | `Loader.kt` | Prepara el juego para el núcleo: descomprime, busca discos y BIOS | [[Partida]] |
 | `Msx.kt` | Monta el MSX: qué modelo, qué BIOS y qué se teclea para cargar una cinta | [[D66 MSX con una BIOS libre]] |
 | `SaturnMemory.kt` | Hace que la memoria de Saturn parezca siempre recién comprada | [[D60 La memoria de Saturn siempre con sitio]] |

@@ -11,8 +11,8 @@ android {
         applicationId = "app.cartucho"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "0.31"
+        versionCode = 32
+        versionName = "0.32"
     }
     // Todas las versiones llevan la misma firma: sin ella, Android no deja poner una encima de otra. Ni la firma ni su contraseña están en el código publicado.
     val safe = File(System.getProperty("user.home"), "Android/firma-cartucho")

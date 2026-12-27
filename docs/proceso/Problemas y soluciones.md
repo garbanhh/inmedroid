@@ -132,6 +132,9 @@ Antes de investigar algo raro, mira si está aquí.
 | Buscando «Simpsons» no se veía el de PSP, y estaba | Se llama «Los Simpsons», y por el artículo quedaba en el puesto 31 | El artículo no cuenta: [[D39 Se busca por palabras]] |
 | Justo después de actualizar la app, el buscador decía que no había ningún juego | La lista de la nube aún se estaba preparando | Lo dice, y el juego sale solo cuando está |
 | La copia de Android se llenaba y dejaba partidas fuera | Contaba las letras de PSP como si fueran partidas, y no llevaba las tarjetas de Dreamcast y PlayStation 2 | Una sola regla para las dos copias (`savesIn`): [[D45 La copia de Android, sin emuladores]] |
+| Con la sesión cerrada desde el móvil no se podía volver a entrar sin elegir el grupo y releerlo entero | Con un grupo elegido, su pantalla nunca enseñaba el código. Y si la app se encontraba la sesión cerrada al abrirse, ya no volvía a pedirlo | Se enseña, y se empieza de nuevo: [[Telegram]] |
+| `neocd.zip` acabó puesta como la BIOS de Neo Geo | Lleva `000-lo.lo`, que también está en la de Neo Geo, y con eso bastaba | Tiene que llevar `sfix.sfix` o llamarse como ella: [[D72 Las BIOS en su propio tema]] |
+| Tres BIOS vacías dadas por puestas | Lo más probable es que la consola virtual se apagara antes de escribirlas en el disco | Una vacía no cuenta, y al guardar se espera al disco (`fsync`) |
 
 ## Al trabajar
 | Qué pasaba | Causa |

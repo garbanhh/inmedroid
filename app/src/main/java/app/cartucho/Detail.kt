@@ -186,7 +186,7 @@ private val TAB_ICONS = mapOf(Screen.HOME to "home", Screen.CONSOLES to "pad", S
         when (p) {
             Screen.GAME, Screen.LIBRARY, Screen.EMPTY, Screen.EMU, Screen.OPTIONS -> Toy(app.console.id, Modifier.size(52.dp, 39.dp), 2)
             Screen.SEARCH -> Icon(if (app.label == null) "search" else "list", l.fg, 24.dp); Screen.APP -> Icon("games", l.fg, 24.dp); Screen.COVER -> Icon("image", l.fg, 24.dp); Screen.VERSIONS -> Icon("cards", l.fg, 24.dp)
-            Screen.CLOUD, Screen.PASS, Screen.TOPICS, Screen.TOPIC -> Icon("cloud", l.fg, 24.dp); Screen.EMUS -> Icon("pad", l.fg, 24.dp)
+            Screen.CLOUD, Screen.PASS, Screen.TOPICS, Screen.TOPIC, Screen.KITS -> Icon("cloud", l.fg, 24.dp); Screen.EMUS -> Icon("pad", l.fg, 24.dp)
             Screen.UPDATE -> Icon("down", l.fg, 24.dp); Screen.CREDITS -> Icon("info", l.fg, 24.dp); Screen.COPY -> Icon("box", l.fg, 24.dp); Screen.LOADS -> Icon("down", l.fg, 24.dp); Screen.ROOM -> Icon("disk", l.fg, 24.dp); Screen.CHECK -> Icon("check", l.fg, 24.dp); Screen.LISTS -> Icon("list", l.fg, 24.dp)
             else -> {}
         }
@@ -277,7 +277,7 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag
 @Composable private fun Middle(app: App, tight: Boolean, m: Modifier) {
     val l = LocalLook.current; val s = app.screen
     val left = app.covers.left.takeIf { s != Screen.COVER } ?: 0; val down = app.cloud.queue
-    val pages = if (s == Screen.COVER && app.pages() > 1) "${app.page + 1} de ${app.pages()}" else if (s == Screen.TOPICS && app.topicPages() > 1) "${app.page + 1} de ${app.topicPages()}" else ""
+    val pages = if (s == Screen.COVER && app.pages() > 1) "${app.page + 1} de ${app.pages()}" else if (s == Screen.TOPICS && app.topicPages() > 1) "${app.page + 1} de ${app.topicPages()}" else if (s == Screen.KITS && app.kitPages() > 1) "${app.page + 1} de ${app.kitPages()}" else ""
     Row(m, Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
         if (down.isNotEmpty()) {
             Canvas(Modifier.size(24.dp)) { val r = 9.dp.toPx(); val o = Offset(center.x - r, center.y - r); drawCircle(l.line, r, style = Stroke(3.5.dp.toPx())); drawArc(Color(0xFF4CC26B), -90f, 360 * app.cloud.progress, false, o, Size(2 * r, 2 * r), style = Stroke(3.5.dp.toPx())) }

@@ -138,6 +138,7 @@ internal fun Modifier.plate(l: Look, r: Dp = 12.dp) = if (!l.rich) background(l.
         Screen.PASS -> Secret(app)
         Screen.TOPICS -> Topics(app)
         Screen.TOPIC -> TopicConsole(app)
+        Screen.KITS -> Kits(app)
         Screen.EMU -> Emulator(app)
         Screen.OPTIONS -> app.board?.let { b -> Column { BoardTabs(b, Modifier.padding(bottom = 5.dp)); BoardPage(b, Modifier.weight(1f)) } }
         Screen.UPDATE -> Update(app)
@@ -168,6 +169,7 @@ internal fun titleOf(app: App, s: Screen, wide: Boolean) = when (s) {
     Screen.ROOM -> when (app.room.page) { "games" -> "Juegos descargados"; "cores" -> "Emuladores"; else -> "Espacio ocupado" }
     Screen.CLOUD, Screen.PASS -> "Telegram"
     Screen.TOPICS, Screen.TOPIC -> "Temas y consolas"
+    Screen.KITS -> "BIOS de tu grupo"
     Screen.UPDATE -> "Actualizar"
     Screen.SEARCH -> if (app.label != null) (if (app.label == "") "Lista nueva" else "Cambiar el nombre") else if (app.naming) "Buscar carátula" else "Buscar"
     Screen.COVER -> if (wide) "Carátula de " + app.game?.title.orEmpty() else "Carátula"
@@ -237,7 +239,8 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         app.screen == Screen.QUICK || app.screen == Screen.APP || app.screen == Screen.EMUS || app.screen == Screen.SEARCH || app.screen == Screen.CREDITS || app.screen == Screen.UPDATE || app.screen == Screen.COPY || app.screen == Screen.LOADS || app.screen == Screen.ROOM || app.screen == Screen.CHECK -> "Inmedroid"
         app.screen == Screen.COVER && app.pages() > 1 -> "página ${app.page + 1} de ${app.pages()}"
         app.screen == Screen.TOPICS && app.topicPages() > 1 -> "página ${app.page + 1} de ${app.topicPages()}"
-        app.screen == Screen.CLOUD || app.screen == Screen.PASS || app.screen == Screen.TOPICS || app.screen == Screen.TOPIC -> "Inmedroid"
+        app.screen == Screen.KITS && app.kitPages() > 1 -> "página ${app.page + 1} de ${app.kitPages()}"
+        app.screen == Screen.CLOUD || app.screen == Screen.KITS || app.screen == Screen.PASS || app.screen == Screen.TOPICS || app.screen == Screen.TOPIC -> "Inmedroid"
         else -> app.screen.tab ?: app.console.name
     }
     val left = app.covers.left.takeIf { app.screen != Screen.COVER } ?: 0
@@ -264,7 +267,8 @@ internal fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         Screen.OPTIONS -> listOfNotNull(("X" to "DE FÁBRICA").takeIf { app.board?.pick == -1 }, "A" to "ELEGIR", "B" to "VOLVER")
         Screen.SEARCH -> listOf("A" to "ELEGIR", "B" to "BORRAR")
         Screen.WELCOME -> listOf("A" to "ACEPTAR")
-        Screen.TOPICS -> listOfNotNull(("L R" to "MÁS").takeIf { app.topicPages() > 1 }, "A" to "CAMBIAR", "B" to "VOLVER")
+        Screen.TOPICS -> listOfNotNull(("L R" to "MÁS").takeIf { app.topicPages() > 1 }, "A" to if (app.cloud.topics.any { "tp:${it.id}" == app.sel && app.cloud.holdsBios(it) }) "VER" else "CAMBIAR", "B" to "VOLVER")
+        Screen.KITS -> listOfNotNull(("L R" to "MÁS").takeIf { app.kitPages() > 1 }, "B" to "VOLVER")
         Screen.PASS -> listOf("L R" to "TECLAS", "A" to "ESCRIBIR", "B" to "BORRAR")
         Screen.VERSIONS -> app.versionOf(app.sel).let { v -> val busy = v?.games?.any { it.uri in app.cloud.queue } == true
             listOfNotNull(("X" to "QUITAR").takeIf { v?.games?.any { app.cloud.canDrop(it.uri) } == true }, "A" to if (busy) "CANCELAR" else if (v?.here == true) "JUGAR" else "DESCARGAR", "B" to "VOLVER") }

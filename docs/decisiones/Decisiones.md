@@ -83,6 +83,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D39 Se busca por palabras]]
 - [[D43 Quitar un juego y nada más]]
 - [[D50 Pausar sin perder lo bajado]]
+- [[D72 Las BIOS en su propio tema]]
 
 ## Rendimiento
 - [[D26 La biblioteca repartida de antemano]]

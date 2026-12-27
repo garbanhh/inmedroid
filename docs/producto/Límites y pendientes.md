@@ -51,6 +51,9 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - Las de Atari Lynx, Atari 5200, NAOMI y Atomiswave son opcionales y se reconocen, pero no se ha abierto ningún juego con ellas puestas.
 - Las de Saturn, Mega-CD, PC Engine CD, Neo Geo CD, Intellivision, Odyssey 2, MSX, Amiga y Sharp X68000 se han probado con archivos de verdad y jugando.
 - La de Master System se pone para las tres zonas si su nombre no dice de cuál es.
+- **En el tema «BIOS»,** las de Famicom, Master System, Game Gear, Dreamcast, Atari Lynx y Atari 5200 tienen que llamarse como siempre: por dentro no dicen de cuál son. Con otro nombre se instalan a mano. → [[D72 Las BIOS en su propio tema]]
+- Si el grupo no tiene temas, no hay dónde dejarlas: se instalan a mano.
+- La de PlayStation 2 se ha visto llegar desde el tema y quedar en su sitio, entera. Falta abrir un juego con ella en la consola real.
 
 ## Lo que no ve «Comprobar mi consola»
 - Un juego dañado por el medio: solo mira el principio y el final. Que no salga en la lista no quiere decir que el juego funcione. → [[D52 Comprobar sin tocar nada]]

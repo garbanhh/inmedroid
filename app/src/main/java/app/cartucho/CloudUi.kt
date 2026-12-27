@@ -28,7 +28,7 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
 @Composable internal fun CloudScreen(app: App) {
     val t = app.cloud
     // Con el grupo ya elegido la conexión va y viene sola, y eso no cambia lo que se ve.
-    LaunchedEffect(if (t.group == null) t.link else null, t.groups, t.group, t.hasKey) { app.cloudMoved() }
+    LaunchedEffect(if (t.group == null || t.asking) t.link else null, t.groups, t.group, t.hasKey) { app.cloudMoved() }
     LaunchedEffect(t.topics.isEmpty()) { app.fixSelection() }
     val note = if (t.note.isEmpty()) "" else "\n\n" + t.note
     val g = t.group
@@ -37,7 +37,8 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
         !t.hasKey -> Message("Juegos de Telegram", "Inmedroid puede traer los juegos que guardas en un grupo de Telegram. Hace falta una clave, que es gratis:\n\n1. En el ordenador entra en my.telegram.org con tu número y abre «API development tools».\n2. Rellena el nombre con Inmedroid y elige Android.\n3. Copia api_id y api_hash en un archivo llamado telegram.txt, dentro de tu carpeta de juegos.$note") {
             Pill(app, "tg:key", "Ya está"); Pill(app, "back", "Volver", true)
         }
-        g != null -> Connected(app, g)
+        // Si la sesión se cerró desde el móvil, se vuelve a entrar sin perder el grupo ni su lista.
+        g != null && !t.asking -> Connected(app, g)
         t.link == Telegram.Link.QR -> Code(app, t.qr)
         t.link == Telegram.Link.PASSWORD -> Message("Falta tu contraseña", "Tu cuenta tiene la verificación en dos pasos. Escribe la contraseña que pusiste en Telegram: va directa a Telegram y no se guarda." + (if (t.hint.isEmpty()) "" else "\n\nTu pista: ${t.hint}") + note) {
             Pill(app, "tg:pass", "Escribirla"); Pill(app, "back", "Volver", true)
@@ -61,12 +62,13 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
             if (t.sifted >= 0) "Revisando el grupo entero: ${number(t.sifted)} archivos mirados. Puedes salir de aquí." else if (t.reading) "Leyendo la lista: ${number(t.seen)} archivos vistos. Puedes salir de aquí." else null,
             "${number(t.remotes.size)} ${if (t.remotes.size == 1) "juego" else "juegos"}, ${size(t.bytes)}.",
             // Si no se dice por qué, parece que faltan juegos.
-            if (t.topics.isEmpty() || t.reading) null else if (t.apart == 0) "$with temas con consola." else "Hay ${number(t.seen)} archivos. No salen ${number(t.apart)}, de ${t.topics.size - with} temas sin consola, ni los que se llaman igual que otro.",
+            if (t.topics.isEmpty() || t.reading) null else if (t.apart == 0) "$with temas con consola." else "Hay ${number(t.seen)} archivos. No salen ${number(t.apart)}, de ${t.topics.count { t.consoleOf(it) == null && !t.holdsBios(it) }} temas sin consola, ni los que se llaman igual que otro.",
             if (t.strange.isEmpty()) null else "En un formato que no se puede abrir: ${t.strange}.",
+            if (t.stocking > 0) "Trayendo tus BIOS: quedan ${t.stocking}." else null,
             t.note.ifEmpty { null },
         )
         T(lines.joinToString("\n"), Modifier.padding(top = 10.dp), 16.sp, lines = 10)
-        Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(4.dp)) { Pill(app, "tg:read", "Buscar nuevos"); if (t.topics.isNotEmpty()) Pill(app, "topics", "Temas y consolas", true) }
+        Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(4.dp)) { Pill(app, "tg:read", "Buscar nuevos"); if (t.topics.isNotEmpty()) Pill(app, "topics", "Temas", true); if (app.biosTopics) Pill(app, "kits", "BIOS", true) }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Pill(app, "tg:sift", "Quitar borrados", true); Pill(app, "tg:group", "Cambiar de grupo", true) }
         Row { Pill(app, "tg:out", "Desconectar", true) }
     }
@@ -84,7 +86,7 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
         }
         Column(Modifier.weight(1f)) {
             T("Conecta con tu móvil", size = 26.sp, w = FontWeight.Black, lines = 2)
-            T("1. Abre Telegram en el móvil.\n2. Entra en Ajustes → Dispositivos.\n3. Pulsa «Vincular un dispositivo» y apunta a este código.", Modifier.padding(top = 8.dp, bottom = 10.dp), 16.sp, lines = 9)
+            T("1. Abre Telegram en el móvil.\n2. Ajustes → Dispositivos.\n3. «Vincular un dispositivo» y apunta a este código.", Modifier.padding(top = 8.dp, bottom = 10.dp), 16.sp, lines = 9)
             Row { Pill(app, "back", "Volver", true) }
         }
     }
@@ -116,7 +118,22 @@ internal fun number(n: Int) = "%,d".format(java.util.Locale.forLanguageTag("es")
     Cells(app, shown.map { "tp:${it.id}" }, app.topicLines) { i ->
         val c = app.cloud.consoleOf(shown[i])
         if (c != null) ConsolePhoto(c.id, Modifier.size(26.dp), cut = 8)
-        Column(Modifier.weight(1f)) { T(shown[i].name, size = 14.sp, w = FontWeight.Bold, c = if (c == null) l.mut else l.fg); T(c?.name ?: "Sin consola", size = 12.sp, c = l.mut) }
+        Column(Modifier.weight(1f)) { T(shown[i].name, size = 14.sp, w = FontWeight.Bold, c = if (c == null && !app.cloud.holdsBios(shown[i])) l.mut else l.fg); T(c?.name ?: if (app.cloud.holdsBios(shown[i])) "Se ponen solas" else "Sin consola", size = 12.sp, c = l.mut) }
+    }
+}
+
+/** Las BIOS que hay en su tema del grupo, y en qué consola se ha puesto cada una. */
+@Composable internal fun Kits(app: App) = BoxWithConstraints {
+    val l = LocalLook.current; app.topicLines = (maxHeight / 44.dp).toInt().coerceIn(3, 8)
+    val shown = app.shownKits()
+    if (shown.isEmpty()) Message("Aún no hay ninguna", if (app.cloud.reading) "Estoy leyendo el tema. Espera un momento." else "Sube tus BIOS como archivo a ese tema de Telegram y pulsa «Buscar nuevos».") { Pill(app, "back", "Volver", true) }
+    else Cells(app, shown.map { "kit:${it.id}" }, app.topicLines) { i ->
+        val k = shown[i]; val c = k.of.mapNotNull { id -> CONSOLES.find { it.id == id } }
+        if (c.isNotEmpty()) ConsolePhoto(c[0].id, Modifier.size(26.dp), cut = 8)
+        Column(Modifier.weight(1f)) {
+            T(k.name.substringBeforeLast('.').let { b -> Marks.strip(b).takeIf { it != b } } ?: k.name, size = 14.sp, w = FontWeight.Bold, c = if (c.isEmpty()) l.mut else l.fg)
+            T(if (c.isEmpty()) "No la reconozco" else if (k.at.isEmpty()) "Ya hay otra puesta" else c.joinToString(" y ") { it.name }, size = 12.sp, c = l.mut)
+        }
     }
 }
 

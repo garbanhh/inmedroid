@@ -73,6 +73,8 @@ La app no busca ninguna fuera, pero si está entre los juegos de quien la usa, l
 
 Del grupo se traen con el primer juego que se descarga (`town`, en `Telegram.kt`), y solo si no hay ya una puesta.
 
+Desde la 0.32 hay otra manera, para todas a la vez: [[D72 Las BIOS en su propio tema]].
+
 ## Mega-CD tiene tres
 Cada juego pide la de su zona: Europa, América o Japón. Se pueden elegir las tres a la vez. Si un juego no se abre y falta alguna, el aviso dice cuál («la americana, «bios_CD_U.bin»») y deja ponerla ahí (`lackingZones`).
 

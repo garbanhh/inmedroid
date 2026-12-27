@@ -2,7 +2,7 @@ package app.cartucho
 
 enum class Screen(val tab: String?) {
     HOME("Inicio"), CONSOLES("Consolas"), FAVS("Favoritos"), APPS("Apps"), SETTINGS("Ajustes"),
-    SEARCH(null), EMUS(null), QUICK(null), APP(null), ASKHOME(null), LIBRARY(null), GAME(null), VERSIONS(null), COVER(null), CLOUD(null), PASS(null), TOPICS(null), TOPIC(null), EMU(null), OPTIONS(null), CREDITS(null), EMPTY(null), WELCOME(null), UPDATE(null), COPY(null), LOADS(null), ROOM(null), CHECK(null), LISTS(null);
+    SEARCH(null), EMUS(null), QUICK(null), APP(null), ASKHOME(null), LIBRARY(null), GAME(null), VERSIONS(null), COVER(null), CLOUD(null), PASS(null), TOPICS(null), TOPIC(null), KITS(null), EMU(null), OPTIONS(null), CREDITS(null), EMPTY(null), WELCOME(null), UPDATE(null), COPY(null), LOADS(null), ROOM(null), CHECK(null), LISTS(null);
     companion object { val tabs = entries.filter { it.tab != null } }
 }
 

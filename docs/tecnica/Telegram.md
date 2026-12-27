@@ -23,6 +23,8 @@ La sesión se abre cuando hace falta y se cierra a los 20 segundos de no usarla,
 
 «Desconectar» cierra la sesión en Telegram y borra lo que hay en la consola. Si Telegram no contesta en 20 segundos, se borra igual y la app lo dice: la sesión puede seguir abierta, y se cierra desde el móvil, en Ajustes → Dispositivos.
 
+Si la sesión se cierra desde el móvil, el grupo elegido y su lista se quedan. Al volver a la pantalla de Telegram sale el código (`lapsed`, en `Telegram.kt`), y al entrar se lee solo lo nuevo. Hasta la 0.31 había que elegir el grupo otra vez y releerlo entero.
+
 ## Leer la lista
 - Primero los temas; después, los archivos de cien en cien, del más nuevo al más viejo.
 - La primera vez se lee entera. Si se corta, sigue por donde iba.
@@ -39,6 +41,8 @@ Con un grupo enorme, además:
 - El tamaño total, y qué se ha descargado ya, se guardan calculados.
 
 Un tema cuyo nombre no se reconoce se puede asignar a mano en «Temas y consolas».
+
+El tema que se llama «BIOS» no lleva juegos: lo que hay en él se baja al acabar de leer y se pone en su consola. → [[D72 Las BIOS en su propio tema]]
 
 ## Qué se guarda
 En la zona privada de la app, fuera de las copias de seguridad de Android: ver [[Datos que guarda la app]].

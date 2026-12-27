@@ -49,5 +49,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.29 Ordenadores con teclado]] | 26-12-2026 | ZX Spectrum, ZX81, Amstrad CPC y Commodore 64, con teclado en pantalla |
 | [[v0.30 MSX, Amiga y Sharp X68000]] | 26-12-2026 | Tres ordenadores más, con ratón, y cada consola con su nombre entero al buscar |
 | [[v0.31 Todas van mejor]] | 27-12-2026 | Las consolas medidas una a una, menos trabajo de más y un «Optimizar» que busca el momento más lento |
+| [[v0.32 Las BIOS se ponen solas]] | 27-12-2026 | Un tema del grupo para las BIOS, y volver a entrar en Telegram sin perder la lista |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].

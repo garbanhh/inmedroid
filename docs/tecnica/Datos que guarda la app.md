@@ -28,6 +28,7 @@ Todo está en la zona privada de la app: ninguna otra puede leerlo. Al desinstal
 | Lista de archivos del grupo | `no_backup/telegram/lista.tsv` | No |
 | Los juegos que salen de esa lista, ya preparados, con el número que une sus versiones y el orden de cada una | `no_backup/telegram/preparada.tsv` | No |
 | Juegos bajados de la nube: cuál es cada uno, qué archivos se crearon y cómo se llamaba allí | `no_backup/telegram/bajados.tsv` | No |
+| Cada archivo del tema «BIOS»: de qué consolas es, dónde se puso y qué versión de la app lo miró | `no_backup/telegram/bios.tsv` | No |
 | La pieza de Telegram | `no_backup/telegram/tdlib-1.8.71.so` | No |
 | Versión nueva a medio instalar | `cache/cartucho-nueva.apk` y `.dm` | No |
 | Juego que se está abriendo | `cache/juego/` | No |

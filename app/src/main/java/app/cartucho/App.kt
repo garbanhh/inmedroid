@@ -587,9 +587,9 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
 
     private fun hearCloud() {
         val told: (String) -> Unit = { say(it, maxOf(4000L, it.length * 65L)) }
-        cloud.tell = told; cloud.changed = { if (loaded) remix() }; cloud.arrived = ::arrived
+        cloud.tell = told; cloud.changed = { if (loaded) remix() }; cloud.arrived = ::arrived; cloud.stocked = { checkInstalled(); board?.let(::showBios) }
         // Si Android rehace la pantalla, los avisos son para la nueva.
-        scope.coroutineContext[Job]?.invokeOnCompletion { if (cloud.tell === told) { cloud.tell = {}; cloud.changed = {}; cloud.arrived = { _, _ -> } } }
+        scope.coroutineContext[Job]?.invokeOnCompletion { if (cloud.tell === told) { cloud.tell = {}; cloud.changed = {}; cloud.arrived = { _, _ -> }; cloud.stocked = {} } }
     }
 
     /** Un juego ha cambiado de dirección: sigue siendo favorito y sigue en sus listas. */
@@ -757,7 +757,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
     private fun cloudRows(): List<List<String>> = when {
         folder == null -> listOf(listOf("folder", "back"))
         !cloud.hasKey -> listOf(listOf("tg:key", "back"))
-        cloud.group != null -> listOf(listOfNotNull("tg:read", "topics".takeIf { cloud.topics.isNotEmpty() }), listOf("tg:sift", "tg:group"), listOf("tg:out"))
+        cloud.link == Telegram.Link.QR -> listOf(listOf("back"))
+        cloud.group != null && cloud.link != Telegram.Link.PASSWORD -> listOf(listOfNotNull("tg:read", "topics".takeIf { cloud.topics.isNotEmpty() }, "kits".takeIf { biosTopics }), listOf("tg:sift", "tg:group"), listOf("tg:out"))
         cloud.link == Telegram.Link.PASSWORD -> listOf(listOf("tg:pass", "back"))
         cloud.link == Telegram.Link.LOST -> listOf(listOf("tg:retry", "back"))
         else -> cloud.groups.orEmpty().indices.map { listOf("tg:g$it") } + listOf(if (cloud.groups?.isEmpty() == true) listOf("tg:group", "back") else listOf("back"))
@@ -775,11 +776,20 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
         }
     }
 
+    /** De dónde se ha venido a ver las BIOS del grupo. */
+    private var kitsFrom = Screen.CLOUD
+    private fun openKits(from: Screen) { kitsFrom = from; page = 0; memory.remove(Screen.KITS); go(Screen.KITS) }
+
     /** El tema al que se le está eligiendo consola. */
     var topic by mutableStateOf<Topic?>(null); private set
     var topicLines = 6
-    private val sortedTopics by derivedStateOf { cloud.topics.sortedWith(compareBy({ cloud.consoleOf(it) == null }, { plain(it.name) })) }
+    private val sortedTopics by derivedStateOf { cloud.topics.sortedWith(compareBy({ cloud.consoleOf(it) == null && !cloud.holdsBios(it) }, { !cloud.holdsBios(it) }, { plain(it.name) })) }
+    val biosTopics by derivedStateOf { cloud.topics.any(cloud::holdsBios) }
+    /** Lo que hay en el tema de las BIOS: primero las que valen, por consolas. Un archivo repetido sale una vez. */
+    private val sortedKits by derivedStateOf { cloud.kits.distinctBy { it.name to it.size }.sortedWith(compareBy({ it.of.isEmpty() }, { k -> CONSOLES.indexOfFirst { it.id == k.of.firstOrNull() } }, { it.at.isEmpty() }, { it.name.lowercase() })) }
     fun topicPages() = (cloud.topics.size + emuColumns * topicLines - 1) / (emuColumns * topicLines)
+    fun kitPages() = (sortedKits.size + emuColumns * topicLines - 1) / (emuColumns * topicLines)
+    fun shownKits() = sortedKits.drop(page * emuColumns * topicLines).take(emuColumns * topicLines)
     fun shownTopics() = sortedTopics.drop(page * emuColumns * topicLines).take(emuColumns * topicLines)
 
     /** La contraseña de Telegram mientras se escribe. No se guarda en ningún sitio. */
@@ -877,6 +887,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
             Screen.CLOUD -> cloudRows()
             Screen.PASS -> secretKeys.map { r -> r.map { "p:$it" } } + listOf(listOf("p:case", "p: ", "p:del", "p:ok"))
             Screen.TOPICS -> shownTopics().map { "tp:${it.id}" }.chunked(emuColumns).ifEmpty { listOf(listOf("back")) }
+            Screen.KITS -> shownKits().map { "kit:${it.id}" }.chunked(emuColumns).ifEmpty { listOf(listOf("back")) }
             Screen.TOPIC -> (CONSOLES.indices.map { "tc:$it" } + "tc:none").chunked(3)
             // Con el botón de la BIOS no cabe el de volver, que para eso está la B.
             Screen.EMU -> { val on = console.id in installed; val bios = on && console.id in BIOS
@@ -1150,7 +1161,8 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
             id.startsWith("rm:") -> room.activate(id.drop(3))
             id.startsWith("ck:") -> checkup.activate(id.drop(3))
             id.startsWith("ls:") -> listAction(id.drop(3))
-            id.startsWith("tp:") -> { topic = cloud.topics.find { "tp:${it.id}" == id }; memory.remove(Screen.TOPIC); go(Screen.TOPIC); select(topic?.let(cloud::consoleOf)?.let { "tc:${CONSOLES.indexOf(it)}" } ?: "tc:none") }
+            id.startsWith("kit:") -> {}
+            id.startsWith("tp:") -> if (cloud.topics.find { "tp:${it.id}" == id }?.let(cloud::holdsBios) == true) openKits(Screen.TOPICS) else { topic = cloud.topics.find { "tp:${it.id}" == id }; memory.remove(Screen.TOPIC); go(Screen.TOPIC); select(topic?.let(cloud::consoleOf)?.let { "tc:${CONSOLES.indexOf(it)}" } ?: "tc:none") }
             id.startsWith("tc:") -> { val t = topic; if (t != null) cloud.assign(t, id.drop(3).toIntOrNull()?.let(CONSOLES::get)); go(Screen.TOPICS) }
             id.startsWith("g:") -> gameOf(id)?.let(::openGame)
             id.startsWith("v:") -> versionOf(id)?.let(::choose)
@@ -1183,6 +1195,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
                 "check" -> { memory.remove(Screen.CHECK); go(Screen.CHECK) }
                 "cloud" -> { careFrom = careOr(); openCloud() }
                 "topics" -> { page = 0; memory.remove(Screen.TOPICS); go(Screen.TOPICS) }
+                "kits" -> openKits(Screen.CLOUD)
                 "drop" -> drop()
                 "update" -> if (release != null) renew.open() else { say("Buscando versiones nuevas…"); scope.launch { renew.look(true); if (release != null && screen == Screen.SETTINGS) renew.open() } }
                 "doupdate" -> renew.update()
@@ -1241,6 +1254,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
             Screen.ROOM -> if (!room.back()) go(careFrom)
             Screen.PASS -> if (secret.isNotEmpty()) secret = secret.dropLast(1) else go(Screen.CLOUD)
             Screen.TOPICS -> openCloud()
+            Screen.KITS -> if (kitsFrom == Screen.CLOUD) { openCloud(); select("kits") } else { page = 0; memory.remove(Screen.TOPICS); go(Screen.TOPICS) }
             Screen.TOPIC -> go(Screen.TOPICS)
             Screen.QUICK -> closeQuick()
             Screen.UPDATE -> go(renew.from)
@@ -1256,6 +1270,7 @@ class App(private val ctx: Context, private val scope: CoroutineScope, internal 
     private fun side(d: Int) {
         if (screen == Screen.COVER) { if (pages() > 1) { page = (page + d + pages()) % pages(); select("x:0") } }
         else if (screen == Screen.TOPICS) { if (topicPages() > 1) { page = (page + d + topicPages()) % topicPages(); fixSelection() } }
+        else if (screen == Screen.KITS) { if (kitPages() > 1) { page = (page + d + kitPages()) % kitPages(); fixSelection() } }
         else if (screen == Screen.PASS) nextCase(d)
         else if (screen == Screen.LIBRARY) {
             val with = BRANDS.flatMap { it.consoles }.filter { ready(CONSOLES[it]) }; if (with.size < 2) return

@@ -34,6 +34,7 @@ Dentro de un juego los botones son del juego: ver [[Partida]]. En los ordenadore
 - **Favoritos.** Arriba se elige qué se ve: todos, una de las listas propias o una consola.
 - **Apps.** Las de Android, por nombre o por uso. Con Y se ocultan.
 - **Ajustes.** Secciones a la izquierda y sus opciones a la derecha: Consola, Juegos, Nube, Carátulas, Aspecto, Apps, Mantenimiento e Información.
+- **BIOS de tu grupo.** En Ajustes → Nube → Telegram → BIOS, si el grupo tiene ese tema. En qué consola está puesta cada una. L1 y R1 pasan de página. → [[D72 Las BIOS en su propio tema]]
 - **Descargas.** En Ajustes → Nube. Lo que se está bajando, cuánto falta, lo que espera y lo que falló con su causa. A pausa, sigue o adelanta; X quita. → [[D50 Pausar sin perder lo bajado]]
 - **Mantenimiento**, en Ajustes, con tres pantallas:
   - **Comprobar mi consola.** Lo repasa todo y dice qué falla y cómo se arregla. Lo más grave sale primero, ya marcado. → [[D52 Comprobar sin tocar nada]]

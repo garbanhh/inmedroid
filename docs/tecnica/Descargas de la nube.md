@@ -40,6 +40,7 @@ Se abren al llegar y **solo se queda el juego**. → [[D18 Descomprimir al desca
 - En Arcade, la BIOS de la placa y el juego original, si están en el grupo.
 - **En Satellaview, la BIOS del aparato,** con el primer juego que la necesita y si está entre los de Super Nintendo del grupo. Se elige la mejor de las que haya. Si no puede ser, el juego se queda igual y al abrirlo se pide. → [[D47 Satellaview con su BIOS y un solo nombre]]
 - **En ColecoVision y Channel F, su BIOS,** igual: con el primer juego y si está en su tema. → [[D36 Instalar la BIOS con un botón]]
+- Las que estén en el tema «BIOS» no esperan a ningún juego: [[D72 Las BIOS en su propio tema]].
 - **En NAOMI, el disco,** si el juego iba en uno. El `.zip` solo trae su llave: si el disco no está en el grupo, se dice cuál falta y no se baja nada.
 
 ## Cuando no sirve

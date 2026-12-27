@@ -5,6 +5,17 @@ import java.io.InputStream
 /** Un archivo del grupo de Telegram. [topic] es 0 cuando el grupo no está dividido en temas. */
 class Post(val topic: Int, val id: Long, val size: Long, val name: String)
 class Topic(val id: Int, val name: String)
+
+/** Un archivo del tema de las BIOS y lo que se hizo con él: de qué consolas es y dónde se puso. [by]: la versión de la app que lo miró. */
+class Kit(val id: Long, val size: Long, val name: String, val of: List<String>, val at: List<String>, val by: Int) {
+    fun line() = listOf(id, size, by, of.joinToString(","), at.joinToString("|"), name).joinToString("\t")
+    companion object {
+        fun of(x: String): Kit? { val p = x.split('\t', limit = 6); if (p.size < 6) return null; return Kit(p[0].toLongOrNull() ?: return null, p[1].toLongOrNull() ?: return null, p[5], p[3].split(',').filter(String::isNotEmpty), p[4].split('|').filter(String::isNotEmpty), p[2].toIntOrNull() ?: 0) }
+    }
+}
+private val BIOS_TOPIC = Regex("\\bbios\\b", RegexOption.IGNORE_CASE)
+/** Un tema que se llama «BIOS», y no el de una consola que lleve esa palabra. */
+internal fun biosTopic(name: String) = BIOS_TOPIC.containsMatchIn(name) && Classifier.topic(name) == null
 class Group(val id: Long, val name: String, val forum: Boolean)
 /** Un juego que está en el grupo. Si iba partido en trozos, [posts] los lleva por orden. */
 class Remote(val game: Game, val size: Long, val posts: List<Post>)
