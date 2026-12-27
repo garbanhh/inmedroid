@@ -20,6 +20,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Un tema del grupo para las BIOS, y la app las coloca sola. Es la [[v0.32 Las BIOS se ponen solas]]. → [[D72 Las BIOS en su propio tema]]
 - Al probarlo con un grupo de verdad, la de Neo Geo CD ocupó el sitio de la de Neo Geo. Con archivos inventados no había salido.
 - Con la sesión cerrada desde el móvil no se podía volver a entrar sin releer el grupo entero. → [[Telegram]]
+- Publicada la 0.32 y comprobada la actualización desde la 0.31.
 
 ## 26 de diciembre de 2026
 - Empiezan los ordenadores, que son casi todo lo que falta. Primero los cuatro que no piden BIOS, con un teclado que se maneja con los botones: [[v0.29 Ordenadores con teclado]]. → [[D63 Los ordenadores en su propia marca]], [[D64 Un teclado debajo del juego]]
