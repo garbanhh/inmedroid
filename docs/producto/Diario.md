@@ -16,6 +16,7 @@ Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlaza
 - Al repetir «Optimizar» en Doom 64 salió algo raro: iba a su velocidad y se veía una imagen de cada tres. Las vueltas de más, que eran para ayudar, estorbaban. Ahora se elige probando. → [[D69 Solo se dibuja lo que se va a ver]]
 - Intellivision iba a un tercio de su velocidad y sin sonido desde la 0.28. Salió al pasar midiendo por las consolas. → [[Problemas y soluciones]]
 - «Optimizar» repite el momento más lento del juego. → [[D70 Optimizar en el momento más lento]]
+- Publicada la 0.31 y comprobada la actualización desde la 0.30.
 
 ## 26 de diciembre de 2026
 - Empiezan los ordenadores, que son casi todo lo que falta. Primero los cuatro que no piden BIOS, con un teclado que se maneja con los botones: [[v0.29 Ordenadores con teclado]]. → [[D63 Los ordenadores en su propia marca]], [[D64 Un teclado debajo del juego]]
