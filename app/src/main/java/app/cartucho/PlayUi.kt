@@ -101,7 +101,7 @@ internal fun inGame(c: Console, sharp: Boolean = false) = if (sharp) Look(Color.
                     (if (one) "Disquetera 1" else "Disquetera 2") to (if (x == (if (one) p.first else p.inserted)) "" else "Poner: ") + (p.pieces.getOrNull(x) ?: "Disco ${x + 1}") } else p.pieces.getOrNull(p.disc).let { x -> if (x == null) "Disco" to (if (p.disc == p.inserted) "${p.disc + 1} de ${p.discs}" else "Poner el ${p.disc + 1}") else (if (p.disc == p.inserted) "Puesto" else "Poner") to x }
                 "keys" -> "Teclado" to "Con SELECT"
                 "speed" -> "Velocidad" to if (p.speed == 1) "Normal" else "× ${p.speed}"
-                "tune" -> "Optimizar" to if (p.optimized) "Hecho" else if (p.slow) "Va lento" else ""
+                "tune" -> "Optimizar" to if (p.slow || p.optimized && p.due) "Va lento" else if (p.optimized) "Hecho" else ""
                 "emu" -> "Emulador" to p.core.name
                 "panel" -> "Panel de datos" to if (p.panel?.on == true) "Puesto" else "Quitado"
                 "reset" -> "Empezar de nuevo" to ""
@@ -146,11 +146,14 @@ private fun date(at: Long) = SimpleDateFormat("d MMM, HH:mm", Locale.forLanguage
     val l = LocalLook.current
     Column(Modifier.fillMaxSize().background(l.bg).padding(28.dp, 16.dp)) {
         Column(Modifier.weight(1f).widthIn(max = 620.dp), Arrangement.Center) {
-            T(when (t) { Tune.Ask -> "Optimizar"; is Tune.Run -> "Optimizando…"; is Tune.Done -> t.report.title; Tune.Leave -> "Volviendo al juego…" }, size = 27.sp, w = FontWeight.Black)
+            T(when (t) { is Tune.Ask -> "Optimizar"; is Tune.Run -> "Optimizando…"; is Tune.Done -> t.report.title; Tune.Leave -> "Volviendo al juego…" }, size = 27.sp, w = FontWeight.Black)
             T(title, Modifier.padding(top = 1.dp, bottom = 9.dp), 14.sp, FontWeight.Bold, l.accent)
             when (t) {
                 Tune.Leave -> {}
-                Tune.Ask -> {
+                is Tune.Ask -> if (t.at > 0) {
+                    T("Repite con distintos ajustes el momento en el que este juego ha ido más lento, y deja los que mejor se ven sin que se note.", size = 16.sp, lines = 4)
+                    T("Ese momento es del ${date(t.at)}. También puedes probar en el punto en el que estás. Tarda un par de minutos, tu partida no se toca y solo cambia este juego.", Modifier.padding(top = 9.dp), 14.sp, c = l.mut, lines = 4)
+                } else {
                     T("Repite esta misma escena con distintos ajustes y deja los que mejor se ven sin que el juego vaya lento en tu consola.", size = 16.sp, lines = 4)
                     T("Hazlo en mitad de la partida, donde más le cueste: en un menú no sirve. Tarda un par de minutos y solo cambia este juego.", Modifier.padding(top = 9.dp), 14.sp, c = l.mut, lines = 4)
                 }

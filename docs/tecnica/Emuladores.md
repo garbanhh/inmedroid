@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Cómo se descargan, dónde quedan y qué ajustes se les pone"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Emuladores
 
@@ -28,7 +28,6 @@ Estos los pone la app siempre, y no salen en el menú. Cada uno costó encontrar
 |---|---|---|
 | Flycast | `reicast_vblank_pacing` | Los juegos de 30 imágenes van al doble y el sonido llega a golpes |
 | Flycast | `reicast_per_content_vmus` | El juego dice que no hay tarjeta de memoria |
-| melonDS DS | `melonds_jit_fast_memory` apagado | Pantalla negra en Android |
 | ARMSX2 y Azahar | OpenGL en vez de Vulkan | LibretroDroid solo pinta con OpenGL |
 | Virtual Boy | `vb_right_analog_to_digital` | El joystick derecho no hace de segunda cruceta |
 | Beetle PCE (PC Engine) | El mando se le enchufa al empezar (`plug`) | Abre el juego y no hace caso a ningún botón |

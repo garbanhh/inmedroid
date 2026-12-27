@@ -12,6 +12,7 @@ Una pantalla de inicio para consolas portátiles con Android que hace fácil jug
 - Los ordenadores antiguos llevan su teclado en pantalla, que se maneja con los botones y no tapa el juego.
 - Guarda una copia de tus partidas, ajustes y favoritos en la tarjeta, para recuperarlos o llevarlos a otra consola.
 - Repasa la consola y dice qué falla: juegos dañados, a medias o repetidos, emuladores dañados o que faltan, BIOS y poco espacio.
+- Si un juego va lento, un botón busca los ajustes que mejor le van, midiendo el momento en que más le cuesta a tu consola.
 - Dice cuánto has jugado a cada juego.
 - Letra grande, mucho contraste y sin animaciones, para quien lo necesite.
 - Haces tus propias listas de juegos, y puedes ver solo los que están en español.

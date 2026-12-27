@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice, decision]
 resumen: "Todas las decisiones importantes, con enlace a su porqué"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Decisiones
 
@@ -48,6 +48,7 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D60 La memoria de Saturn siempre con sitio]]
 - [[D66 MSX con una BIOS libre]]
 - [[D68 El joystick derecho hace de ratón]]
+- [[D71 Cincuenta consolas y ninguna más]]
 
 ## Juegos y carátulas
 - [[D10 Carátulas del archivo de Libretro]]
@@ -90,6 +91,8 @@ Cada una cuenta qué se eligió, por qué, qué se descartó y qué obliga a hac
 - [[D32 La lista de la nube se guarda preparada]]
 - [[D41 Optimizar midiendo en la propia consola]]
 - [[D48 Un panel para todas las consolas]]
+- [[D69 Solo se dibuja lo que se va a ver]]
+- [[D70 Optimizar en el momento más lento]]
 
 ## Trabajo
 - [[D24 Documentar en docs con enlaces]]

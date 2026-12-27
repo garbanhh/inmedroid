@@ -26,6 +26,8 @@ class TunerTest {
                 if (n == "frameskip" || n.contains("frame_skipping")) { val s = x.toIntOrNull() ?: 1; g /= 1 + s; p *= .9f }
                 if (n.contains("anisotropic") || n.contains("effects") && !n.contains("buffer") || n.contains("blending") || n.contains("alpha")) g *= .9f
                 if (n.contains("dsp") || n.contains("spu")) p *= .92f
+                if (n == "jit_fast_memory") p *= .85f
+                if (n == "usefastblitter") p *= .55f
                 if (r.threads.any { k in it }) p *= threads
             }
             return 1 / maxOf(p, g) * (1 + (dice.nextFloat() - .5f) * noise)
@@ -58,7 +60,7 @@ class TunerTest {
         }
         assertEquals("", bad.joinToString("\n"))
         // Las consolas en las que un juego puede ir lento tienen algo que probar.
-        for (id in listOf("psp", "dc", "n64", "gc", "ps2", "ps1", "arcade", "naomi", "s32x", "sat", "3do")) assertTrue(id, recipeOf(CORES.getValue(id).lib).steps.isNotEmpty())
+        for (id in listOf("psp", "dc", "n64", "gc", "ps2", "ps1", "arcade", "naomi", "s32x", "sat", "3do", "jag", "nds")) assertTrue(id, recipeOf(CORES.getValue(id).lib).steps.isNotEmpty())
     }
 
     @Test fun siSobraSubeLaDefinicion() {
@@ -95,6 +97,11 @@ class TunerTest {
         Machine("armsx2", 1.15f, .3f, ugly = { it["armsx2_hw_download_mode"] != null }).run { val e = solve(); assertFalse(ugly(e.values!!)); assertTrue(speed(e.values) >= 1) }
         // Se cierra solo a velocidad normal: tampoco se queda.
         Machine("armsx2", 1.3f, .4f).run { val e = solve(); assertFalse(e.values!!.isEmpty()) }
+        // La memoria rápida de la DS ayuda en unas consolas, y en otras deja la pantalla en negro o cierra el juego: solo se queda si va bien.
+        Machine("melondsds", 1.1f, .1f).run { assertEquals(mapOf(key("jit_fast_memory") to "enabled"), solve().values) }
+        Machine("melondsds", 1.1f, .1f, ugly = { it.isNotEmpty() }).run { assertEquals(emptyMap<String, String>(), solve().values) }
+        Machine("melondsds", 1.1f, .1f, crash = { it.isNotEmpty() }).run { assertEquals(emptyMap<String, String>(), solve().values) }
+        Machine("melondsds", .5f, .1f).run { assertEquals(emptyMap<String, String>(), solve().values) }
         // Se cierra siempre: no se deja nada puesto.
         Machine("dolphin", .5f, .5f, crash = { true }).run { assertNull(solve().values) }
     }
@@ -184,6 +191,8 @@ class TunerTest {
         Watch().run { var at = 0; repeat(20) { if (add(second(48)) && at == 0) at = it + 1 }; assertEquals(15, at) }
         // El juego va a su ritmo, pero sin enseñar la mitad de lo que dibuja: también se nota.
         Watch().run { var slow = false; repeat(20) { slow = add(second(60, 60, 30)) }; assertTrue(slow) }
+        // Solo avisa cuando va lento en ese momento, para poder guardarlo, y dice cuánto.
+        Watch().run { assertEquals(1f, level, 0f); repeat(20) { add(second(48)) }; assertFalse(add(second(60))); assertTrue(add(second(45))); assertEquals(.8f, level, .01f) }
         // En una escena casi quieta, un par de imágenes que falten no son la mitad del juego; perder la mitad de 30, sí.
         assertTrue(second(60, 10, 4).seen > .9f); assertEquals(.75f, second(60, 30, 15).seen, .01f)
         // Uno que dibuja 30 por segundo y las enseña todas va bien, aunque se salten vueltas repetidas.
@@ -192,11 +201,31 @@ class TunerTest {
         Watch().run { repeat(20) { assertFalse(add(second(30, sound = 44_100))) } }
         assertEquals(1f, second(60, 0).seen, 0f)
     }
+    @Test fun elMomentoMásLento() {
+        val d = java.nio.file.Files.createTempDirectory("lentos").toFile()
+        val a = Peak(d, "psp/uno.iso ppsspp", 0); val b = Peak(d, "psp/dos.iso ppsspp", 0); assertNull(a.file); assertEquals(1f, a.level); assertFalse(a.due)
+        a.keep(ByteArray(10) { 1 }, .8f); b.keep(ByteArray(10) { 2 }, .5f); assertEquals(.8f, a.level); assertEquals(1, readState(a.file!!)[0].toInt()); assertEquals(.5f, b.level)
+        // Uno peor ocupa el sitio del anterior, y al optimizar se queda la escena con lo que va ahora.
+        a.keep(ByteArray(10) { 3 }, .6f); assertEquals(3, readState(a.file!!)[0].toInt()); assertEquals(2, d.listFiles()!!.size)
+        assertTrue(a.due); val at = a.file!!.lastModified(); a.now(1f); assertEquals(1f, a.level); assertFalse(a.due); a.now(1f); assertFalse(a.due); assertEquals(3, readState(a.file!!)[0].toInt()); assertEquals(at, a.file!!.lastModified())
+        // Después de optimizar, un trozo más pesado queda pendiente, aunque se cierre el juego. Si ya se sabe que no hay más que hacer, no.
+        a.keep(ByteArray(10) { 4 }, .5f); assertTrue(a.due); assertEquals(.5f, a.level); a.keep(ByteArray(10) { 5 }, .4f, true); assertFalse(a.due); assertEquals(.4f, a.level); assertEquals(2, d.listFiles()!!.size)
+        // El de otro emulador o el de otro disco no valen.
+        assertNull(Peak(d, "psp/uno.iso otro", 0).file); assertNull(Peak(d, "psp/uno.iso ppsspp", 1).file)
+        a.drop(); assertNull(a.file); assertNotNull(b.file)
+        // No crecen sin fin: con las grandes se quedan las últimas.
+        val big = File(d, "vieja.lento").also { java.io.RandomAccessFile(it, "rw").use { r -> r.setLength(Peak.ROOM) }; it.setLastModified(1000) }; a.keep(ByteArray(10), .7f); assertFalse(big.exists()); assertNotNull(a.file); assertNotNull(b.file)
+        d.deleteRecursively()
+    }
     @Test fun cuaderno() {
         val f = File.createTempFile("pruebas", ".txt"); f.delete()
         Notebook(f).run { assertEquals("", game); start("psp/Un juego = raro.iso", "ppsspp", mapOf("a" to "per-strip (fast, least accurate)")); picture(IntArray(CELLS) { it }); keep(Trial(mapOf("b" to "1"), false, 1.25f, 1.1f)); trying(Try(mapOf("c" to "2"), true)) }
         Notebook(f).run { assertEquals("psp/Un juego = raro.iso", game); assertEquals("ppsspp", lib); assertEquals("per-strip (fast, least accurate)", before["a"]); assertEquals(CELLS, good!!.size); assertEquals(1.25f, trials[0].speed); assertTrue(now!!.real); assertTrue(closed()) }
-        Notebook(f).run { assertEquals(How.CLOSED, trials[1].how); assertTrue(trials[1].real); assertFalse(closed()); end() }
+        Notebook(f).run { assertEquals(How.CLOSED, trials[1].how); assertTrue(trials[1].real); assertFalse(closed()); assertFalse(peak); end() }
+        // Con el momento más lento: lo recuerda al abrirse otra vez y, si no se puede usar, empieza de cero donde estaba la partida.
+        Notebook(f).run { start("psp/x.iso", "ppsspp", emptyMap(), true); keep(Trial(emptyMap(), false, 1f)); trying(Try(emptyMap(), true)) }
+        Notebook(f).run { assertTrue(peak); assertEquals(1, trials.size); here() }
+        Notebook(f).run { assertFalse(peak); assertTrue(trials.isEmpty()); assertNull(now); assertEquals("psp/x.iso", game); end() }
         assertFalse(f.exists())
     }
 }

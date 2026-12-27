@@ -3,13 +3,13 @@ tipo: producto
 tags: [producto]
 resumen: "Lo que falta, lo que no se ha podido probar y lo que se decidió no hacer"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Límites y pendientes
 
 ## Lo siguiente
-- **Un texto cortado en Inicio.** Con «Sharp X68000», que es largo, no cabe entero cuándo se jugó: «Jugado hace 50…». Visto en el tema Clásico, a 640×480, después de publicar la 0.30.
-- **Atari ST,** si se quiere. Es el que más compensa de los tres ordenadores que quedan: [[Consolas por añadir]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
+- **Jugar en la consola real** con lo de la [[v0.31 Todas van mejor]] y decir qué juegos van lentos. Es lo que falta para seguir mejorando: más allá, desde el ordenador no se ve.
+- No se añaden más consolas: [[D71 Cincuenta consolas y ninguna más]]. La copia de seguridad, que estaba apuntada aquí, está desde la [[v0.24 Tus partidas a salvo]].
 
 ## Sin probar en una consola de verdad
 En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede con todo:
@@ -23,6 +23,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 | Botones de la [[v0.12 Botones, marcas y Nube]] | Confirmar en la consola real: PSP, Game Boy, DS, GameCube y Wii. Y repasar el resto |
 | Joystick derecho de la [[v0.13 Ligera y con joystick derecho]] | Confirmar en la consola real: la cámara en PSP, y que sigue bien en PlayStation, PlayStation 2, GameCube y Wii, 3DS, DS, Dreamcast y Arcade. Ver [[Mandos]] |
 | Ajustes de la [[v0.14 Ajustes de cada emulador]] | En PlayStation 2, 3DS, GameCube y Wii solo están comparados con la lista del emulador. En las demás falta ver en la consola real cuánto se nota cada uno, y la vibración |
+| Lo que gana la [[v0.31 Todas van mejor]] | Medido en la virtual. En la real tendría que notarse sobre todo en los juegos que van al límite: Nintendo 64, Dreamcast, PlayStation 2, GameCube y Wii |
 | [[Optimizar un juego]] | Sus medidas solo valen en la consola donde se hacen, y hasta ahora solo se ha hecho en la virtual. Falta ver en la real cuánto tarda y si acierta, sobre todo en PlayStation 2, GameCube y Wii, y 3DS, que en la virtual no se han podido probar |
 | Guardar y salir desde la [[v0.21 Nada se pierde sin avisar]] | En PlayStation 2, GameCube, Wii y 3DS, cuyas partidas son las más grandes. En las demás se ha visto en la virtual |
 | La velocidad de 32X, NAOMI y Atomiswave, de la [[v0.22 Diez consolas más]] | En la virtual van sobradas. En la real, los de NAOMI se juegan, pero falta saber a qué velocidad; el emulador de 32X no tiene su parte rápida para este procesador, y los juegos de NAOMI 2 piden más que los de Dreamcast |
@@ -64,7 +65,8 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - La vibración de PlayStation 2 no se ha puesto, porque no se pudo confirmar.
 
 ## Lo que no hace «Optimizar»
-- Mide la escena en la que se está. En un menú dirá que el juego va sobrado.
+- Mide un solo momento: el más lento que se haya visto o, si no hay ninguno, el que haya delante. Más adelante puede haber otro peor, y entonces avisa: [[D70 Optimizar en el momento más lento]].
+- En Amiga, X68000 y Uzebox no hay botón: ningún ajuste les da velocidad.
 - Ve si la imagen se estropea entera, no si falta una sombra. Para eso está «Dejarlo como estaba».
 - No cambia la velocidad del procesador: Android no deja hacerlo a una app.
 - En 3DS, si el juego se abre con Citra, solo mueve la definición.
@@ -87,6 +89,7 @@ En el ordenador se prueba con una consola virtual ([[Pruebas]]), que no puede co
 - **Atari Jaguar** tiene juegos que no van bien: es de su emulador.
 - **ColecoVision, Odyssey 2, Intellivision y Jaguar** usaban mandos con números. Están repartidos por los botones, pero no caben todos: en ColecoVision faltan el 9 y el 0, y en Odyssey 2 están en el teclado que sale con SELECT.
 - **Los plásticos de colores de Vectrex** no se ven. Se puede elegir el color de las líneas.
+- **Uzebox irá muy lento,** quizá demasiado para jugar. Su emulador es muy pesado y no tiene ningún ajuste que lo aligere. Ya en la virtual va justo: [[Rendimiento]].
 - **Uzebox no tiene carátulas.**
 
 ## Lo que no hacen los ordenadores

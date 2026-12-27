@@ -243,10 +243,10 @@ class PlayActivity : ComponentActivity() {
     private var using: Values = emptyMap()
     private fun values() = options.filter { it.key in recipe.keys }.associate { it.key to choices.value(it) }
 
-    val tuneItems get() = when (val t = tune) { Tune.Ask -> listOf("Empezar", "Volver"); is Tune.Done -> if (t.report.changes.isEmpty()) listOf("Seguir jugando") else listOf("Seguir jugando", "Dejarlo como estaba"); else -> emptyList() }
+    val tuneItems get() = when (val t = tune) { is Tune.Ask -> if (t.at > 0) listOf("Empezar", "Probar aquí", "Volver") else listOf("Empezar", "Volver"); is Tune.Done -> if (t.report.changes.isEmpty()) listOf("Seguir jugando") else listOf("Seguir jugando", "Dejarlo como estaba"); else -> emptyList() }
     fun tunePick(i: Int) { val t = tune; sel = i; when {
-        t == Tune.Ask && i == 0 -> optimize()
-        t == Tune.Ask -> { tune = null; sel = items.indexOf("tune") }
+        t is Tune.Ask && i < tuneItems.lastIndex -> optimize(i == 0 && t.at > 0)
+        t is Tune.Ask -> { tune = null; sel = items.indexOf("tune") }
         t is Tune.Done -> tuned(i == 0)
     } }
     private fun tuneKey(k: Key) { val n = tuneItems.size; when (k) {
@@ -257,10 +257,10 @@ class PlayActivity : ComponentActivity() {
         else -> {}
     } }
     /** Atrás: en la pregunta vuelve al menú, a mitad de las pruebas las deja y en el resultado se lo queda. */
-    fun tuneBack() { when (tune) { Tune.Ask -> tunePick(1); is Tune.Done -> tuned(true); Tune.Leave -> {}; else -> { book.end(); leave("repetir") } } }
+    fun tuneBack() { when (tune) { is Tune.Ask -> tunePick(tuneItems.lastIndex); is Tune.Done -> tuned(true); Tune.Leave -> {}; else -> { book.end(); leave("repetir") } } }
 
-    /** Empieza las pruebas en el punto en el que está el juego. La partida queda guardada antes de tocar nada. */
-    private fun optimize() {
+    /** Empieza las pruebas: con [hard], en el momento más lento que se ha visto; si no, en el punto en el que está el juego. La partida queda guardada antes de tocar nada. */
+    private fun optimize(hard: Boolean) {
         val s = state ?: return say("Aquí el juego no deja guardar, y hace falta para repetir la escena. Prueba un poco más adelante", 5000)
         if (getSystemService(android.os.PowerManager::class.java).isPowerSaveMode) return say("Quita antes el ahorro de batería: con él, la consola va más despacio", 5000)
         val late = news().any { it.reopen }; tune = Tune.Run("", 1); testing = true; mark("probando")
@@ -268,7 +268,7 @@ class PlayActivity : ComponentActivity() {
             // Si no se puede guardar, no se prueba nada: la partida es lo primero.
             withContext(Dispatchers.IO) { settleDisk(); runCatching { writeState(File("$base.auto"), s) }.exceptionOrNull() }?.let { e -> testing = false; tune = null; sel = items.indexOf("tune"); mark("jugando"); return@launch say(unsaved(e), 5000) }
             keepDisc("auto"); trying().delete()
-            book.start(id, core.lib, values().filter { (k, v) -> options.first { it.key == k }.def != v })
+            book.start(id, core.lib, values().filter { (k, v) -> options.first { it.key == k }.def != v }, hard)
             if (book.broken) { book.end(); testing = false; tune = null; sel = items.indexOf("tune"); mark("jugando"); return@launch say("No queda sitio en la consola para hacer las pruebas", 5000) }
             menu = false; if (late) return@launch leave("probar"); run(); test(s)
         }
@@ -284,11 +284,12 @@ class PlayActivity : ComponentActivity() {
     }
 
     /** Una prueba detrás de otra, hasta que no quede nada que probar. Si hace falta, cierra el juego y lo abre con los ajustes que tocan. */
-    private suspend fun test(scene: ByteArray) {
-        val v = game ?: return; v.audioEnabled = false; speed = 1; v.frameSpeed = 1; tuning.beat()
+    private suspend fun test(mine: ByteArray) {
+        val v = game ?: return; v.audioEnabled = false; speed = 1; v.frameSpeed = 1; Puente.fast(1); tuning.beat()
         lifecycleScope.launch { while (testing) { delay(1000); if (android.os.SystemClock.elapsedRealtime() - tuning.alive > Tuning.STUCK) android.os.Process.killProcess(android.os.Process.myPid()) } }
+        val scene = scene(v, mine)
         while (testing) {
-            val n = tuning.next(); if (n is End) return finished(n, scene)
+            val n = tuning.next(); if (n is End) return finished(n, mine, scene)
             n as Try; show(n); val want = tuning.search.full(n); val new = want.filter { (k, x) -> using[k] != x }.keys.map { k -> options.first { it.key == k } }
             if (new.any { it.reopen }) return leave("probar")
             book.trying(n); new.forEach { v.updateVariables(Variable(it.key, want.getValue(it.key))) }; using = want
@@ -297,16 +298,28 @@ class PlayActivity : ComponentActivity() {
         }
     }
 
+    /** Lo que se repite en cada prueba. Si el momento guardado ya no se puede abrir, el punto en el que estaba la partida, [mine]. */
+    private suspend fun scene(v: GLRetroView, mine: ByteArray): ByteArray {
+        if (!book.peak) return mine
+        // Con pruebas ya hechas la escena vale: si ahora no se abre, es por los ajustes que se están probando, y eso lo dice la propia prueba.
+        withContext(Dispatchers.IO) { runCatching { readState(peak.file!!) }.getOrNull() }?.let { s -> if (book.trials.isNotEmpty() || withContext(Dispatchers.Default) { Puente.still(true); tuning.back(v, s) }) return s }
+        peak.drop(); book.here(); return mine
+    }
+
     /** Se acabó: apunta los ajustes elegidos, solo para este juego, y deja la partida donde estaba. */
-    private suspend fun finished(e: End, scene: ByteArray) {
+    private suspend fun finished(e: End, mine: ByteArray, scene: ByteArray) {
         val v = game ?: return; val first = values(); val best = e.values?.let { tuning.setup.factory + it } ?: first; val old = tuning.setup.before
         val was = book.trials.filter { it.values == old && it.how == How.OK }.let { l -> l.find { it.real } ?: l.firstOrNull() }?.speed?.coerceAtMost(1f) ?: 0f
-        put(best, e.values != null); book.end(); withContext(Dispatchers.Default) { sram?.let { runCatching { v.unserializeSRAM(it) } }; tuning.back(v, scene) }
-        testing = false; before = first; mark("jugando"); sel = 0
+        put(best, e.values != null); val hard = book.peak; book.end(); withContext(Dispatchers.Default) { sram?.let { runCatching { v.unserializeSRAM(it) } }; tuning.back(v, mine) }
+        // La escena se queda con lo fluida que va ahora: la próxima vez se mide en la misma, y no se le devuelve a un trozo fácil lo que hizo falta quitar en uno difícil.
+        if (e.values == null) peak.drop() else if (hard) peak.now(e.speed) else if (was < minOf(Search.FULL, peak.level)) disk.execute { runCatching { peak.keep(scene, e.speed, true) } }
+        testing = false; before = first; score = was; slow = false; low = -1f; due = false; watch.clear(); mark("jugando"); sel = 0
         val wide = { x: Values -> recipe.sizes.find { it.first == x[recipe.size] }?.second ?: 0 }
         tune = Tune.Done(Report(was, if (e.values == null) was else e.speed, options.filter { it.key in recipe.keys && first[it.key] != best[it.key] }.map { it.name to it.label(best.getValue(it.key)) }, wide(best) > wide(first), e.spare, e.values == null))
     }
     private var before: Values = emptyMap()
+    /** Lo fluido que iba con [before]. */
+    private var score = 0f
 
     /** Apunta en este juego unos ajustes de la receta y le dice al emulador los que puede cambiar sin cerrarse. */
     private fun put(l: Values, done: Boolean = true) {
@@ -321,7 +334,7 @@ class PlayActivity : ComponentActivity() {
 
     /** Cierra el resultado y sigue jugando, con los ajustes nuevos o con los de antes. */
     private fun tuned(keep: Boolean) {
-        if (!keep) put(before); tune = null; check = frames + PROOF
+        if (!keep) { put(before); disk.execute { peak.now(score) } }; tune = null; check = frames + PROOF
         if (news().any { it.reopen }) { return leave(if (choices.alone) "repetir" else "repetir todos") }
         if (app("sound") != "no") game?.audioEnabled = true; Puente.still(false); if (!keep) say("Está como estaba")
     }
@@ -340,11 +353,29 @@ class PlayActivity : ComponentActivity() {
     private var pulse = IntArray(7)
     /** Ya se ha avisado de que este juego va lento. */
     var slow = false; private set
+    /** El momento en el que más lento ha ido este juego, y las veces que se ha cambiado hoy por otro peor. */
+    private val peak get() = Peak(File(cacheDir, "lentos"), "$id ${core.lib}", tray)
+    private var peaks = 0
+    /** Lo fluido que iba en el momento guardado. Aparte, porque escribirlo tarda. */
+    private var low = -1f
+    /** Hay un momento lento con el que todavía no se ha optimizado. */
+    var due = false; private set
     private fun watch() {
         val now = android.os.SystemClock.elapsedRealtime(); if (now - seen < 1000) return
         val a = pulse; pulse = Puente.pulse(); val first = seen == 0L || now - seen > 3000; seen = now
-        if (first || slow || speed > 1 || menu || tune != null || frames < 120) return
-        if (watch.add(Beat(a, pulse)) && !optimized) { slow = true; say("Este juego va lento. Abre el menú y elige «Optimizar»", 6000) }
+        if (first || speed > 1 || menu || tune != null || frames < 120 || slow && peaks >= PEAKS) return
+        if (!watch.add(Beat(a, pulse))) return
+        if (low < 0) { low = peak.level; due = peak.due }
+        // Si ya se optimizó y ni así llegaba, no se repite. Si iba bien y ha aparecido un trozo más pesado, sí: hasta que se vuelva a optimizar.
+        val tell = !optimized || low >= Search.FULL || due
+        val here = watch.level; if (peaks < PEAKS && core.keeps && !waiting && here < low - .05f) { peaks++; low = here; due = tell; remember(peak, here, !tell) }
+        if (slow || !tell) return
+        slow = true; say(if (optimized) "Este trozo es más pesado y va lento. Vuelve a elegir «Optimizar» en el menú" else "Este juego va lento. Abre el menú y elige «Optimizar»", 6000)
+    }
+    /** Guarda este momento para repetirlo al optimizar. No se avisa si falla: solo es una ayuda. */
+    private fun remember(p: Peak, level: Float, done: Boolean) {
+        val s = runCatching { game?.serializeState() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return
+        disk.execute { runCatching { p.keep(s, level, done) }.onFailure { android.util.Log.w("Cartucho", "momento lento: $it") } }
     }
 
     /** Los que se han cambiado y el juego aún no ha visto. */
@@ -441,7 +472,7 @@ class PlayActivity : ComponentActivity() {
             val now = { o: Opt -> using[o.key].takeIf { testing } ?: choices.value(o) }
             val mine = options.filter { !it.key.startsWith("app_") && (it.ours || now(it) != it.def) }.associate { it.key to now(it) }
             if (!testing) using = values()
-            variables = (core.options + g.options + mine + test).map { Variable(it.key, it.value) }.toTypedArray()
+            variables = (core.options + g.options + mine + test + intent.getStringExtra("con").orEmpty().split(';').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }).map { Variable(it.key, it.value) }.toTypedArray()
             // Los de Satellaview comparten la memoria del aparato: el nombre se pone una vez y vale para todos.
             g.common?.let { File(base.parentFile, it) }?.takeIf { it.length() > 0 && !File("$base.srm").exists() }?.let { c -> runCatching { c.copyTo(File("$base.srm")) } }
             saveRAMState = File("$base.srm").takeIf { it.length() > 0 }?.let(::readState)?.also { sram = it }
@@ -486,11 +517,31 @@ class PlayActivity : ComponentActivity() {
         owner.reg.currentState = if (on) Lifecycle.State.RESUMED else Lifecycle.State.STARTED; gauge()
     }
 
+    /**
+     * Para el ordenador donde se hace la app: los milisegundos que cuesta cada imagen de la misma escena, de media y lo normal. Dibujándola, sin llevarla a la pantalla y sin dibujarla.
+     * Lo pide quien abre el juego con «medir», la imagen en la que empezar. «con» son los ajustes que hay que ponerle, y «contra», otros con los que comparar, separados por «|».
+     */
+    private fun measure() = lifecycleScope.launch(Dispatchers.Default) {
+        val v = game!!; fun set(l: String) = l.split(';').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+        suspend fun race(blind: Int, count: Int = 240): String { Puente.race(count, 4f, blind); while (true) { delay(10); val t = Puente.times() ?: continue; val l = t.drop(2).map { it * 1000 }.sorted(); return "%.2f %.2f".format(l.average(), l[l.size / 2]) } }
+        Puente.still(true); delay(100); race(9999, 900); val s = v.serializeState(); val fps = Puente.pulse()[2] / 1000f
+        suspend fun from(blind: Int, count: Int = 240): String { v.unserializeState(s); race(blind, 20); return race(blind, count) }
+        from(0); android.util.Log.i("Medir", "${console.id} ${core.lib} %.2f %d | ${from(0)} | ${from(-1)} | ${from(9999)}".format(fps, s.size))
+        val now = v.getVariables().associate { it.key to it.value }
+        for (l in intent.getStringExtra("contra").orEmpty().split('|').filter { it.isNotEmpty() }) {
+            val m = set(l); m.forEach { (k, x) -> v.updateVariables(Variable(k, x)) }; from(-1, 60); val a = from(-1); val b = from(9999)
+            m.keys.forEach { k -> v.updateVariables(Variable(k, now[k])) }; from(-1, 60); android.util.Log.i("Medir", "   $l: $a | $b, y antes: ${from(-1)}")
+        }
+        android.util.Log.i("Medir", "fin"); Puente.still(false)
+    }
+
     private fun frame() {
         if (gauging?.isActive != true) gauge() // Al juego se vuelve por muchos sitios: el menú, «Optimizar», otra app…
         frames++
         val v = game ?: return
         if (frames == 5 && intent.hasExtra("ajustes")) { v.getVariables().forEach { android.util.Log.i("Ajustes", "${it.key} = ${it.value} | ${it.description}") }; v.getControllers().forEachIndexed { p, l -> android.util.Log.i("Ajustes", "mando $p: " + l.joinToString { "${it.id} ${it.description}" }) } }
+        if (frames == intent.getIntExtra("medir", -1)) measure()
+        if (frames == 60 && intent.hasExtra("ritmo")) lifecycleScope.launch { var a = Puente.pulse(); while (true) { delay(2000); val b = Puente.pulse(); Beat(a, b).let { android.util.Log.i("Ritmo", "velocidad %.2f, visto %.2f, %d imágenes por segundo y %.2f s de sonido".format(it.speed, it.seen, (b[3] - a[3] - b[4] + a[4]) / 2, (b[5] - a[5]) / 2f / b[6].coerceAtLeast(1))) }; a = b } }
         if (frames == 1 && console.id == "gc") board?.wii = v.getControllers().any { l -> l.any { it.description?.contains("wiimote", true) == true } }
         if (frames == 1) { plugged.clear(); plug(0) }
         if (frames == 1) padType()
@@ -641,7 +692,7 @@ class PlayActivity : ComponentActivity() {
         val v = game; if (v == null || frames < WARM || frames < busy || menu) { if (v == null) exit(); return }
         release(); capture()
         val w = 480; val small = Bitmap.createBitmap(w, (w * v.height / v.width).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        shake(0f); board!!.open(); sel = if (slow && !optimized) items.indexOf("tune") else 0; disc = inserted; disc1 = first; menu = true
+        shake(0f); board!!.open(); if (low < 0) due = peak.due; sel = if (slow) items.indexOf("tune") else 0; disc = inserted; disc1 = first; menu = true
         runCatching { PixelCopy.request(v, small, { r -> if (r == PixelCopy.SUCCESS) shot = small; run() }, Handler(Looper.getMainLooper())) }.onFailure { run() }
     }
 
@@ -658,7 +709,7 @@ class PlayActivity : ComponentActivity() {
         else if (disc == inserted) say("Elige otro disco con ◀ ▶") else if (sides.size > 1) turn(disc) else { val i = disc; playing { insert(i); say("Puesto: ${pieceName(i)}") } }
         "reset" -> if (news().isNotEmpty()) { again = true; scratch = true; exit() } else { menu = false; run(); game?.reset(); recite(); say("Empieza desde el principio") }
         "exit" -> exit()
-        "tune" -> { tune = Tune.Ask; sel = 0 }
+        "tune" -> { tune = Tune.Ask(peak.file?.lastModified() ?: 0); sel = 0 }
         "keys" -> { close(); if (!menu) type(true) }
         else -> change(id, 1)
     } }
@@ -668,7 +719,7 @@ class PlayActivity : ComponentActivity() {
             "save", "load" -> slots(id).let { l -> slot = l[(l.indexOf(slotOf(id)).coerceAtLeast(0) + d + l.size) % l.size] }
             "disc" -> disc = (disc + d + discs) % discs
             "disc1" -> disc1 = (disc1 + d + discs) % discs
-            "speed" -> { speed = (speed - 1 + d + 3) % 3 + 1; game?.frameSpeed = speed }
+            "speed" -> { speed = (speed - 1 + d + 3) % 3 + 1; game?.frameSpeed = speed; Puente.fast(speed) }
             "emu" -> switchCore()
             "panel" -> { flip(); if (panel?.on == true) say("Elige qué sale en la pestaña «Panel»") }
         }
@@ -912,7 +963,7 @@ class PlayActivity : ComponentActivity() {
 
     override fun onPause() {
         // Con las pruebas o su resultado delante, la partida ya está guardada y lo que hay en marcha no vale. Si se sale, se dejan las pruebas.
-        if (parting.isNotEmpty() || tune != null && tune != Tune.Ask) {
+        if (parting.isNotEmpty() || tune != null && tune !is Tune.Ask) {
             if (parting.isEmpty()) { testing = false; book.end(); finish() }
             resumed = false; shake(0f); mark(parting.ifEmpty { "bien" }); return super.onPause()
         }
@@ -959,6 +1010,8 @@ class PlayActivity : ComponentActivity() {
         private const val SPIN = 80
         /** Fotogramas que tiene que aguantar un juego con unos ajustes nuevos para darlos por buenos. */
         private const val PROOF = WARM + 180
+        /** Las veces que se guarda el momento más lento en una sentada: hacerlo para el juego un instante. */
+        private const val PEAKS = 3
         private fun shaderOf(v: String?) = when (v) { "soft" -> ShaderConfig.Default; "edge" -> ShaderConfig.CUT2(); "crt" -> ShaderConfig.CRT; "lcd" -> ShaderConfig.LCD; else -> ShaderConfig.Sharp }
         private val TURBO = mapOf("a" to KeyEvent.KEYCODE_BUTTON_A, "b" to KeyEvent.KEYCODE_BUTTON_B, "x" to KeyEvent.KEYCODE_BUTTON_X, "y" to KeyEvent.KEYCODE_BUTTON_Y, "l1" to KeyEvent.KEYCODE_BUTTON_L1, "r1" to KeyEvent.KEYCODE_BUTTON_R1)
         private val SHOULDERS = mapOf(

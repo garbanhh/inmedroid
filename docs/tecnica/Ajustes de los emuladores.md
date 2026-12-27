@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, emuladores]
 resumen: "Qué ajustes hay, cómo se describen, dónde se guardan y cuándo se notan"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Ajustes de los emuladores
 
@@ -74,11 +74,11 @@ LibretroDroid no le da al emulador todo lo que da RetroArch. Un ajuste que depen
 
 | Ajuste | Qué le falta |
 |---|---|
-| «Saltar imágenes cuando haga falta» en Game Boy Advance, Mega Drive, Arcade y PlayStation | Saber cómo va de lleno el sonido. Saltar siempre sí funciona. En PSP y Dreamcast lo calcula el emulador, y se ha dejado |
-| Sonido «por su cuenta» en Dolphin | Lo mismo |
+| «Saltar imágenes cuando haga falta» en Game Boy Advance, Mega Drive, los Arcade de FinalBurn Neo, Jaguar y PlayStation | Nada: desde la 0.31 funcionaría. Pero los tres del medio ya no dibujan lo que no se ve sin tener que decírselo, y en los otros dos no se gana nada. En 32X y en los Arcade de MAME sí ayuda, y viene puesto: [[D69 Solo se dibuja lo que se va a ver]] |
+| Sonido «por su cuenta» en Dolphin | Saber cómo va de lleno el sonido |
 | Mover la consola en 3DS | Los sensores |
 | Micrófono de verdad en DS y 3DS | El permiso, que la app no pide. En DS lo de fábrica es «Soplar», que es para lo que más se usa |
-| Potencia en MAME 2003-Plus | Su clave lleva el nombre de cada juego |
+| Potencia en MAME 2003-Plus | No cambia la velocidad en el juego medido y, si se toca jugando, lo cierra |
 | Las figuras de Saturn «con la gráfica» (`gpu_tesselation`) | En las tarjetas que no pueden, la pantalla se queda vacía: [[D29 Un ajuste nunca deja un juego sin abrir]] |
 
 La prueba `nadaQueNoHagaNada` evita que vuelvan.

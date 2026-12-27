@@ -7,7 +7,7 @@ object Puente {
     @Volatile private var open: List<() -> ParcelFileDescriptor?> = emptyList()
 
     /** Hay que llamarlo antes de cargar el emulador. */
-    fun ready(): Boolean { System.loadLibrary("libretrodroid"); return prepare() == 3 }
+    fun ready(): Boolean { System.loadLibrary("libretrodroid"); return prepare() == 4 }
 
     /** [files]: archivos huecos que verá el emulador y cómo abrir los de verdad. [old]: hay que arreglarle los .chd antiguos. Hay que llamarlo con el emulador ya cargado. */
     fun attach(core: String, files: Map<String, () -> ParcelFileDescriptor?>, old: Boolean): Boolean {
@@ -17,8 +17,10 @@ object Puente {
 
     /** Para el juego en la imagen que tiene, o deja que siga. */
     @JvmStatic external fun still(on: Boolean)
-    /** Con el juego parado, corre todo lo que puede: [count] imágenes, o las que dé tiempo en [limit] segundos. */
-    @JvmStatic external fun race(count: Int, limit: Float)
+    /** Las veces que va más deprisa de lo normal. De las que da entre una imagen de la pantalla y la siguiente, solo se dibuja la última. */
+    @JvmStatic external fun fast(times: Int)
+    /** Con el juego parado, corre todo lo que puede: [count] imágenes, o las que dé tiempo en [limit] segundos. De cada [blind] más una, solo se dibuja la última. */
+    @JvmStatic external fun race(count: Int, limit: Float, blind: Int)
     /** El resultado de la carrera: las imágenes por segundo del juego, los segundos de sonido que ha hecho y lo que ha tardado cada imagen. Nada, si no ha terminado. */
     @JvmStatic external fun times(): FloatArray?
     /** Jugando: vueltas del juego, tiempo de verdad (décimas de milisegundo), ritmo del juego por mil, imágenes nuevas, las que no se han llegado a ver, muestras de sonido y cuántas hay en un segundo. */

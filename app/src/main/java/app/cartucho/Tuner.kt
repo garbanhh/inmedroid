@@ -77,12 +77,15 @@ fun recipeOf(lib: String): Recipe = with(Cook(lib)) { when (lib) {
     "pcsx_rearmed" -> Recipe(key("neon_enhancement_enable"), listOf("disabled" to 320, "enabled" to 640), steps = listOf(
         step(1, "spu_thread" to "enabled"), step(2, "spu_reverb" to "disabled", "spu_interpolation" to "off"), step(4, "frameskip_type" to "fixed_interval")))
     "fbneo" -> Recipe(extras = keys("cpu-speed-adjust", "sample-interpolation", "fm-interpolation"), steps = listOf(step(1, "sample-interpolation" to "disabled", "fm-interpolation" to "disabled"), step(3, "fixed-frameskip" to "1"), step(4, "cpu-speed-adjust" to "80%"), step(4, "fixed-frameskip" to "2")))
-    "mame2003_plus" -> Recipe(steps = listOf(step(1, "sample_rate" to "22050"), step(3, "frameskip" to "1"), step(4, "frameskip" to "2")))
+    // MAME cuenta las que se salta de cada doce: 6 es una de cada dos.
+    "mame2003_plus" -> Recipe(steps = listOf(step(1, "sample_rate" to "22050"), step(3, "frameskip" to "6"), step(4, "frameskip" to "8")))
     // La Saturn ya viene con lo más ligero y saltando imágenes: solo queda probar quién calcula los suelos.
     "yabasanshiro" -> Recipe(key("resolution_mode"), listOf("original" to 320, "2x" to 640, "4x" to 1280), extras = keys("rbg_resolution_mode"), steps = listOf(step(1, "rbg_use_compute_shader" to "enabled", risky = true)))
     "opera" -> Recipe(key("high_resolution"), listOf("disabled" to 320, "enabled" to 640), extras = keys("cel_speed"), steps = listOf(step(1, "dsp_threaded" to "enabled", risky = true), step(3, "vdlp_bypass_clut" to "enabled", risky = true)))
     // De las consolas antiguas, la única que puede ir justa: el 32X lleva dos procesadores, y aquí se imitan paso a paso.
-    "picodrive" -> Recipe(extras = keys("overclk68k", "fm_filter"), steps = listOf(step(1, "sound_rate" to "22050"), step(2, "renderer" to "good"), step(4, "renderer" to "fast", risky = true)))
+    "picodrive" -> Recipe(extras = keys("overclk68k", "fm_filter"), steps = listOf(step(4, "renderer" to "fast", risky = true)))
+    // En la DS no hay nada que quitar: dibuja siempre igual. Lo que sí hay es otra forma de leer la memoria, que según el juego y la consola ayuda o falla.
+    "melondsds" -> Recipe(steps = listOf(step(1, "jit_fast_memory" to "enabled", risky = true)))
     "virtualjaguar" -> Recipe(extras = keys("true_color", "risc_clock_scale", "m68k_clock_scale"), steps = listOf(step(2, "usefastblitter" to "enabled", risky = true)))
     "mgba" -> Recipe(steps = listOf(step(3, "frameskip" to "fixed_interval")), ratio = 1.5f)
     else -> Recipe()
@@ -280,13 +283,16 @@ class Beat(a: IntArray, b: IntArray) {
 
 /** Vigila si un juego va lento. No salta por un tirón suelto ni por una carga: tiene que pasar la mitad del último medio minuto. */
 class Watch {
-    private val last = ArrayDeque<Boolean>()
-    /** Lo de un segundo. Devuelve si va lento. */
+    private val last = ArrayDeque<Beat>()
+    private fun bad(b: Beat) = b.speed < .93f || b.seen < .8f
+    /** Lo de un segundo. Devuelve si va lento, y ahora mismo también. */
     fun add(b: Beat): Boolean {
         if (b.seconds < .3f) return false
-        last += b.speed < .93f || b.seen < .8f; if (last.size > 30) last.removeFirst()
-        return last.size >= 15 && last.count { it } * 2 >= last.size
+        last += b; if (last.size > 30) last.removeFirst()
+        return bad(b) && last.size >= 15 && last.count(::bad) * 2 >= last.size
     }
+    /** Lo fluido que ha ido en los segundos en que iba lento: 1 es todo. */
+    val level get() = last.filter(::bad).let { l -> if (l.isEmpty()) 1f else l.map { it.speed * it.seen }.average().toFloat() }
     fun clear() = last.clear()
 }
 
@@ -304,18 +310,22 @@ class Notebook(private val f: File) {
     var good: IntArray? = null; private set
     val trials = ArrayList<Trial>()
     var now: Try? = null; private set
+    /** Se repite el momento más lento del juego ([Peak]) y no el punto en el que estaba la partida. */
+    var peak = false; private set
 
     init { if (f.exists()) runCatching { f.readLines().forEach { l -> val (k, v) = l.split('\t', limit = 2); when (k) {
-        "juego" -> game = v; "emulador" -> lib = v; "antes" -> before = read(v)
+        "juego" -> game = v; "emulador" -> lib = v; "antes" -> before = read(v); "escena" -> peak = v == "lenta"
         "imagen" -> good = v.split(',').map { it.toInt() }.toIntArray()
         "probando" -> now = v.split('\t').let { Try(read(it[1]), it[0] == "normal") }
         "prueba" -> v.split('\t').let { trials += Trial(read(it[4]), it[0] == "normal", it[1].toFloat(), it[2].toFloat(), How.valueOf(it[3])) }
     } } }.onFailure { game = "" } }
 
-    fun start(game: String, lib: String, before: Values) { this.game = game; this.lib = lib; this.before = before; good = null; trials.clear(); now = null; save() }
+    fun start(game: String, lib: String, before: Values, peak: Boolean = false) { this.game = game; this.lib = lib; this.before = before; this.peak = peak; good = null; trials.clear(); now = null; save() }
     fun trying(t: Try) { now = t; save() }
     fun keep(t: Trial) { trials += t; now = null; save() }
     fun picture(p: IntArray) { good = p; save() }
+    /** Al final se repite el punto en el que estaba la partida: el momento guardado no se ha podido abrir. Lo medido en otra escena no vale. */
+    fun here() { peak = false; good = null; trials.clear(); now = null; save() }
     /** El juego se ha cerrado con lo que se estaba probando. Devuelve si había algo a medias. */
     fun closed(): Boolean { val t = now ?: return false; keep(Trial(t.values, t.real, 0f, 0f, How.CLOSED)); return true }
     fun end() { game = ""; f.delete() }
@@ -328,7 +338,7 @@ class Notebook(private val f: File) {
     private fun save() { broken = runCatching(::write).isFailure }
     private fun write() {
         val t = File(f.path + ".tmp"); f.parentFile!!.mkdirs()
-        t.writeText((listOf("juego\t$game", "emulador\t$lib", "antes\t${before.text()}") + listOfNotNull(good?.let { "imagen\t" + it.joinToString(",") }) +
+        t.writeText((listOf("juego\t$game", "emulador\t$lib", "antes\t${before.text()}", "escena\t" + if (peak) "lenta" else "esta") + listOfNotNull(good?.let { "imagen\t" + it.joinToString(",") }) +
             trials.map { "prueba\t${pace(it.real)}\t${it.speed}\t${it.low}\t${it.how}\t${it.values.text()}" } + listOfNotNull(now?.let { "probando\t${pace(it.real)}\t${it.values.text()}" })).joinToString("\n"))
         if (!t.renameTo(f)) throw java.io.IOException("no se pudo apuntar")
     }

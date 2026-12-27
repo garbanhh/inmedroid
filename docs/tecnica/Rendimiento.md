@@ -3,7 +3,7 @@ tipo: tecnica
 tags: [tecnica, rendimiento]
 resumen: "Todo lo que se ha hecho para que vaya rápido, con las medidas y cómo repetirlas"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Rendimiento
 
@@ -261,6 +261,62 @@ Procesador que gasta el juego entero durante diez segundos, en la consola virtua
 
 - **El Amiga 1200 es el que más pide,** algo más que Nintendo 64. En la consola real está por ver. Si va justo, en la pestaña «Velocidad» está «Dibujar: al momento».
 - **Se probó también `puae2021`,** la versión anterior del mismo emulador, que tiene fama de más ligera: 33 % en Agony y 64 % en Alien Breed 2. No compensa quedarse con uno sin actualizar.
+
+## Las consolas, una a una (v0.31)
+Milisegundos de procesador que cuesta una imagen, sin contar enseñarla, en la consola virtual. Un juego de 60 imágenes por segundo tiene 16,7 para cada una. **La [[Consola de referencia]] es entre cinco y siete veces más lenta que este ordenador,** a ojo: por eso lo que aquí pasa de 2,5 allí puede ir justo.
+
+| Consola | Coste | En la real |
+|---|---|---|
+| Game Boy, Color, Advance, Supervision, Pokémon Mini, Game & Watch, Channel F, Odyssey 2, ZX Spectrum, MSX, Master System, Game Gear | 0,2–0,3 | Sobrada |
+| Super Nintendo, Mega Drive, Mega-CD, Neo Geo CD, PC Engine y su CD, NES, Virtual Boy, Vectrex, ColecoVision, Commodore 64, ZX81, X68000 | 0,3–0,7 | Sobrada |
+| PlayStation, PSP, Arcade, Amstrad CPC | 0,3–0,8 | Bien |
+| Super Nintendo con el chip de Star Fox | 1,4 → **1,0** sin dibujar | Bien |
+| 32X | 1,8 | Bien, con poco margen |
+| 3DO | 1,8–2,6 | Justa en algún juego |
+| Atari Jaguar | 1,7–5,7 | Justa en los más pesados. Con «Dibujo rápido», 3,1 en vez de 5,7 |
+| DS | 1,4 en los de dos dimensiones, 4,0 en los de tres | Justa en los de tres |
+| Dreamcast | 4,1–4,8 | Justa |
+| Amiga 500 y 1200 | 2,5 y 4,0 | El 1200, justa |
+| Uzebox | 17,5 | **Lenta** |
+
+Nintendo 64 y Saturn dan aquí 9–23 y 31, pero casi todo es la gráfica simulada: no dice nada de la real. PlayStation 2, GameCube, Wii y 3DS no se han medido, porque no había ningún juego suyo en la consola virtual. Atari 2600, 5200, 7800 y Lynx, Neo Geo Pocket, WonderSwan, SG-1000, Intellivision y NAOMI solo se han visto ir a su velocidad en la ronda, sin contar los milisegundos.
+
+### Lo que ahorra no dibujar lo que no se ve
+Cuando el juego se atrasa y hace una vuelta de más ([[D69 Solo se dibuja lo que se va a ver]]):
+
+| Consola | Dibujando | Sin dibujar |
+|---|---|---|
+| Super Nintendo | 0,47–0,53 | 0,35–0,43 |
+| Super Nintendo con el chip de Star Fox | 1,37 | 0,99 |
+| Mega Drive, Master System, Mega-CD | 0,26–0,57 | 0,19–0,47 |
+| Arcade, FinalBurn Neo | 0,54–0,69 | 0,38–0,58 |
+| Arcade, MAME | 0,48 | 0,32 |
+| 32X | 1,80 | 1,60 |
+
+### Las vueltas de más
+Doom 64 con la gráfica al límite, en la misma escena, a velocidad normal: 21 imágenes por segundo antes de elegir y 47–51 después, sin perder velocidad. En Ocarina of Time, con la definición muy subida, eligió dos vueltas por imagen, y en Saturn, cuatro.
+
+### Los ajustes, en la misma escena
+Cada uno se compara con el de fábrica repitiendo el mismo punto, y se vuelve a medir el de fábrica después.
+
+| Ajuste | Ahorra |
+|---|---|
+| Jaguar, «Dibujo rápido» | 46 % en Tempest 2000 |
+| DS, «Memoria rápida» | 6 % y 20 %, en dos juegos |
+| DS, «Dibujar aparte» | 35 %. Ya viene puesto |
+| MAME, saltar una de cada dos | 11–15 %, y un 34 % en las imágenes normales |
+| MAME, saltar una de cada doce, lo que ofrecía la app | nada |
+| 32X, «Fidelidad» rápida | 3–10 % |
+| 32X, «Fidelidad» buena o sonido a la mitad | nada |
+| Amiga: sonido, dibujo inmediato, choques, saltar imágenes, media definición | nada |
+| 3DO: sonido aparte, colores sencillos, menos potencia | nada en el juego medido |
+| Recreativas, menos potencia | nada en los dos juegos medidos |
+| PlayStation | aquí no se puede medir: su parte rápida es para otro procesador |
+
+### Lo que despistó
+- **La consola virtual baja a la mitad o a un tercio después de un rato encendida,** a veces en menos de media hora, y con todos los juegos por igual. Una medida de repente mala no era un fallo: se reinicia y se repite.
+- **Comparar dos partidas distintas no vale.** La presentación no siempre sale igual. Por eso ahora se guarda un punto y se repite.
+- **Lo que tarda en enseñar una imagen** en las consolas antiguas (de 2 a 4 ms) es de la gráfica simulada, no del emulador.
 
 ## Cómo se mide
     adb shell am start -W -n app.cartucho/.MainActivity      # TotalTime

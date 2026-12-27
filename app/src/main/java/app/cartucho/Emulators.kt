@@ -159,7 +159,7 @@ val CORES: Map<String, Core> = run {
         // Azahar es el heredero de Citra, pero su núcleo solo existe para procesadores ARM.
         "3ds" to if (arm) azahar else citra,
         // La memoria rápida de melonDS falla en Android y deja la pantalla en negro.
-        "nds" to Core("melondsds", 0f, mapOf("melonds_jit_fast_memory" to "disabled", "melonds_number_of_screen_layouts" to "1"), right = OWN, rumble = true),
+        "nds" to Core("melondsds", 0f, mapOf("melonds_number_of_screen_layouts" to "1"), right = OWN, rumble = true),
     )
 }
 

@@ -1,11 +1,13 @@
 ---
 tipo: producto
 tags: [producto, emuladores, nube]
-resumen: "Casi todo está. Faltan tres ordenadores: con qué emulador se abrirían y qué BIOS piden"
+resumen: "Las que se quedan fuera, y lo que se miró de ellas por si algún día se quieren"
 creada: 2026-12-24
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Consolas por añadir
+
+**Ninguna, por ahora.** El 27-12-2026 se decidió quedarse con las 50 que hay: [[D71 Cincuenta consolas y ninguna más]]. Esta nota guarda lo que ya se había mirado.
 
 Salen de mirar un grupo de prueba real el 24-12-2026: 139.873 archivos en 79 temas. Entonces, 62.496 eran de consolas que ya estaban ([[Consolas y marcas]]), y los otros 77.377, en 51 temas, no salían en la app.
 
@@ -75,7 +77,7 @@ Los cuatro primeros, en la [[v0.29 Ordenadores con teclado]], junto con lo que n
 | MSX y MSX2 | 1.685 y 798 | blueMSX | los discos y las cintas |
 
 ### Faltan (13.949 archivos)
-Se dejan para cuando se pidan. El que más compensa es Atari ST: es el que más juegos tiene, y el ratón ya está hecho. Los de Atari 800 y Apple II son muy antiguos, no tienen carátulas, y muchos están en otros ordenadores.
+Se quedan fuera. Si algún día se quieren, el que más compensa es Atari ST: es el que más juegos tiene, y el ratón ya está hecho. Los de Atari 800 y Apple II son muy antiguos, no tienen carátulas, y muchos están en otros ordenadores.
 
 | Ordenador | Archivos | Emulador | BIOS |
 |---|---|---|---|

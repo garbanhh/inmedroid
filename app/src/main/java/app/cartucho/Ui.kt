@@ -333,7 +333,7 @@ internal fun vivid(c: Long): Color {
         Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 12.dp, bottom = if (low) 5.dp else 9.dp)) {
             if (over.isNotEmpty() && !tight) T(over, c = Color.White, w = FontWeight.Medium, shade = true)
             T(title, Modifier.fillMaxWidth(if (small) .62f else part), if (low) 23.sp else if (small) 27.sp else 32.sp, FontWeight.Bold, Color.White, if (tight) 1 else 2, italic = true, shade = true)
-            Steady(low) { T(text, Modifier.padding(top = if (low) 0.dp else 2.dp, bottom = if (low) 2.dp else 5.dp).fillMaxWidth(part), if (low) 13.sp else if (small) 15.sp else 17.sp, FontWeight.Medium, Color.White, if (low) 1 else 3, shade = true) }
+            Steady(low) { T(text, Modifier.padding(top = if (low) 0.dp else 2.dp, bottom = if (low) 2.dp else 5.dp).fillMaxWidth(if (small && low && !wide) .58f else part), if (low) 13.sp else if (small) 15.sp else 17.sp, FontWeight.Medium, Color.White, if (low) 1 else 3, shade = true, min = if (low) 11.sp else null) }
             Row(Modifier.horizontalScroll(rememberScrollState()), content = buttons)
         }
     }

@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Fallos que ya han pasado, su causa de verdad y cómo se arreglaron"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Problemas y soluciones
 
@@ -37,7 +37,12 @@ Antes de investigar algo raro, mira si está aquí.
 | Sonido a tirones | El juego iba al ritmo de la pantalla, que era lenta | Pasos de más sin pintar |
 | Dreamcast irregular en las cargas | Faltaba `vblank_pacing` en Flycast | Puesto de fábrica |
 | «No hay tarjeta de memoria» en Dreamcast | Sin una tarjeta por juego | `per_content_vmus` |
-| DS en negro | La memoria rápida de melonDS falla en Android | Apagada |
+| DS en negro | La memoria rápida de melonDS fallaba en Android en la 0.4. Con el emulador y el [[Puente]] de ahora ya no, al menos en la consola virtual | Apagada de fábrica. «Optimizar» la prueba, y se queda si ayuda y se ve bien |
+| Un juego de Neo Geo CD se cerraba con la señal 11 al ir atrasado (visto antes de publicar la [[v0.31 Todas van mejor]]) | Al guardar la imagen que no se enseña se copiaban filas enteras, y en la última la memoria del emulador acaba donde acaba el dibujo | De la última fila se copia solo lo dibujado (`hold`, en el [[Puente]]) |
+| «Optimizar» ponía «Hecho» en un juego que había avisado de un trozo más pesado, si se cerraba sin hacerle caso | Solo se guardaba lo lento que iba, y no si ya se había optimizado con ese trozo | El archivo lo dice en el nombre: [[Optimizar un juego]] |
+| Intellivision iba a un tercio de su velocidad y no sonaba, desde que se añadió en la [[v0.28 Diez rarezas]] | Su emulador da el sonido muestra a muestra. LibretroDroid no lo admite: apuntaba 44.100 errores por segundo | El [[Puente]] las junta. Ahora la ronda por todas las consolas mira también el sonido: [[Pruebas]] |
+| Con el juego a su velocidad se veía una imagen de cada tres | Las vueltas de más cuestan lo mismo que las otras cuando lo que no llega es la gráfica | Solo se hacen si ayudan: [[D69 Solo se dibuja lo que se va a ver]] |
+| «Saltar imágenes» en los Arcade de MAME no aligeraba nada | Su número es cuántas se salta de cada doce, y la app ofrecía 1, 2 y 3 | Ahora son una de cada tres, una de cada dos y dos de cada tres |
 | Partidas de 158 MB en GameCube | Es una copia de toda la memoria | Comprimidas: 1 MB |
 | Partida perdida si se apagaba al abrir | Se borraba al primer fallo | Se prueba dos veces y pasa a un hueco |
 | Un ajuste sale en el menú y no hace nada | Depende de algo que LibretroDroid no da al emulador, o su clave lleva el nombre del juego | Se quitan: [[Ajustes de los emuladores]] |

@@ -3,7 +3,7 @@ tipo: proceso
 tags: [proceso]
 resumen: "Cómo se prueba sin tener la consola delante, y qué no se puede probar así"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Pruebas
 
@@ -82,7 +82,23 @@ En la consola virtual:
 - **Los dos caminos de «Dejarlo como estaba»:** un juego que cambia al momento (PSP) y otro que hay que reabrir (Nintendo 64).
 - El resultado se mira en `logcat`, etiqueta «Optimizar».
 
+- **El momento más lento:** con el juego lento de mentira, a los 15 segundos aparece un archivo en `cache/lentos`. «Empezar» repite ese momento, y al acabar se vuelve a donde estaba la partida, no a él.
+
 Lo que mide el ordenador no dice nada de la consola real. Solo sirve para ver que funciona.
+
+### Medir un emulador
+Se abre el juego con `am start`, como lo abre el launcher, añadiendo:
+
+| Extra | Qué hace |
+|---|---|
+| `--ei medir 120` | En esa imagen se adelanta la partida, guarda el punto y mide 240 imágenes de tres formas: dibujando, sin llevarlas a la pantalla y sin dibujarlas |
+| `--es con 'clave=valor;…'` | Abre el juego con esos ajustes, sin guardarlos |
+| `--es contra 'clave=valor\|…'` | Mide cada uno en el mismo punto, y después otra vez como estaba |
+| `--ez ritmo true` | Cada dos segundos dice a qué velocidad va el juego, cuántas imágenes se ven y cuánto sonido ha salido |
+
+**La ronda.** Antes de publicar un cambio en el [[Puente]] se abre un juego de cada consola con `ritmo`, unos diez segundos. Tiene que ir a velocidad 1, con un segundo de sonido por segundo, y sin quedarse la pantalla vacía. En la 0.31 encontró dos fallos: Intellivision, lenta y muda, y un juego de Neo Geo CD que se cerraba.
+
+El resultado sale en `logcat`, etiquetas «Medir» y «Ritmo». Los números y lo que despista, en [[Rendimiento]].
 
 ## Medir el arranque
 «Juegos a la vista en…» cuenta desde que empezó el proceso, y al actualizar Android lo empieza antes de que se abra la app: sale un número enorme que no es verdad. Se cierra, se abre y se mide otra vez, o se mira `Displayed` en `logcat`.

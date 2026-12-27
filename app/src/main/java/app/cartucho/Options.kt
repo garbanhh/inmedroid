@@ -50,6 +50,10 @@ class Sheet(private val prefix: String = "") {
     fun flag(key: String, name: String, hint: String, on: Boolean, reopen: Boolean = false, fresh: Boolean = false, ours: Boolean = false, yes: String = "enabled", no: String = "disabled", needs: Pair<String, List<String>>? = null, wii: Boolean = false) =
         pick(key, name, hint, if (on) yes else no, listOf("$no=No", "$yes=Sí"), reopen, fresh, ours, false, needs, wii)
 
+    /** Saltar imágenes solo si la consola no llega. El emulador se entera por el Puente de cuáles no se van a ver, así que no quita ninguna que hiciera falta. */
+    fun spare(key: String, auto: String, never: String, vararg more: String) =
+        pick(key, "Saltar imágenes", "Si la consola no llega, dibuja menos imágenes para que el juego no vaya lento.", auto, listOf("$auto=Cuando haga falta", "$never=Nunca") + more, ours = true)
+
     private fun full(k: String) = if (k.startsWith("app_")) k else prefix + k
 }
 
@@ -276,6 +280,7 @@ private fun Sheet.mega32() {
         flag("sprlim", "Quitar parpadeos", "La consola solo podía dibujar unas pocas figuras por línea. Así se ven todas.", false)
     }
     speed {
+        spare("frameskip", "auto", "disabled")
         pick("renderer", "Fidelidad", "Con menos va más ligero, pero en algún juego salen mal los colores.", "accurate", "accurate=Exacta", "good=Buena", "fast=Rápida")
         pick("overclk68k", "Potencia", "Con más, se frena menos con muchos enemigos. Alguno puede fallar.", "disabled", "disabled=Normal", "+25%", "+50%", "+100%", "+200%")
     }
@@ -717,7 +722,8 @@ private fun Sheet.mame() {
         pick("vector_intensity", "Brillo de las líneas", "En los juegos vectoriales.", "1.5", "0.5=Muy poco", "1=Poco", "1.5=Normal", "2=Bastante", "3=Mucho", reopen = true)
     }
     speed {
-        pick("frameskip", "Saltar imágenes", "Dibuja menos imágenes para ir más ligero.", "disabled", "disabled=No", "1", "2", "3")
+        // Los números son de MAME: cuántas se salta de cada doce.
+        spare("frameskip", "auto", "disabled", "4=Una de cada tres", "6=Una de cada dos", "8=Dos de cada tres")
     }
     sound {
         pick("sample_rate", "Calidad del sonido", "Con menos, gasta menos.", "48000", "22050=Baja", "44100=Media", "48000=Alta", reopen = true)
@@ -1041,6 +1047,7 @@ private fun Sheet.nintendoDs(wide: Boolean) {
     speed {
         flag("jit_enable", "Motor rápido", "Quítalo solo si un juego se cuelga: va mucho más lento.", true, reopen = true)
         flag("threaded_renderer", "Dibujar aparte", "Reparte el trabajo entre dos núcleos.", true)
+        flag("jit_fast_memory", "Memoria rápida", "Suele dar algo más de velocidad. Si un juego se ve en negro o se cierra, quítala.", false, reopen = true, ours = true)
     }
     sound {
         pick("audio_interpolation", "Calidad del sonido", "Rellena los sonidos para que raspen menos.", "disabled", "disabled=Original", "linear=Sencilla", "cosine=Buena", "cubic=Muy buena", "gaussian=La más suave")

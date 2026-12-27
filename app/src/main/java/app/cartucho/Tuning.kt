@@ -13,7 +13,8 @@ import kotlin.coroutines.suspendCoroutine
 
 /** Lo que enseña la pantalla de optimizar: la pregunta, la espera y el resultado. */
 sealed interface Tune {
-    data object Ask : Tune
+    /** [at]: cuándo se guardó el momento más lento de este juego; 0 si no hay ninguno. */
+    class Ask(val at: Long) : Tune
     /** [doing]: los ajustes que se están probando. [step]: cuántas pruebas van. [real]: a la velocidad del juego, y no corriendo todo lo que puede. */
     class Run(val doing: String, val step: Int, val real: Boolean = false) : Tune
     class Done(val report: Report) : Tune
@@ -71,11 +72,12 @@ class Tuning(val setup: Setup, private val book: Notebook, shown: Int, private v
     /** Vuelve al principio de la escena. */
     fun back(v: GLRetroView, scene: ByteArray): Boolean { beat(); return runCatching { v.unserializeState(scene) }.getOrDefault(false).also { beat() } }
 
-    private suspend fun race(count: Int, limit: Float): FloatArray { beat(); Puente.race(count, limit); while (true) { delay(20); Puente.times()?.let { beat(); return it } } }
+    private suspend fun race(count: Int, limit: Float): FloatArray { beat(); Puente.race(count, limit, 0); while (true) { delay(20); Puente.times()?.let { beat(); return it } } }
 
-    /** A velocidad normal, como se juega. */
+    /** A velocidad normal, como se juega. Si no llega, el Puente tarda unos segundos en saber cómo se ve mejor, así que cuenta lo que venga después. */
     private suspend fun pace(): Beat {
-        Puente.still(false); delay(600); val a = Puente.pulse(); delay(4000); val b = Puente.pulse(); Puente.still(true); beat()
+        Puente.still(false); delay(600); var a = Puente.pulse(); delay(4000); var b = Puente.pulse(); beat()
+        if (Beat(a, b).let { it.speed < Search.FULL || it.seen < .95f }) { a = b; delay(4000); b = Puente.pulse() }; Puente.still(true); beat()
         val r = Beat(a, b); android.util.Log.i("Optimizar", "normal: velocidad %.2f, visto %.2f de %d imágenes".format(r.speed, r.seen, b[3] - a[3]))
         return r
     }

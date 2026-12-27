@@ -3,11 +3,19 @@ tipo: indice
 tags: [indice, proceso]
 resumen: "Lo que se hizo cada día, por orden"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Diario
 
 Lo más nuevo, arriba. Una línea por cosa; los detalles van en las notas enlazadas.
+
+## 27 de diciembre de 2026
+- No se añaden más consolas. Toca que las 50 vayan mejor. → [[D71 Cincuenta consolas y ninguna más]]
+- Medidas una a una. Casi todas van sobradas; las que pueden ir justas son DS en tres dimensiones, Jaguar, 3DO, Dreamcast y Amiga 1200. → [[Rendimiento]]
+- Los emuladores dibujaban imágenes que nadie iba a ver, porque LibretroDroid no les contestaba cuando lo preguntaban. → [[Puente]]
+- Al repetir «Optimizar» en Doom 64 salió algo raro: iba a su velocidad y se veía una imagen de cada tres. Las vueltas de más, que eran para ayudar, estorbaban. Ahora se elige probando. → [[D69 Solo se dibuja lo que se va a ver]]
+- Intellivision iba a un tercio de su velocidad y sin sonido desde la 0.28. Salió al pasar midiendo por las consolas. → [[Problemas y soluciones]]
+- «Optimizar» repite el momento más lento del juego. → [[D70 Optimizar en el momento más lento]]
 
 ## 26 de diciembre de 2026
 - Empiezan los ordenadores, que son casi todo lo que falta. Primero los cuatro que no piden BIOS, con un teclado que se maneja con los botones: [[v0.29 Ordenadores con teclado]]. → [[D63 Los ordenadores en su propia marca]], [[D64 Un teclado debajo del juego]]

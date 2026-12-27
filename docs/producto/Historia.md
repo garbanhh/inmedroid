@@ -3,7 +3,7 @@ tipo: indice
 tags: [indice, version]
 resumen: "Cómo ha crecido la app, versión a versión"
 creada: 2026-12-23
-actualizada: 2026-12-26
+actualizada: 2026-12-27
 ---
 # Historia
 
@@ -48,5 +48,6 @@ Antes de programar se hizo una maqueta: [[D04 Primero la maqueta]].
 | [[v0.28 Diez rarezas]] | 25-12-2026 | De 33 consolas a 43: Atari Jaguar, ColecoVision, Intellivision, Vectrex, Game & Watch, Pokémon Mini y cuatro más |
 | [[v0.29 Ordenadores con teclado]] | 26-12-2026 | ZX Spectrum, ZX81, Amstrad CPC y Commodore 64, con teclado en pantalla |
 | [[v0.30 MSX, Amiga y Sharp X68000]] | 26-12-2026 | Tres ordenadores más, con ratón, y cada consola con su nombre entero al buscar |
+| [[v0.31 Todas van mejor]] | 27-12-2026 | Las consolas medidas una a una, menos trabajo de más y un «Optimizar» que busca el momento más lento |
 
 Día a día: [[Diario]]. Las razones: [[Decisiones]].
